@@ -912,7 +912,10 @@ final class ExportsPdf {
         @Override
         void draw(Canvas c) {
             try {
-                c.cb.addImage(image, (float) width, 0, 0, (float) height, 0, 0);
+                c.save();
+                c.op(num(width) + " 0 0 " + num(height) + " 0 0 cm");
+                c.cb.addImage(image, 1, 0, 0, 1, 0, 0);
+                c.restore();
             } catch (DocumentException e) {
                 throw new IllegalStateException(e);
             }
@@ -932,6 +935,8 @@ final class ExportsPdf {
         final double[] colWidths;
         final List<Para[]> rows;
         final boolean list;
+        /** Whether this is the rest of a table that began on an earlier page. */
+        boolean continued;
         double[] rowHeights;
         double[] rowTops;
         double height;
@@ -1006,7 +1011,9 @@ final class ExportsPdf {
             Table first = new Table(colWidths, new ArrayList<>(rows.subList(0, n)), list);
             List<Para[]> rest = new ArrayList<>(rows.subList(0, repeat));
             rest.addAll(rows.subList(n, rows.size()));
-            return List.of(first, new Table(colWidths, rest, list));
+            Table second = new Table(colWidths, rest, list);
+            second.continued = true;
+            return List.of(first, second);
         }
 
         @Override
@@ -1054,9 +1061,9 @@ final class ExportsPdf {
             c.op(".25 w");
             if (list) {
                 line(c, 0, height, width, height);
+                line(c, 0, 0, width, 0);
                 line(c, 0, 0, 0, height);
                 line(c, width, 0, width, height);
-                line(c, 0, 0, width, 0);
                 for (int i = 1; i < nRows; i++) {
                     line(c, 0, rowTops[i], width, rowTops[i]);
                 }
@@ -1066,6 +1073,9 @@ final class ExportsPdf {
                     line(c, x, 0, x, height);
                 }
             } else {
+                if (continued) {
+                    line(c, 0, height, width, height);
+                }
                 for (int i = 1; i <= nRows; i++) {
                     line(c, 0, rowTops[i], width, rowTops[i]);
                 }

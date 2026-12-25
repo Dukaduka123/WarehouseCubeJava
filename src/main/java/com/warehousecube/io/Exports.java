@@ -61,21 +61,12 @@ public final class Exports {
     static final String VERSION = Storage.APP_VERSION;
 
     // ------------------------------------------------------------------- what is handed in
-    /** May another pallet be set on this one, and how heavy. */
-    @FunctionalInterface
-    interface StackCapacity {
-        /** {@code {"kg": ..., "status": "verified" | "unverified" | "no", "reason": ...}} */
-        Map<String, Object> of(Map<String, Object> project, Map<String, Object> pallet, Map<String, Object> view);
-    }
-
     /** The figures of the Results section: the pallet loading module's answer. */
     @FunctionalInterface
     public interface LoadResults {
         Map<String, Object> of(Map<String, Object> project);
     }
 
-    /** Answered by the pallet arranging module; the tests may put recorded answers here. */
-    static volatile StackCapacity stackCapacity = Palletize::stackCapacity;
     private static volatile LoadResults loadResults;
 
     /**
@@ -86,8 +77,11 @@ public final class Exports {
         loadResults = results;
     }
 
-    /** The time printed on the reports (local time, to the minute). */
-    static volatile Supplier<LocalDateTime> clock = LocalDateTime::now;
+    /**
+     * The time printed on the reports (local time, to the minute). A test puts a fixed time here
+     * to get the same report every time.
+     */
+    public static volatile Supplier<LocalDateTime> clock = LocalDateTime::now;
 
     private static final DateTimeFormatter STAMP = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm", Locale.ROOT);
 
@@ -901,11 +895,10 @@ public final class Exports {
         List<List<Object>> rows = new ArrayList<>();
         List<Map<String, Object>> pallets = mapsAt(project, "pallets");
         List<Map<String, Object>> views = Warehouse.views(project);
-        StackCapacity capacity = stackCapacity;
         for (int i = 0; i < Math.min(pallets.size(), views.size()); i++) {
             Map<String, Object> p = pallets.get(i);
             Map<String, Object> v = views.get(i);
-            Map<String, Object> cap = capacity.of(project, p, v);
+            Map<String, Object> cap = Palletize.stackCapacity(project, p, v);
             Object status = at(v, "weight_status");
             Object weightIs = Py.eq(status, "known") ? "known" : Py.eq(status, "partial") ? "NOT complete"
                     : Py.eq(status, "unknown") ? "not known" : status;

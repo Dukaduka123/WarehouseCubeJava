@@ -16,10 +16,8 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HexFormat;
-import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.TreeMap;
 import java.util.function.Supplier;
@@ -130,23 +128,6 @@ final class ExportsFixture {
 
     static boolean isError(Object recorded) {
         return recorded instanceof Map<?, ?> m && m.containsKey("error");
-    }
-
-    /** Recorded answers of the pallet arranging module, by pallet. */
-    static void recordedCapacities(Map<String, Object> project, Object recorded) {
-        if (!(recorded instanceof Map<?, ?> m) || !m.containsKey("list")) {
-            Exports.stackCapacity = (p, pallet, view) -> {
-                throw new IllegalStateException("the recorded call broke down");
-            };
-            return;
-        }
-        Map<Object, Object> byPallet = new IdentityHashMap<>();
-        List<Object> pallets = Py.list(project.get("pallets"));
-        List<Object> answers = Py.list(m.get("list"));
-        for (int i = 0; i < pallets.size(); i++) {
-            byPallet.put(pallets.get(i), answers.get(i));
-        }
-        Exports.stackCapacity = (p, pallet, view) -> Py.copyMap(byPallet.get(pallet));
     }
 
     // ------------------------------------------------------------------------- workbooks
@@ -353,9 +334,5 @@ final class ExportsFixture {
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
-    }
-
-    static String upper(String s) {
-        return s.toUpperCase(Locale.ROOT);
     }
 }

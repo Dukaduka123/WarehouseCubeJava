@@ -123,6 +123,31 @@ final class Args {
         throw new BadRequest("'" + kind(v) + "' object is not iterable");
     }
 
+    /** Like {@link #each}, for a value that is gone through whatever it is: nothing cannot be gone through either. */
+    static List<Object> iterate(Object v) {
+        if (v == null || v instanceof Boolean || v instanceof Number) {
+            throw new BadRequest("'" + kind(v) + "' object is not iterable");
+        }
+        return each(v);
+    }
+
+    /**
+     * The project of a request about pallets: nothing counts as an empty project, a record is
+     * itself, and anything else cannot take the parts a project is given.
+     */
+    static Map<String, Object> project(Object v) {
+        if (!Py.truthy(v)) {
+            return new LinkedHashMap<>();
+        }
+        if (v instanceof Map<?, ?>) {
+            return Py.map(v);
+        }
+        if (v instanceof List<?>) {
+            throw new BadRequest("list indices must be integers or slices, not str");
+        }
+        throw new BadRequest("'" + kind(v) + "' object does not support item assignment");
+    }
+
     /** The entry of a record that must be there. */
     static Object required(Map<String, Object> record, String key) {
         if (!record.containsKey(key)) {

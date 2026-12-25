@@ -320,3 +320,180 @@ def squeeze(text: str) -> str:
     """Text without any white space: what is compared between two reports, whose lines break in
     different places."""
     return re.sub(r"\s+", "", text)
+
+
+def _mul(m, n):
+    """The matrix m applied before n."""
+    return (m[0] * n[0] + m[1] * n[2], m[0] * n[1] + m[1] * n[3], m[2] * n[0] + m[3] * n[2], m[2] * n[1] + m[3] * n[3],
+            m[4] * n[0] + m[5] * n[2] + n[4], m[4] * n[1] + m[5] * n[3] + n[5])
+
+
+def drawing(data: bytes) -> list[list]:
+    """What every page draws and where, in drawing order, in page coordinates rounded to a
+    thousandth of a point:
+
+    * ``["text", x, y, word spacing, [[font, size, colour, text], ...]]`` for every line of text
+      (text shown in pieces is joined while font, size and colour stay the same),
+    * ``["rect", x, y, width, height, colour]`` for a filled rectangle,
+    * ``["line", x0, y0, x1, y1, colour, width]`` for a stroked line; the lines drawn one after
+      another without anything else between them are given as the ink they leave: pieces of the
+      same line that touch are one line, and the lines of such a group are sorted,
+    * ``["image", width, height, x, y]`` for a picture.
+
+    Two files with the same lists look the same wherever they are shown: only the standard fonts
+    are used, and they are not embedded.
+    """
+    pdf = Pdf(data)
+    out = []
+    for page in pdf.pages():
+        res = pdf.get(page.get("Resources")) or {}
+        fonts = {k: (_decoder(pdf, v), str(pdf.get((pdf.get(v) or {}).get("BaseFont"))))
+                 for k, v in (pdf.get(res.get("Font")) or {}).items()}
+        xobjects = pdf.get(res.get("XObject")) or {}
+        contents = page.get("Contents")
+        refs = pdf.get(contents) if not isinstance(contents, Ref) or isinstance(pdf.get(contents), list) else [contents]
+        stream = b"\n".join(pdf.stream(r) for r in refs)
+        events: list = []
+        ctm = (1.0, 0.0, 0.0, 1.0, 0.0, 0.0)
+        state = {"fill": (0.0, 0.0, 0.0), "stroke": (0.0, 0.0, 0.0), "width": 1.0, "font": "?", "codec": "cp1252",
+                 "size": 0.0, "leading": 0.0, "tw": 0.0}
+        saved: list = []
+        tlm = (1.0, 0.0, 0.0, 1.0, 0.0, 0.0)
+        runs: list = []
+        path: list = []
+        rect = None
+        r3 = lambda v: round(float(v) + 0.0, 3) + 0.0  # noqa: E731
+
+        def flush():
+            if runs and any(r[3].strip() for r in runs):
+                m = _mul(tlm, ctm)
+                events.append(["text", r3(m[4]), r3(m[5]), r3(state["tw"]), [list(r) for r in runs]])
+            runs.clear()
+
+        def show(raw: bytes):
+            text = raw.decode(state["codec"], "replace")
+            style = (state["font"], r3(state["size"]), [r3(c) for c in state["fill"]])
+            if runs and tuple(runs[-1][:3]) == style:
+                runs[-1][3] += text
+            else:
+                runs.append([*style, text])
+
+        t = Tokens(stream)
+        stack: list = []
+        while True:
+            v = t.value()
+            if v is None:
+                break
+            if not isinstance(v, Op):
+                stack.append(v)
+                continue
+            op = str(v)
+            if op == "q":
+                saved.append((ctm, dict(state)))
+            elif op == "Q":
+                flush()
+                ctm, state = saved.pop()
+            elif op == "cm":
+                ctm = _mul(tuple(float(x) for x in stack[-6:]), ctm)
+            elif op in ("rg", "RG"):
+                state["fill" if op == "rg" else "stroke"] = tuple(float(x) for x in stack[-3:])
+            elif op in ("g", "G"):
+                state["fill" if op == "g" else "stroke"] = (float(stack[-1]),) * 3
+            elif op == "w":
+                state["width"] = float(stack[-1])
+            elif op == "Tf":
+                state["codec"], state["font"] = fonts.get(str(stack[-2]), ("cp1252", "?"))
+                state["size"] = float(stack[-1])
+            elif op == "TL":
+                state["leading"] = float(stack[-1])
+            elif op == "Tw":
+                flush()
+                state["tw"] = float(stack[-1])
+            elif op == "BT":
+                tlm = (1.0, 0.0, 0.0, 1.0, 0.0, 0.0)
+            elif op == "ET":
+                flush()
+            elif op == "Tm":
+                flush()
+                tlm = tuple(float(x) for x in stack[-6:])
+            elif op in ("Td", "TD"):
+                flush()
+                tlm = _mul((1.0, 0.0, 0.0, 1.0, float(stack[-2]), float(stack[-1])), tlm)
+            elif op == "T*":
+                flush()
+                tlm = _mul((1.0, 0.0, 0.0, 1.0, 0.0, -state["leading"]), tlm)
+            elif op == "Tj":
+                show(stack[-1])
+            elif op == "TJ":
+                for piece in stack[-1]:
+                    if isinstance(piece, bytes):
+                        show(piece)
+            elif op == "re":
+                rect = [float(x) for x in stack[-4:]]
+            elif op in ("f", "f*", "F"):
+                if rect:
+                    x0, y0 = rect[0] * ctm[0] + ctm[4], rect[1] * ctm[3] + ctm[5]
+                    events.append(["rect", r3(x0), r3(y0), r3(rect[2] * ctm[0]), r3(rect[3] * ctm[3]),
+                                   [r3(c) for c in state["fill"]]])
+                rect = None
+            elif op == "m":
+                path = [(float(stack[-2]), float(stack[-1]))]
+            elif op == "l":
+                path.append((float(stack[-2]), float(stack[-1])))
+            elif op == "S":
+                for a, b in zip(path, path[1:]):
+                    events.append(["line", r3(a[0] * ctm[0] + ctm[4]), r3(a[1] * ctm[3] + ctm[5]), r3(b[0] * ctm[0] + ctm[4]),
+                                   r3(b[1] * ctm[3] + ctm[5]), [r3(c) for c in state["stroke"]], r3(state["width"])])
+                path = []
+            elif op == "Do":
+                x = pdf.get(xobjects.get(str(stack[-1])))
+                if isinstance(x, dict) and str(x.get("Subtype")) == "Image":
+                    events.append(["image", r3(ctm[0]), r3(ctm[3]), r3(ctm[4]), r3(ctm[5])])
+            stack.clear()
+        out.append(_ruled(events))
+    return out
+
+
+def _ruled(events: list) -> list:
+    """The events with every group of consecutive lines as the ink it leaves."""
+    out: list = []
+    group: list = []
+
+    def close():
+        if not group:
+            return
+        by: dict = {}
+        for _, x0, y0, x1, y1, colour, width in group:
+            if y0 == y1:
+                by.setdefault(("h", y0, tuple(colour), width), []).append((min(x0, x1), max(x0, x1)))
+            elif x0 == x1:
+                by.setdefault(("v", x0, tuple(colour), width), []).append((min(y0, y1), max(y0, y1)))
+            else:
+                by.setdefault(("d", x0, y0, x1, y1, tuple(colour), width), []).append((0.0, 0.0))
+        lines = []
+        for key, spans in by.items():
+            spans.sort()
+            merged = [list(spans[0])]
+            for a, b in spans[1:]:
+                if a <= merged[-1][1]:
+                    merged[-1][1] = max(merged[-1][1], b)
+                else:
+                    merged.append([a, b])
+            for a, b in merged:
+                if key[0] == "h":
+                    lines.append(["line", a, key[1], b, key[1], list(key[2]), key[3]])
+                elif key[0] == "v":
+                    lines.append(["line", key[1], a, key[1], b, list(key[2]), key[3]])
+                else:
+                    lines.append(["line", key[1], key[2], key[3], key[4], list(key[5]), key[6]])
+        out.extend(sorted(lines))
+        group.clear()
+
+    for e in events:
+        if e[0] == "line":
+            group.append(e)
+        else:
+            close()
+            out.append(e)
+    close()
+    return out

@@ -315,6 +315,10 @@ public final class LoadingScreen extends Page {
     // ------------------------------------------------------------------ bringing the screen in line with the state
 
     private void render() {
+        Watch.keepingFocus(this, this::draw);
+    }
+
+    private void draw() {
         AppState s = store.get();
         Map<String, Object> load = Docs.map(s.project(), "load");
         record = Docs.map(load, "plan");

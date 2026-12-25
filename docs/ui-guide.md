@@ -659,3 +659,39 @@ Test identifiers: `trailer-viewer`, `viewer-canvas`, `viewer-failed`, `view-iso`
 Looking at it: `com.warehousecube.ui.center.CenterCheck` (test sources) drives the Truck
 section against the development server and writes pictures; `com.warehousecube.ui.viewer.ViewerBench`
 measures the view with 10,000 units.
+
+## Pallet workflow screens
+
+Package `com.warehousecube.ui.wh`, registered by `WhScreens` (a `ScreenModule`): `PalletsScreen`
+with `PalletDetail` ("pallets"), `ConsolidationScreen` ("consolidation"), `PlannerScreen`
+("planner"), `LoadingScreen` ("loading") and `WhResultsScreen` ("results"). Their own styles are
+in `screens.css` next to `wh.css`.
+
+Each screen has a model beside it that holds its rules and words and no control:
+`PalletsModel`, `ConsolidationModel`, `PlannerModel`, `LoadingModel` (its `Sequence` is the
+loading of one approved plan: one entry per move, a banded stack being one), `WhResultsModel`.
+`PalletScene` turns a pallet or a plan record into what the viewer draws; `PalletViewer` and
+`PalletTrailer` put it on a `TrailerViewer`.
+
+A screen is built once and brought in line with the state in place, so that a field keeps its
+focus while the backend answers:
+
+| Class | Use |
+|---|---|
+| `Watch.on(node, store, deps, render)` | run `render` whenever one of the values `deps` reads from the state is another one, while the node is in a window |
+| `Memo` | `changed(part, values…)`: rebuild a part only when what it shows changed |
+| `Txt` | a line with words in bold and links in it: `Txt.flow(classes, Txt.t(…), Txt.b(…), Txt.link(…, action))` |
+| `Press.on(region, action)` | a row or card that is pressed like a button (mouse, Enter, Space) |
+| `AutoTable` | a table whose columns are as wide as their content, with `cap` and `shrinkTo` per column |
+| `XScroll`, `YScroll` | a horizontal scroller as high as its content; a list that scrolls beyond a height |
+| `Vals` | values of documents as the screens read them: `truthy`, `text`, `toNumber`, `boxCount` |
+
+One rule is deliberate: a consolidation plan can be approved
+when it passed its checks and has steps to carry out (`ConsolidationModel.approveDisabled`),
+so a plan that stacks whole pallets, which moves no box, can be approved too.
+
+Looking at them: `com.warehousecube.ui.wh.WhCheck` (test sources) drives the whole pallet
+workflow against the development server, from the import of a manifest to the results, and
+writes pictures `wh-<screen>[-tag]-<theme>.png`; properties `whcheck.theme` (light, dark) and
+`whcheck.tag`, the window size with `warehousecube.window`. It keeps the pages the backend
+writes for printing and opens no browser for them.

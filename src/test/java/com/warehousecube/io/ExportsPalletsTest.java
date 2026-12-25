@@ -26,7 +26,6 @@ class ExportsPalletsTest {
 
     @AfterAll
     static void unwire() {
-        Exports.stackCapacity = Palletize::stackCapacity;
         Exports.wire(null);
     }
 
@@ -57,7 +56,6 @@ class ExportsPalletsTest {
     void workbook(String name) {
         Map<String, Object> c = ExportsFixture.loadMap("pallets/" + name + ".json.gz");
         Map<String, Object> results = Py.map(c.get("results"));
-        Exports.stackCapacity = Palletize::stackCapacity;
         Exports.wire(project -> {
             if (results.containsKey("value")) {
                 return Py.copyMap(results.get("value"));

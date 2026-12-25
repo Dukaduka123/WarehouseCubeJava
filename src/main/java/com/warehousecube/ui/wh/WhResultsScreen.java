@@ -46,6 +46,10 @@ public final class WhResultsScreen extends Page {
     }
 
     private void render() {
+        Watch.keepingFocus(this, this::draw);
+    }
+
+    private void draw() {
         AppState s = store.get();
         Map<String, Object> wh = s.wh();
         if (wh == null) {
@@ -167,7 +171,7 @@ public final class WhResultsScreen extends Page {
             grid.from(1280, widest);
         }
         for (WhResultsModel.Figure f : figures) {
-            Stat stat = new Stat(f.label(), f.value()).note(f.note()).tone(f.tone());
+            Stat stat = WhStyles.wrapping(new Stat(f.label(), f.value()).note(f.note()).tone(f.tone()));
             if (f.tid() != null) {
                 stat.tid(f.tid());
             }

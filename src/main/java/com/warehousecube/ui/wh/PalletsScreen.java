@@ -203,6 +203,10 @@ public final class PalletsScreen extends Page {
     // ------------------------------------------------------------------ bringing the screen in line with the state
 
     private void render() {
+        Watch.keepingFocus(this, this::draw);
+    }
+
+    private void draw() {
         AppState s = store.get();
         Map<String, Object> wh = s.wh();
         List<Map<String, Object>> pallets = Docs.maps(s.project(), "pallets");

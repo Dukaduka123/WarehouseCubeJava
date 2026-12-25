@@ -248,6 +248,10 @@ public final class PlannerScreen extends Page {
     }
 
     private void render() {
+        Watch.keepingFocus(this, this::draw);
+    }
+
+    private void draw() {
         AppState s = store.get();
         Map<String, Object> truck = Store.activeTruck(s);
         Map<String, Object> load = Docs.map(s.project(), "load");
@@ -469,7 +473,7 @@ public final class PlannerScreen extends Page {
         if (memo.changed("result", record, lengthUnit, weightUnit)) {
             CardGrid grid = new CardGrid(8, 2);
             for (PlannerModel.Figure f : PlannerModel.figures(record, lengthUnit, weightUnit)) {
-                Stat stat = new Stat(f.label(), f.value()).note(f.note()).tone(f.tone());
+                Stat stat = WhStyles.wrapping(new Stat(f.label(), f.value()).note(f.note()).tone(f.tone()));
                 if (f.tid() != null) {
                     stat.tid(f.tid());
                 }

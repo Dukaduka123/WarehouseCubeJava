@@ -394,6 +394,10 @@ final class PalletDetail extends VBox {
     }
 
     private void render() {
+        Watch.keepingFocus(this, this::draw);
+    }
+
+    private void draw() {
         AppState s = store.get();
         busy = s.whBusy();
         lengthUnit = Store.lengthUnit(s);

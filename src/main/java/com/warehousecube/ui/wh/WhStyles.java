@@ -25,4 +25,13 @@ public final class WhStyles {
         node.setManaged(on);
         return node;
     }
+
+    /** A figure card whose label goes on a second line where the card is narrow, instead of being cut short. Returns the card. */
+    public static Stat wrapping(Stat stat) {
+        if (!stat.getChildren().isEmpty() && stat.getChildren().get(0) instanceof javafx.scene.control.Label label) {
+            label.setWrapText(true);
+            label.setMinHeight(javafx.scene.layout.Region.USE_PREF_SIZE);
+        }
+        return stat;
+    }
 }

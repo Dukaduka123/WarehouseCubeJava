@@ -1,7 +1,10 @@
 package com.warehousecube.app;
 
+import com.warehousecube.core.LoadPlan;
+import com.warehousecube.core.Palletize;
 import com.warehousecube.core.Planner;
 import com.warehousecube.core.Values;
+import com.warehousecube.core.Warehouse;
 import com.warehousecube.util.Py;
 import java.io.PrintWriter;
 import java.io.StringWriter;
@@ -27,18 +30,6 @@ public final class Jobs {
         void accept(String kind, Map<String, Object> payload);
     }
 
-    /** The work of the jobs that are not a truck optimization (consolidation, pallet load plan). */
-    interface Kind {
-        /** Validate the request and bring it into the shape the worker uses. */
-        Map<String, Object> prepare(Map<String, Object> request);
-
-        /** Do the work; the result of the job. */
-        Map<String, Object> run(Map<String, Object> job, Emit emit);
-    }
-
-    /** The kinds of job besides the truck optimization, by the {@code kind} of the request. */
-    static final Map<String, Kind> KINDS = new LinkedHashMap<>();
-
     private final Object guard = new Object();
     private Map<String, Job> jobs = new LinkedHashMap<>();
 
@@ -47,8 +38,20 @@ public final class Jobs {
     /** Validate a job request and bring it into the shape the worker uses. Throws PlanError. */
     public static Map<String, Object> prepare(Map<String, Object> request) {
         Object kind = request.get("kind");
-        if (kind instanceof String name && KINDS.containsKey(name)) {
-            return KINDS.get(name).prepare(request);
+        if ("load_plan".equals(kind) || "consolidate".equals(kind)) {
+            Map<String, Object> project = Warehouse.prepare(Args.project(request.get("project")));
+            if ("load_plan".equals(kind)) {
+                LoadPlan.activeTruck(project);      // fail now, with a message, rather than in the worker
+            }
+            Map<String, Object> job = new LinkedHashMap<>();
+            job.put("kind", kind);
+            job.put("project", project);
+            job.put("request", Py.truthy(request.get("request")) ? request.get("request") : new LinkedHashMap<String, Object>());
+            job.put("keep", null);
+            job.put("lines", new ArrayList<>());
+            job.put("settings", Args.required(project, "settings"));
+            job.put("trucks", new ArrayList<>());
+            return job;
         }
         Map<String, Object> settings = Planner.normalizeSettings(Args.record(request.get("settings"), "items"));
         List<Map<String, Object>> trucks = new ArrayList<>();
@@ -203,9 +206,52 @@ public final class Jobs {
 
     /** Do the work of a prepared job. {@code emit} receives progress; returns the result. */
     public static Map<String, Object> run(Map<String, Object> job, Emit emit) {
-        Object kind = job.get("kind");
-        if (kind instanceof String name && KINDS.containsKey(name)) {
-            return KINDS.get(name).run(job, emit);
+        Planner.Progress stageOnly = ev -> {
+            Map<String, Object> out = new LinkedHashMap<>();
+            out.put("stage", Args.required(ev, "stage"));
+            out.put("fraction", Args.required(ev, "fraction"));
+            emit.accept("progress", out);
+        };
+        if ("load_plan".equals(job.get("kind"))) {
+            Map<String, Object> project = Py.map(job.get("project"));
+            Map<String, Object> record = LoadPlan.makePlan(project, stageOnly);
+            Py.map(project.get("load")).put("pending", record);
+            Map<String, Object> part = new LinkedHashMap<>();
+            part.put("pallets", project.get("pallets"));
+            part.put("load", project.get("load"));
+            Map<String, Object> result = new LinkedHashMap<>();
+            result.put("kind", "load_plan");
+            result.put("project", part);
+            result.put("plans", new ArrayList<>());
+            result.put("remaining", null);
+            result.put("cancelled", false);
+            result.put("message", record.get("statement"));
+            return result;
+        }
+        if ("consolidate".equals(job.get("kind"))) {
+            Map<String, Object> project = Py.map(job.get("project"));
+            Palletize.TrailerFit fit = Py.truthy(project.get("trucks")) ? LoadPlan::trailerFit : null;
+            Map<String, Object> plan = Palletize.consolidate(project, Py.map(job.get("request")), stageOnly, fit, LoadPlan::stackPairs);
+            List<Object> consolidations = new ArrayList<>();
+            for (Map<String, Object> c : Py.maps(project.get("consolidations"))) {
+                if (!Py.eq(c.get("status"), "proposed")) {
+                    consolidations.add(c);
+                }
+            }
+            consolidations.add(plan);
+            project.put("consolidations", consolidations);
+            Map<String, Object> part = new LinkedHashMap<>();
+            part.put("pallets", project.get("pallets"));
+            part.put("consolidations", project.get("consolidations"));
+            Map<String, Object> result = new LinkedHashMap<>();
+            result.put("kind", "consolidate");
+            result.put("project", part);
+            result.put("plan_id", plan.get("id"));
+            result.put("plans", new ArrayList<>());
+            result.put("remaining", null);
+            result.put("cancelled", false);
+            result.put("message", plan.get("statement"));
+            return result;
         }
         Map<String, Object> settings = Py.map(job.get("settings"));
         List<Map<String, Object>> lines = Py.maps(job.get("lines"));

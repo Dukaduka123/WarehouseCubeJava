@@ -1,0 +1,1 @@
+{"FIT_TOL":2.5,"REAL":["loaded","ready"],"KIND_LABELS":{"loaded":"Loaded","ready":"Packed, ready to load","in_packing":"Still in packing","forecast":"Proposed future pallet"},"ACTIONS":["load_decide","load_clear","confirm_load"]}

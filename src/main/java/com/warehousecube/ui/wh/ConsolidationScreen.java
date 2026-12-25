@@ -170,6 +170,10 @@ public final class ConsolidationScreen extends Page {
     // ------------------------------------------------------------------ bringing the screen in line with the state
 
     private void render() {
+        Watch.keepingFocus(this, this::draw);
+    }
+
+    private void draw() {
         AppState s = store.get();
         Map<String, Object> wh = s.wh();
         Map<String, Object> settings = Docs.map(s.project(), "pallet_settings");
@@ -362,7 +366,7 @@ public final class ConsolidationScreen extends Page {
         String[] ids = {"con-pallets", "con-transfers", null, null};
         for (int i = 0; i < figures.size(); i++) {
             ConsolidationModel.Figure f = figures.get(i);
-            Stat stat = new Stat(f.label(), f.value()).note(f.note()).tone(f.tone());
+            Stat stat = WhStyles.wrapping(new Stat(f.label(), f.value()).note(f.note()).tone(f.tone()));
             if (ids[i] != null) {
                 stat.tid(ids[i]);
             }

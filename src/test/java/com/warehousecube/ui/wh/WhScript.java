@@ -22,6 +22,10 @@ final class WhScript {
         palletsStage();
         palletWorkStage();
         consolidationStage();
+        plannerStage();
+        stackingStage();
+        loadingStage();
+        resultsStage();
         act("done", WhCheck::exit, () -> true);
     }
 
@@ -377,6 +381,8 @@ final class WhScript {
                         && lastRequest().contains("\"PLT-900\"") && lastRequest().contains("\"target\":null"));
                 check("one plan: a new proposal replaces the last", plans().size() == 1);
                 check("Proposed", text("consolidation-status").equals("Proposed — nothing changed"));
+                check("a heuristic, and without the tare weight NOT validated", text("consolidation-statement").contains("not a proven minimum")
+                        && text("consolidation-statement").contains("NOT validated"));
                 say(strategy + ": " + text("consolidation-statement"));
                 say(strategy + " figures: " + text("con-pallets") + " | " + text("con-transfers"));
             }, () -> true);
@@ -418,12 +424,22 @@ final class WhScript {
         act("the target was sent", () -> {
             check("target 5", lastRequest().contains("\"target\":5"));
             say("target 5: " + text("consolidation-statement"));
+            check("seven pallets become five", text("con-pallets").startsWith("Pallets 7 → 5"));
             type("consolidation-target", "");
+            click("pick-all-eligible");
+        }, () -> text("consolidate-button").equals("Consolidate Pallets"));
+        act("two pallets only", () -> {
+            // the other pallets stay as low as they are, so that whole pallets can be stacked later
+            setChecked(pickOf("PLT-002"), true);
+            setChecked(pickOf("PLT-003"), true);
+        }, () -> text("consolidate-button").equals("Consolidate 2 pallets"));
+        act("consolidate the two", () -> {
             clearCalls();
             click("consolidate-button");
         }, () -> called("wh_job_start") && proposed("min_pallets") && lastRequest().contains("\"target\":null"));
         act("the proposal", () -> {
             check("Proposed", text("consolidation-status").contains("Proposed"));
+            check("only the two were sent", lastRequest().contains("\"labels\":[\"PLT-002\",\"PLT-003\"]"));
             check("not a proven minimum", text("consolidation-statement").contains("not a proven minimum"));
             check("weights NOT validated", text("consolidation-statement").contains("NOT validated"));
             check("a transfer in words", text(rows("transfer-row").get(0)).matches("Transfer \\d+ box(es)? of .+ from PLT-\\d+ to .+"));
@@ -465,6 +481,10 @@ final class WhScript {
         act("the transfer list on paper", () -> {
             check("asked for the transfers of this plan", lastParams("print_pallets").contains("\"what\":\"transfers\"")
                     && lastParams("print_pallets").contains("\"id\":\"" + lastPlan().get("id") + "\""));
+            setChecked((CheckBox) rows("transfer-done").get(0), false);
+        }, () -> idle() && !Boolean.TRUE.equals(Docs.maps(lastPlan(), "transfers").get(0).get("done")) && disabled("consolidation-confirm"));
+        act("tick all", () -> {
+            check("not struck any more", rows("transfer-row").get(0).lookupAll(".wh-strike").isEmpty());
             click("transfers-all-done");
         }, () -> idle() && !disabled("consolidation-confirm"));
         act("confirm asks", () -> {
@@ -483,6 +503,443 @@ final class WhScript {
             say("pallets to consolidate now: " + rows("consolidation-pick").size());
             click("print-result-labels");
         }, () -> prints() == 4);
+    }
+
+    // ------------------------------------------------------------------ Load Planner
+
+    private static Map<String, Object> load() {
+        return Docs.map(project(), "load");
+    }
+
+    private static Map<String, Object> settings() {
+        return Docs.map(project(), "pallet_settings");
+    }
+
+    private static boolean pendingPlan() {
+        return idle() && Docs.map(load(), "pending") != null && shown("plan-state") && text("plan-state").equals("New plan — not approved");
+    }
+
+    private static boolean approvedVersion(long n) {
+        Map<String, Object> plan = Docs.map(load(), "plan");
+        return idle() && Docs.map(load(), "pending") == null && plan != null && Docs.num(plan, "version") == n
+                && shown("plan-state") && text("plan-state").equals("Approved plan, version " + n);
+    }
+
+    private static void plannerStage() {
+        act("open the Load Planner", () -> store().setSection("planner"), () -> shown("section-planner-page") && shown("planner-truck"));
+        act("before a plan", () -> {
+            check("the truck", text("planner-truck").contains("53"));
+            say("truck block: " + text(find("planner-truck").getParent()));
+            say("counts: " + text("planner-counts"));
+            check("No pallet loading plan yet", text("section-planner-page").contains("No pallet loading plan yet")
+                    && text("section-planner-page").contains("Loose freight that is not on pallets is planned box by box in the Truck section."));
+            check("Plan the load", text("plan-load").equals("Plan the load") && !disabled("plan-load"));
+            check("the stacking modes", optionValues("stack-mode").equals(List.of("single", "double", "auto")));
+            say("stacking: " + optionLabels("stack-mode") + " now " + select("stack-mode").value());
+            check("the tare is not entered", value("tare").isEmpty() && text("section-planner-page").contains("Not entered: gross weights are unknown"));
+            check("the volume goal has its unit", text("section-planner-page").contains("ft³ of freight (boxes only)"));
+            quiet();
+        }, () -> true);
+        act("picture without a plan", () -> {
+            snap("planner-empty");
+            clearCalls();
+            type("tare", "48");
+        }, () -> idle() && Docs.num(settings(), "tare_kg") != null && Math.abs(Docs.num(settings(), "tare_kg") - 21.772) < 0.01);
+        act("the tare is entered", () -> {
+            check("a settings action", lastAction().contains("\"type\":\"settings\"") && lastAction().contains("\"tare_kg\""));
+            check("the hint is gone", !text("section-planner-page").contains("Not entered: gross weights are unknown"));
+            choose("stack-mode", "single");
+        }, () -> idle() && "single".equals(settings().get("stack_mode")) && !shown("allow-unverified"));
+        act("single stack hides the stacking rules", () -> {
+            check("no rules for stacks", !shown("stack-same-destination") && !shown("allow-unverified"));
+            choose("stack-mode", "double");
+        }, () -> idle() && "double".equals(settings().get("stack_mode")) && shown("allow-unverified"));
+        act("stacking rules", () -> {
+            check("the warning under unverified stacks", text("section-planner-page").contains("Stacks without known weights or load-bearing "
+                    + "information. They are marked UNVERIFIED and are not a validated arrangement."));
+            setChecked("allow-unverified", true);
+        }, () -> idle() && Boolean.TRUE.equals(settings().get("allow_unverified_stacks")));
+        act("and back", () -> setChecked("allow-unverified", false), () -> idle() && !Boolean.TRUE.equals(settings().get("allow_unverified_stacks")));
+        act("one destination per stack", () -> setChecked("stack-same-destination", !checked("stack-same-destination")), WhCheck::idle);
+        act("and back again", () -> setChecked("stack-same-destination", !checked("stack-same-destination")), WhCheck::idle);
+        act("automatic stacking", () -> choose("stack-mode", "auto"), () -> idle() && "auto".equals(settings().get("stack_mode")));
+
+        act("Plan by Packed Status", () -> click("mode-by-packed"), () -> idle() && "by_packed".equals(load().get("mode")) && shown("reserve-space"));
+        act("the mode", () -> {
+            check("pressed", "true".equals(Data.get(find("mode-by-packed"), "pressed")) && "false".equals(Data.get(find("mode-by-truck"), "pressed")));
+            check("the mode action", lastAction().contains("\"type\":\"load_mode\"") && lastAction().contains("\"mode\":\"by_packed\""));
+            setChecked("reserve-space", true);
+        }, () -> idle() && Boolean.TRUE.equals(load().get("reserve")));
+        act("no reserve", () -> setChecked("reserve-space", false), () -> idle() && !Boolean.TRUE.equals(load().get("reserve")));
+        act("plan the load", () -> {
+            clearCalls();
+            click("plan-load");
+        }, WhScript::pendingPlan);
+        act("the new plan", () -> {
+            check("a load plan was asked for", lastParams("wh_job_start").contains("\"kind\":\"load_plan\""));
+            check("Passed the checks", text("plan-valid").equals("Passed the checks"));
+            check("not a proven optimum", text("plan-statement").contains("not a proven optimum"));
+            say("statement: " + text("plan-statement"));
+            check("the legend", text("status-legend").contains("Packed, ready to load") && text("status-legend").contains("Pallet (deck)"));
+            say("legend: " + text("status-legend"));
+            say("result: " + text(find("plan-placed").getParent()));
+            say("checks: " + text("plan-checks"));
+            say("units: " + text("plan-units"));
+            check("the first plan has nothing to compare with", !shown("plan-diff") && !shown("show-pending-plan"));
+            check("Replan the load", text("plan-load").equals("Replan the load"));
+            check("the panel is the pending plan", "true".equals(Data.get(find("plan-panel"), "pending")));
+            click(rows("plan-unit").get(0), "plan-unit");
+        }, () -> rows("plan-unit").get(0).getStyleClass().contains("wh-row-selected"));
+        act("a pallet picked in the list", WhCheck::quiet, () -> true);
+        act("picture of the plan", () -> {
+            snap("load-plan");
+            type("plan-reason", "First plan of the shift");
+            clearCalls();
+            click("plan-approve");
+        }, () -> approvedVersion(1));
+        act("version 1", () -> {
+            check("approved with the reason", lastAction().contains("\"decision\":\"approve\"") && lastAction().contains("First plan of the shift"));
+            check("the history", text("plan-versions").contains("First plan of the shift") && rows("plan-version").size() == 1);
+            say("version: " + text("plan-versions"));
+            check("on to loading", shown("go-loading") && shown("print-steps") && !shown("plan-approve"));
+            click("print-steps");
+        }, () -> lastParams("print_pallets").contains("\"what\":\"loading\""));
+
+        // ---- a volume goal, and the whole manifest
+        act("a volume goal", () -> {
+            type("volume-goal", "2000");
+            enter("volume-goal");
+        }, () -> idle() && Docs.num(settings(), "volume_goal_m3") != null);
+        act("the goal is stored in cubic metres", () -> {
+            check("2000 ft³", Math.abs(Docs.num(settings(), "volume_goal_m3") - 2000 * PlannerModel.M3_PER_FT3) < 1e-6);
+            say("goal field: " + value("volume-goal"));
+            click("mode-by-truck");
+        }, () -> idle() && "by_truck".equals(load().get("mode")) && !shown("reserve-space"));
+        act("replan by truck", () -> click("plan-load"), () -> pendingPlan() && shown("show-approved-plan"));
+        act("two plans side by side", () -> {
+            check("the new plan is shown", "true".equals(Data.get(find("show-pending-plan"), "pressed")));
+            check("the choice", text("show-pending-plan").equals("New plan (not approved)") && text("show-approved-plan").equals("Approved plan, version 1"));
+            check("the comparison", shown("plan-diff") && text("plan-diff").startsWith("Compared with the approved plan: "));
+            say("diff: " + text("plan-diff"));
+            check("the goal is compared", shown("plan-volume-goal") && text("plan-volume-goal").startsWith("Volume goal 2,000 ft³"));
+            say("goal: " + text("plan-volume-goal"));
+            click("show-approved-plan");
+        }, () -> text("plan-state").equals("Approved plan, version 1"));
+        act("the approved plan again", () -> {
+            check("no decision on the approved plan", !shown("plan-approve") && shown("go-loading"));
+            click("show-pending-plan");
+        }, () -> text("plan-state").equals("New plan — not approved"));
+        act("reject the new plan", () -> click("plan-reject"), () -> approvedVersion(1) && !shown("show-pending-plan"));
+        act("no goal", () -> {
+            type("volume-goal", "");
+            enter("volume-goal");
+        }, () -> idle() && settings().get("volume_goal_m3") == null);
+        act("by packed status again", () -> click("mode-by-packed"), () -> idle() && "by_packed".equals(load().get("mode")));
+    }
+
+    // ------------------------------------------------------------------ stacks built before loading
+
+    private static void stackingStage() {
+        act("what each pallet may carry", () -> {
+            // every pallet is told what it may carry, as the measuring block of the Pallets section does for one pallet
+            for (Map<String, Object> p : pallets()) {
+                if (Docs.list(p, "contents").isEmpty()) {
+                    continue;
+                }
+                store().whAct(Docs.of("type", "pallet_update", "label", p.get("label"), "patch", Docs.of("max_top_load_kg", 400.0)), true);
+            }
+        }, () -> idle() && pallets().stream().allMatch(p -> Docs.list(p, "contents").isEmpty() || Docs.num(p, "max_top_load_kg") != null));
+        act("open Consolidation for stacking", () -> store().setSection("consolidation"), () -> shown("consolidation-strategy"));
+        act("stack whole pallets", () -> {
+            choose("consolidation-strategy", "stack_pallets");
+            if (!text("pick-all-eligible").equals("Clear")) {
+                click("pick-all-eligible");
+            }
+        }, () -> idle() && "stack_pallets".equals(settings().get("strategy")) && !disabled("consolidate-button"));
+        act("consolidate by stacking, with weights", () -> click("consolidate-button"), () -> proposed("stack_pallets"));
+        act("a stacking plan", () -> {
+            say("stacking: " + text("consolidation-statement"));
+            say("plan: " + text("consolidation-plan"));
+            check("two plans: the list of plans appears", plans().size() == 2 && shown("consolidation-select") && optionLabels("consolidation-select").size() == 2);
+            say("plans: " + optionLabels("consolidation-select"));
+            check("stacks to build", !Docs.list(lastPlan(), "transfers").isEmpty() && text("consolidation-plan").contains("Stacks to build"));
+            check("no box is moved", Docs.num(Docs.map(lastPlan(), "metrics"), "boxes_to_transfer") == 0 && text("con-transfers").startsWith("Boxes moved by hand 0"));
+            check("floor positions", text("con-pallets").startsWith("Floor positions"));
+            check("a plan that moves no box can be approved", !disabled("consolidation-approve"));
+            check("a stack in words", text(rows("transfer-row").get(0)).matches("Set .+ on top of .+ and band them together · .+ high · .+"));
+            say("stack: " + text(rows("transfer-row").get(0)));
+            quiet();
+        }, () -> true);
+        act("picture of the stacking plan", () -> {
+            snap("consolidation-stacking");
+            choose("consolidation-select", Docs.str(plans().get(0), "id"));
+        }, () -> text("consolidation-status").equals("Carried out and confirmed"));
+        act("the newer plan again", () -> choose("consolidation-select", Docs.str(lastPlan(), "id")), () -> text("consolidation-status").contains("Proposed"));
+        act("approve the stacks", () -> click("consolidation-approve"), () -> idle() && text("consolidation-status").contains("Approved"));
+        act("tick the stacks", () -> {
+            check("Confirm stacks built", text("consolidation-confirm").equals("Confirm stacks built") && disabled("consolidation-confirm"));
+            click("transfers-all-done");
+        }, () -> idle() && !disabled("consolidation-confirm"));
+        act("confirm the stacks", () -> click("consolidation-confirm"), () -> shown("confirm-dialog"));
+        act("the stacks are built", () -> {
+            check("the question", text("confirm-dialog").contains("Were all stacks built and banded?") && text("confirm-dialog").contains("Yes, record the stacks"));
+            click("confirm-ok");
+        }, () -> idle() && text("consolidation-status").equals("Carried out and confirmed"));
+        act("a stacked pallet in the Pallets section", () -> {
+            Map<String, Object> first = Docs.maps(lastPlan(), "transfers").get(0);
+            store().selectPallet(Docs.str(first, "from"));
+            store().setSection("pallets");
+        }, () -> shown("pallet-stack") && shown("pallet-unstack"));
+        act("stacked on", () -> {
+            say("stack fact: " + text("pallet-stack"));
+            check("the stack is a fact of the pallet", text("pallet-stack").matches("Stands on .+, banded to it Unstack"));
+            store().setSection("planner");
+        }, () -> shown("plan-load"));
+        act("replan with the stacks", () -> {
+            check("Replan the load", text("plan-load").equals("Replan the load"));
+            click("plan-load");
+        }, WhScript::pendingPlan);
+        act("the plan with banded stacks", () -> {
+            say("statement: " + text("plan-statement"));
+            say("units: " + text("plan-units"));
+            check("banded stacks are named", text("plan-units").contains("Banded stack, loaded as one"));
+            check("the comparison with version 1", shown("plan-diff"));
+            say("diff: " + text("plan-diff"));
+            quiet();
+        }, () -> true);
+        act("picture of the stacked plan", () -> {
+            snap("load-plan-stacks");
+            click("plan-approve");
+        }, () -> approvedVersion(2));
+        act("version 2", () -> {
+            check("two versions, the newest first", rows("plan-version").size() == 2 && text(rows("plan-version").get(0)).startsWith("Version 2"));
+            click("go-loading");
+        }, () -> "loading".equals(store().get().section()) && shown("loading-steps"));
+    }
+
+    // ------------------------------------------------------------------ Loading Mode
+
+    private static final String[] NAMES = new String[4];
+    private static final int[] COUNTS = new int[4];
+
+    /** The check box of a pallet in the list of the Consolidation section. */
+    private static CheckBox pickOf(String label) {
+        for (Node row : rows("consolidation-pallet")) {
+            if (label.equals(Data.get(row, "label"))) {
+                return (CheckBox) com.warehousecube.ui.kit.Tid.find(row, "consolidation-pick");
+            }
+        }
+        throw new IllegalStateException("No pallet " + label + " in the list");
+    }
+
+    private static int moves() {
+        return rows("loading-step").size();
+    }
+
+    private static String stepLabel(int i) {
+        return Data.get(rows("loading-step").get(i), "label");
+    }
+
+    private static void loadingStage() {
+        act("the sequence", () -> {
+            int n = moves();
+            check("more than one move", n > 1);
+            say("progress: " + text("loading-progress") + " | steps: " + text("loading-steps"));
+            check("nothing loaded", text("loading-progress").startsWith("0 of " + n + " moves confirmed loaded"));
+            check("the view starts with the empty truck", text("loading-shown").equals("Empty truck") && disabled("loading-prev") && disabled("loading-first")
+                    && disabled("loading-follow"));
+            check("the first is next", "next".equals(Data.get(rows("loading-step").get(0), "state")));
+            check("at least three moves for what follows", n >= 3);
+            click("loading-next");
+        }, () -> text("loading-shown").startsWith("Step 1 of "));
+        act("next again", () -> click("loading-next"), () -> text("loading-shown").startsWith("Step 2 of "));
+        act("previous", () -> {
+            check("the second move is selected", rows("loading-step").get(1).getStyleClass().contains("wh-row-selected")
+                    && text("loading-panel").contains("Selected · step 2 of " + moves()));
+            click("loading-prev");
+        }, () -> text("loading-shown").startsWith("Step 1 of "));
+        act("the slider to the end", () -> slide("loading-slider", moves()), () -> text("loading-shown").equals("Step " + moves() + " of " + moves()));
+        act("at the end", () -> {
+            check("no further", disabled("loading-next") && disabled("loading-last") && !disabled("loading-follow"));
+            click("loading-first");
+        }, () -> text("loading-shown").equals("Empty truck"));
+        act("last", () -> click("loading-last"), () -> text("loading-shown").equals("Step " + moves() + " of " + moves()));
+        act("as loaded now", () -> click("loading-follow"), () -> text("loading-shown").equals("Empty truck") && disabled("loading-follow"));
+        act("a banded stack is one move", () -> {
+            for (Node row : rows("loading-step")) {
+                if (text(row).contains(" + ")) {
+                    click(row, "loading-step");
+                    return;
+                }
+            }
+            throw new IllegalStateException("No banded stack in the sequence");
+        }, () -> shown("loading-stack"));
+        act("the stack in the panel", () -> {
+            say("stack: " + text("loading-panel"));
+            check("with the upper pallet banded on top", text("loading-stack").matches("with .+ banded on top: one stack, one move"));
+            check("the size is that of the stack", text("loading-panel").contains("(length along the trailer × width × height of the stack)"));
+            check("one move for two pallets", text(rows("loading-step").stream().filter(r -> text(r).contains(" + ")).findFirst().get())
+                    .contains("banded stack of two, one move"));
+            click("loading-follow");
+        }, () -> disabled("loading-follow"));
+        act("the pallet to load", () -> {
+            NAMES[0] = text("loading-label");
+            NAMES[1] = stepLabel(1);
+            say("panel: " + text("loading-panel"));
+            check("the first of the sequence", NAMES[0].equals(stepLabel(0)) && text("loading-panel").contains("Load now · step 1 of " + moves()));
+            check("its position", text("loading-position").contains("from the front wall"));
+            check("a banded stack is one move", shown("loading-stack") == text(rows("loading-step").get(0)).contains(" + "));
+            check("the confirm button names it", text("confirm-loaded").startsWith(NAMES[0]) && text("confirm-loaded").endsWith("loaded as shown"));
+            check("the scan button waits for a label", disabled("loading-scan-confirm"));
+            quiet();
+        }, () -> true);
+        act("picture before loading", () -> {
+            snap("loading-start");
+            clearCalls();
+            type("loading-scan", NAMES[1]);
+            enter("loading-scan");
+        }, () -> called("wh_apply") && idle() && store().get().whError() != null);
+        act("out of order is refused", () -> {
+            say("refusal: " + store().get().whError());
+            check("comes first", store().get().whError().contains("comes first") && textOfScene().contains("comes first"));
+            check("nothing loaded", text("loading-progress").startsWith("0 of "));
+            check("the scanned pallet is shown", text("loading-label").equals(NAMES[1]) && text("loading-shown").startsWith("Step 2 of "));
+            type("loading-scan", lower(NAMES[0]));
+            enter("loading-scan");
+        }, () -> idle() && text("loading-progress").startsWith("1 of "));
+        act("one loaded", () -> {
+            check("the first move is loaded", "loaded".equals(Data.get(rows("loading-step").get(0), "state")));
+            check("the scan field is emptied", value("loading-scan").isEmpty());
+            check("the view follows the loading", text("loading-shown").startsWith("Step 1 of ") && disabled("loading-follow"));
+            check("a mistake can be recorded", shown("undo-last") && text("undo-last").startsWith("Record that "));
+            say("undo: " + text("undo-last"));
+            quiet();
+        }, () -> true);
+        act("picture while loading", () -> {
+            snap("loading-mode");
+            click(rows("loading-step").get(0), "loading-step");
+        }, () -> text("loading-panel").contains("Loaded · step 1 of "));
+        act("a loaded move", () -> {
+            check("nothing else to record for it", !shown("record-elsewhere"));
+            click("loading-follow");
+        }, () -> disabled("loading-follow"));
+        act("confirm with the button", () -> {
+            COUNTS[0] = (int) pallets().stream().filter(p -> p.get("loaded") != null).count();
+            COUNTS[2] = text("confirm-loaded").contains(" + ") ? 1 : 0;
+            COUNTS[3] = 2;
+            check("the words of the button", text("confirm-loaded").endsWith(COUNTS[2] == 1 ? " are loaded as shown" : " is loaded as shown"));
+            click("confirm-loaded");
+        }, () -> idle() && text("loading-progress").startsWith("2 of "));
+        act("an exception while loading", () -> {
+            COUNTS[1] = (int) pallets().stream().filter(p -> p.get("loaded") != null).count();
+            check("a banded stack is loaded with both its pallets", COUNTS[1] - COUNTS[0] == (COUNTS[2] == 1 ? 2 : 1));
+            NAMES[3] = text("loading-label");
+            say("next now: " + text("loading-panel"));
+            click("loading-exception");
+        }, () -> shown("confirm-dialog"));
+        act("put on hold", () -> {
+            check("the question", text("confirm-dialog").contains("Report an exception for " + NAMES[3] + "?") && text("confirm-dialog").contains("Put on hold"));
+            clearCalls();
+            click("confirm-ok");
+        }, () -> idle() && palletNamed(NAMES[3]).get("exception") != null);
+        act("on hold", () -> {
+            check("the note says where", lastAction().contains("\"reason\":\"hold\"") && lastAction().contains("Reported in Loading Mode"));
+            say("after the exception: " + text("loading-panel") + " | review: " + (shown("loading-review") ? text("loading-review") : "none"));
+            check("it cannot be loaded now", shown("next-not-ready") && disabled("confirm-loaded") && !shown("record-elsewhere")
+                    && text("next-not-ready").startsWith(NAMES[3] + " is not ready"));
+            check("the step says so", "waiting".equals(Data.get(rows("loading-step").get(COUNTS[3]), "state")));
+            store().whAct(Docs.of("type", "pallet_exception", "label", NAMES[3], "reason", null), true);
+        }, () -> idle() && palletNamed(NAMES[3]).get("exception") == null && !shown("next-not-ready"));
+        act("somewhere else", () -> {
+            NAMES[2] = text("loading-label");
+            check("it can be put elsewhere", shown("record-elsewhere") && shown("loading-exception"));
+            click("record-elsewhere");
+        }, () -> shown("actual-x") && shown("record-elsewhere-confirm"));
+        act("the actual position", () -> {
+            say("planned: " + value("actual-x") + " / " + value("actual-y"));
+            check("the button names the pallet", text("record-elsewhere-confirm").equals("Record " + NAMES[2] + " there"));
+            type("actual-x", "");
+        }, () -> disabled("record-elsewhere-confirm"));
+        act("a position is needed", () -> {
+            type("actual-x", "300");
+            type("actual-y", "0");
+        }, () -> !disabled("record-elsewhere-confirm"));
+        act("record it", () -> click("record-elsewhere-confirm"), () -> shown("confirm-dialog"));
+        act("recorded", () -> {
+            check("the question", text("confirm-dialog").contains("Record " + NAMES[2] + " where it actually stands?"));
+            clearCalls();
+            click("confirm-ok");
+        }, () -> idle() && shown("loading-review"));
+        act("the plan needs review", () -> {
+            check("300 in is 762 cm", lastAction().contains("\"x_cm\":762") && lastAction().contains("\"y_cm\":0") && lastAction().contains("\"on\":\"\""));
+            say("review: " + text("loading-review"));
+            check("a different position", text("loading-review").contains("different position"));
+            check("the editor is closed", !shown("actual-x"));
+            quiet();
+        }, () -> true);
+        act("picture of the review", () -> {
+            snap("loading-review");
+            click(button(find("loading-review"), "Replan in the Load Planner"), "replan link");
+        }, () -> "planner".equals(store().get().section()) && shown("plan-review"));
+        act("replan around it", () -> click("replan"), WhScript::pendingPlan);
+        act("loaded pallets stay", () -> {
+            check("the diff says so", text("plan-diff").contains("loaded pallets stay exactly where they are"));
+            click("plan-approve");
+        }, () -> approvedVersion(3));
+        act("back to loading", () -> click("go-loading"), () -> shown("loading-steps") && text("loading-progress").startsWith("3 of "));
+        act("loaded where it stands", () -> {
+            say("after the replan: " + text("loading-panel"));
+            say("steps: " + text("loading-steps"));
+            store().selectPallet(NAMES[2]);
+            store().setSection("pallets");
+        }, () -> shown("pallet-detail") && text("pallet-title").equals(NAMES[2]));
+        act("the loaded pallet in the Pallets section", () -> {
+            say("loaded pallet: " + text("pallet-detail"));
+            check("Loaded, and not as planned", text("detail-loading").equals("Loaded") && text("pallet-detail").contains("300 in from the front wall")
+                    && text("pallet-detail").contains("(not as planned)"));
+            check("a loaded pallet is locked", shown("pallet-unload") && !shown("pallet-delete") && !shown("optimize-pallet"));
+            store().setSection("loading");
+        }, () -> shown("loading-steps") && shown("undo-last"));
+        act("a mistake", () -> click("undo-last"), () -> shown("confirm-dialog"));
+        act("unloaded", () -> {
+            check("the question", text("confirm-dialog").contains("taken off the trailer?") && text("confirm-dialog").contains("Yes, it was unloaded"));
+            clearCalls();
+            click("confirm-ok");
+        }, () -> idle() && called("wh_apply") && text("loading-progress").startsWith("2 of "));
+        act("print the sequence", () -> {
+            check("an unload action", lastAction().contains("\"type\":\"pallet_unload\""));
+            clearCalls();
+            click(button(find("section-loading-page"), "Print"), "print");
+        }, () -> lastParams("print_pallets").contains("\"what\":\"loading\""));
+    }
+
+    // ------------------------------------------------------------------ Results
+
+    private static void resultsStage() {
+        act("open Results", () -> store().setSection("results"), () -> shown("results-table"));
+        act("the figures", () -> {
+            say("results: " + text("section-results-page"));
+            check("every box is accounted for", text("results-accounting").startsWith("Every box is accounted for: 86 on the manifest = "));
+            check("the table", text("results-table").contains("Product cube utilization") && text("results-table").contains("Pallet outline cube utilization")
+                    && text("results-table").contains("Actual confirmed loaded") && text("results-table").contains("Forecast final with freight not ready yet"));
+            long loaded = pallets().stream().filter(p -> p.get("loaded") != null).count();
+            check("confirmed loaded", shown("res-confirmed") && text("res-confirmed").startsWith("Confirmed loaded " + loaded));
+            check("boxes and pallets", text("res-boxes").equals("Boxes 86") && shown("res-pallets")
+                    && text("res-loaded").startsWith("Pallets loaded " + loaded + " confirmed by the loader"));
+            check("the statement of the plan", shown("results-statement"));
+            check("the sections", text("section-results-page").contains("Packing and pallets (as recorded)")
+                    && text("section-results-page").contains("Trailer, planned from pallets") && text("section-results-page").contains(SafetyNote.TEXT));
+            quiet();
+        }, () -> true);
+        act("picture of the results", () -> {
+            snap("results");
+            clearCalls();
+            click("results-export");
+        }, () -> called("export_pallets_xlsx") && idle());
+        act("the workbook", () -> {
+            say("export: " + lastToast());
+            check("a workbook was written", lower(lastToast()).contains(".xlsx"));
+        }, () -> true);
     }
 
     /** How many pallets the list of the Pallets section holds (only those on screen have rows). */

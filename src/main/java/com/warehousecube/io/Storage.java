@@ -113,6 +113,16 @@ public final class Storage {
 
     /** Environment variables by name. */
     static volatile Function<String, String> environment = System::getenv;
+
+    /**
+     * Use this folder as the data folder from now on, as if {@code WAREHOUSECUBE_DATA_DIR} named
+     * it. For a run that must not touch the user's preferences (the self-test of the program).
+     */
+    public static void useDataDir(Path folder) {
+        String fixed = folder.toString();
+        Function<String, String> before = environment;
+        environment = name -> "WAREHOUSECUBE_DATA_DIR".equals(name) ? fixed : before.apply(name);
+    }
     /** The time written as {@code saved_at}. */
     static volatile Supplier<Instant> clock = Instant::now;
     /** 32 random hexadecimal digits for new identifiers. */
@@ -399,7 +409,7 @@ public final class Storage {
      * The full path of a file as it is on the disk: absolute, without {@code .} and {@code ..},
      * links followed and names in the spelling of the disk as far as the path exists.
      */
-    static String resolved(String path) {
+    public static String resolved(String path) {
         Path p;
         try {
             p = Path.of(path).toAbsolutePath().normalize();
@@ -706,7 +716,7 @@ public final class Storage {
                     }
                     invalid += Py.truthy(fresh.get("valid")) ? 0 : 1;
                     plans.add(fresh);
-                } catch (Planner.PlanError | Values.Refused | ClassCastException | NoSuchElementException e) {
+                } catch (IllegalArgumentException | Values.Refused | ClassCastException | NoSuchElementException e) {
                     dropped += 1;                               // a value of the wrong kind, or one that is missing
                 }
             } else {
