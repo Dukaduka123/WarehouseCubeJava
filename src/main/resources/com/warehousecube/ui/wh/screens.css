@@ -1,0 +1,304 @@
+/* The screens of the pallet workflow: Pallets, Consolidation, Load Planner, Loading Mode, Results.
+   Colours come from the theme's tokens. The few opacities the theme has no token for are
+   defined here, for the light and for the dark theme, from that theme's colour. */
+
+.wh-page {
+    -wh-primary-5: rgba(28, 100, 208, 0.05);
+    -wh-primary-40: rgba(28, 100, 208, 0.4);
+    -wh-success-15: rgba(22, 163, 74, 0.15);
+    -wh-foreground-70: rgba(22, 24, 28, 0.7);
+    -wh-muted-60: rgba(240, 241, 243, 0.6);
+}
+.dark .wh-page {
+    -wh-primary-5: rgba(47, 125, 230, 0.05);
+    -wh-primary-40: rgba(47, 125, 230, 0.4);
+    -wh-success-15: rgba(63, 174, 111, 0.15);
+    -wh-foreground-70: rgba(232, 233, 236, 0.7);
+    -wh-muted-60: rgba(30, 32, 35, 0.6);
+}
+
+/* ------------------------------------------------------------------ text */
+.wh-flow.text-xs   { -fx-line-spacing: 0.4px; }
+.wh-flow.text-sm   { -fx-line-spacing: 1.8px; }
+.wh-flow.text-base { -fx-line-spacing: 3.2px; }
+.wh-flow.text-lg   { -fx-line-spacing: 1px; }
+
+.wh-link {
+    -fx-background-color: transparent;
+    -fx-background-insets: 0;
+    -fx-padding: 0;
+    -fx-border-width: 0;
+    -fx-underline: true;
+    -fx-text-fill: -color-current;
+    -fx-font-size: 1em;
+    -fx-cursor: hand;
+}
+.wh-link:focus-visible { -fx-border-color: -color-ring; -fx-border-width: 1; -fx-border-insets: -1; -fx-border-radius: 2; }
+
+.wh-press { -fx-cursor: hand; -fx-border-color: transparent; -fx-border-width: 2; -fx-border-insets: 0; }
+.wh-press:focus-visible { -fx-border-color: -color-ring; }
+
+/* ------------------------------------------------------------------ side columns */
+.wh-find {
+    -fx-padding: 12;
+    -fx-border-color: transparent transparent -color-border transparent;
+    -fx-border-width: 0 0 1 0;
+}
+.wh-block.wh-block-top { -fx-border-color: -color-border transparent transparent transparent; -fx-border-width: 1 0 0 0; }
+.wh-aside {
+    -fx-background-color: -color-card;
+    -fx-border-color: transparent transparent transparent -color-border;
+    -fx-border-width: 0 0 0 1;
+    -color-current: -color-card-foreground;
+}
+.scroll-pane.wh-aside > .viewport { -fx-background-color: transparent; }
+
+.list-view.wh-list { -fx-background-color: transparent; -fx-padding: 0; -fx-background-insets: 0; -fx-border-width: 0; }
+.list-view.wh-list .list-cell.wh-list-cell,
+.list-view.wh-list .list-cell.wh-list-cell:filled:hover,
+.list-view.wh-list .list-cell.wh-list-cell:filled:selected {
+    -fx-background-color: transparent;
+    -fx-padding: 0;
+}
+.wh-pallet-row {
+    -fx-padding: 8 12 8 12;
+    -fx-border-color: transparent transparent -color-border transparent;
+    -fx-border-width: 0 0 1 0;
+}
+.wh-pallet-row.wh-row-selected { -fx-background-color: -color-secondary; }
+.wh-pallet-row .wh-press { -fx-border-insets: -2; }
+
+/* a bordered list of rows in a card */
+.wh-rows {
+    -fx-background-color: -color-card;
+    -fx-background-radius: 4.8;
+    -fx-border-color: -color-border;
+    -fx-border-width: 1;
+    -fx-border-radius: 4.8;
+}
+.wh-rows-plain { -fx-background-color: transparent; }
+.wh-rows-item {
+    -fx-border-color: transparent transparent -color-border transparent;
+    -fx-border-width: 0 0 1 0;
+}
+.wh-rows-item:last { -fx-border-width: 0; }
+.wh-rows-item.wh-press { -fx-border-color: transparent transparent -color-border transparent; -fx-border-width: 0 0 1 0; }
+.wh-rows-item.wh-press:last { -fx-border-width: 0; }
+.wh-rows-item.wh-press:hover { -fx-background-color: -wh-muted-60; }
+.wh-rows-item.wh-press:focus-visible { -fx-border-color: -color-ring; -fx-border-width: 2; -fx-border-insets: -1 0 0 0; }
+.wh-rows-item.wh-row-selected, .wh-rows-item.wh-row-selected:hover { -fx-background-color: -color-secondary; }
+.wh-dimmed { -fx-opacity: 0.6; }
+.wh-strike .text, .wh-strike .t { -fx-strikethrough: true; }
+
+/* ------------------------------------------------------------------ small tables */
+.wh-table-row {
+    -fx-border-color: -color-border transparent transparent transparent;
+    -fx-border-width: 1 0 0 0;
+}
+.wh-table-row.wh-table-head {
+    -fx-border-width: 0;
+    -fx-background-color: -color-muted;
+    -color-current: -color-muted-foreground;
+}
+.wh-table-plain .wh-table-row.wh-table-head { -fx-background-color: transparent; }
+.wh-table-row.wh-press { -fx-border-color: -color-border transparent transparent transparent; -fx-border-width: 1 0 0 0; }
+.wh-table-row.wh-press:hover { -fx-background-color: -wh-muted-60; }
+.wh-table-row.wh-row-selected, .wh-table-row.wh-row-selected:hover { -fx-background-color: -color-secondary; }
+.wh-table-row.wh-press:focus-visible { -fx-border-color: -color-ring; }
+.scroll-pane.wh-xscroll { -fx-background-color: transparent; -fx-padding: 0; }
+.scroll-pane.wh-table-frame {
+    -fx-background-color: -color-card;
+    -fx-background-radius: 4.8;
+    -fx-border-color: -color-border;
+    -fx-border-width: 1;
+    -fx-border-radius: 4.8;
+    -fx-padding: 0;
+}
+.scroll-pane.wh-table-frame-plain { -fx-background-color: transparent; }
+.combo-box-base.wh-select-sm { -fx-min-height: 28; -fx-pref-height: 28; -fx-max-height: 28; -fx-font-size: 12px; }
+
+/* ------------------------------------------------------------------ Pallets */
+.wh-detail-header {
+    -fx-background-color: -color-card;
+    -fx-padding: 10 16 10 16;
+    -fx-border-color: transparent transparent -color-border transparent;
+    -fx-border-width: 0 0 1 0;
+    -color-current: -color-card-foreground;
+}
+.wh-title-button {
+    -fx-background-color: transparent;
+    -fx-background-insets: 0;
+    -fx-padding: 0;
+    -fx-border-color: transparent;
+    -fx-border-width: 2;
+    -fx-border-insets: -2;
+    -fx-border-radius: 3;
+    -fx-font-size: 18px;
+    -fx-font-family: "Geist Medium";
+    -fx-text-fill: -color-current;
+    -fx-min-height: 28;
+    -fx-cursor: hand;
+}
+.wh-title-button:hover { -fx-underline: true; }
+.wh-title-button:focus-visible { -fx-border-color: -color-ring; }
+.wh-detail-toolbar {
+    -fx-background-color: -color-card;
+    -fx-padding: 6 12 6 12;
+    -fx-border-color: transparent transparent -color-border transparent;
+    -fx-border-width: 0 0 1 0;
+    -color-current: -color-card-foreground;
+}
+.wh-detail-left { -fx-border-color: transparent transparent -color-border transparent; -fx-border-width: 0 0 1 0; }
+.wh-detail-left.wh-detail-left-wide { -fx-border-color: transparent -color-border transparent transparent; -fx-border-width: 0 1 0 0; }
+.wh-switch.wh-switch-xs > .button {
+    -fx-min-height: 24; -fx-pref-height: 24; -fx-max-height: 24;
+    -fx-padding: 0 8 0 8;
+    -fx-font-size: 12px;
+}
+.wh-proposal {
+    -fx-background-color: -wh-primary-5;
+    -fx-background-radius: 4.8;
+    -fx-border-color: -wh-primary-40;
+    -fx-border-width: 1;
+    -fx-border-radius: 4.8;
+    -fx-padding: 12;
+}
+.scroll-pane.wh-steps {
+    -fx-background-color: -color-card;
+    -fx-background-radius: 4;
+    -fx-border-color: -color-border;
+    -fx-border-width: 1;
+    -fx-border-radius: 4;
+}
+.wh-details {
+    -fx-background-color: -color-card;
+    -fx-background-radius: 4.8;
+    -fx-border-color: -color-border;
+    -fx-border-width: 1;
+    -fx-border-radius: 4.8;
+}
+.wh-details-summary { -fx-padding: 8 12 8 12; }
+.wh-details-arrow {
+    -fx-shape: "M 0 0 L 8 4.5 L 0 9 z";
+    -fx-background-color: -color-current;
+    -fx-min-width: 8; -fx-pref-width: 8; -fx-max-width: 8;
+    -fx-min-height: 9; -fx-pref-height: 9; -fx-max-height: 9;
+}
+.wh-details:expanded .wh-details-arrow { -fx-rotate: 90; }
+.wh-details-body {
+    -fx-padding: 12;
+    -fx-border-color: -color-border transparent transparent transparent;
+    -fx-border-width: 1 0 0 0;
+}
+
+/* ------------------------------------------------------------------ Consolidation, Load Planner */
+.wh-bar {
+    -fx-background-color: -color-card;
+    -fx-padding: 6 12 6 12;
+    -fx-spacing: 8;
+    -fx-border-color: transparent transparent -color-border transparent;
+    -fx-border-width: 0 0 1 0;
+    -color-current: -color-card-foreground;
+}
+.wh-card {
+    -fx-background-color: -color-card;
+    -fx-background-radius: 4.8;
+    -fx-border-color: -color-border;
+    -fx-border-width: 1;
+    -fx-border-radius: 4.8;
+    -fx-padding: 10;
+}
+.wh-card-plain { -fx-background-color: transparent; -fx-padding: 8; }
+.wh-box {
+    -fx-background-radius: 4.8;
+    -fx-border-color: -color-border;
+    -fx-border-width: 1;
+    -fx-border-radius: 4.8;
+}
+.wh-mode-card {
+    -fx-background-color: transparent;
+    -fx-background-radius: 4.8;
+    -fx-border-color: -color-border;
+    -fx-border-width: 1;
+    -fx-border-radius: 4.8;
+    -fx-border-insets: 0;
+    -fx-padding: 10;
+    -fx-cursor: hand;
+}
+.wh-mode-card:hover { -fx-background-color: -color-muted; }
+.wh-mode-card:pressed-on, .wh-mode-card:pressed-on:hover { -fx-background-color: -wh-primary-5; -fx-border-color: -color-primary; }
+.wh-mode-card:focus-visible { -fx-border-color: -color-ring; -fx-border-width: 2; -fx-border-insets: -1; }
+.wh-choice {
+    -fx-background-color: transparent;
+    -fx-background-radius: 4;
+    -fx-background-insets: 0;
+    -fx-border-color: -color-border;
+    -fx-border-width: 1;
+    -fx-border-radius: 4;
+    -fx-min-height: 28; -fx-pref-height: 28; -fx-max-height: 28;
+    -fx-padding: 0 10 0 10;
+    -fx-font-size: 14px;
+    -fx-font-family: "Geist Medium";
+    -fx-text-fill: -color-current;
+    -fx-cursor: hand;
+}
+.wh-choice:hover { -fx-background-color: -color-muted; }
+.wh-choice:pressed-on, .wh-choice:pressed-on:hover { -fx-background-color: -color-primary-10; -fx-border-color: -color-primary; }
+.wh-choice:focus-visible { -fx-border-color: -color-ring; }
+.wh-version {
+    -fx-border-color: -color-border;
+    -fx-border-width: 1;
+    -fx-border-radius: 4;
+    -fx-padding: 4 8 4 8;
+}
+
+/* ------------------------------------------------------------------ Loading Mode */
+.wh-step { -fx-padding: 8 12 8 12; -fx-spacing: 8; }
+.wh-step.wh-step-done { -color-current: -color-muted-foreground; }
+.wh-step-number {
+    -fx-min-width: 24; -fx-pref-width: 24; -fx-max-width: 24;
+    -fx-min-height: 24; -fx-pref-height: 24; -fx-max-height: 24;
+    -fx-background-radius: 99;
+    -fx-border-color: -color-border;
+    -fx-border-width: 1;
+    -fx-border-radius: 99;
+    -fx-alignment: center;
+    -fx-font-size: 12px;
+    -fx-font-family: "Geist Tnum Medium";
+}
+.wh-step-number.wh-step-number-done { -fx-background-color: -wh-success-15; -fx-border-color: -color-success; -color-current: -color-success-fg; }
+.wh-step-number.wh-step-number-next { -fx-background-color: -color-primary; -fx-border-color: -color-primary; -color-current: -color-primary-foreground; }
+.wh-stepper {
+    -fx-background-color: -color-card;
+    -fx-padding: 8 12 8 12;
+    -fx-spacing: 8;
+    -fx-alignment: center-left;
+    -fx-border-color: -color-border transparent transparent transparent;
+    -fx-border-width: 1 0 0 0;
+    -color-current: -color-card-foreground;
+}
+.wh-loading-label { -fx-font-size: 30px; -fx-font-family: "Geist SemiBold"; }
+.wh-position {
+    -fx-background-color: -color-background;
+    -fx-background-radius: 4.8;
+    -fx-border-color: -wh-foreground-70;
+    -fx-border-width: 2;
+    -fx-border-radius: 4.8;
+    -fx-padding: 10;
+}
+.wh-scan-icon { -color-current: -color-muted-foreground; }
+.text-field.wh-scan { -fx-padding: 3 9 3 32; }
+
+/* ------------------------------------------------------------------ Results */
+.wh-results { -fx-padding: 16; -fx-spacing: 16; }
+
+/* ------------------------------------------------------------------ Loading Mode: the column of the sequence */
+.wh-side-column {
+    -fx-background-color: -color-card;
+    -fx-border-color: transparent -color-border transparent transparent;
+    -fx-border-width: 0 1 0 0;
+    -color-current: -color-card-foreground;
+}
+.scroll-pane.wh-aside-list { -fx-background-color: transparent; -fx-padding: 0; }
+.scroll-pane.wh-aside-list > .viewport { -fx-background-color: transparent; }
+.wh-rows-item.wh-step.wh-press:last { -fx-border-width: 0 0 1 0; }

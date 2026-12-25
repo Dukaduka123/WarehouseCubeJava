@@ -740,6 +740,54 @@ B = {"mode": "balanced", "time_limit_s": 600}
 X = {"mode": "max_cube", "time_limit_s": 1500}
 
 
+# Loads on which another loading order gives a better plan than the given order (found by trying generated
+# loads): the order loop then replaces the best plan, with the line numbers mapped back. In the last one the
+# other order loads everything, which ends the loop after its first round.
+IMPROVING = [
+    ({"id": "t-x", "name": "x", "verified": True, "length_cm": 240.0, "width_cm": 140.0, "height_cm": 120.0,
+     "max_payload_kg": 400.0}, [{"id": "f-L0", "sku": "L0", "name": "L0", "length_cm": 80.0, "width_cm": 60.0,
+     "height_cm": 50.0, "quantity": 5, "weight_kg": 38.0, "rotation": "upright"}, {"id": "f-L1", "sku": "L1",
+     "name": "L1", "length_cm": 50.0, "width_cm": 50.0, "height_cm": 50.0, "quantity": 4, "weight_kg": 59.0}, {"id":
+     "f-L2", "sku": "L2", "name": "L2", "length_cm": 50.0, "width_cm": 50.0, "height_cm": 50.0, "quantity": 6,
+     "weight_kg": 13.0, "rotation": "upright", "priority": 2}, {"id": "f-L3", "sku": "L3", "name": "L3",
+     "length_cm": 120.0, "width_cm": 80.0, "height_cm": 40.0, "quantity": 10, "weight_kg": 6.0, "stackable": False},
+     {"id": "f-L4", "sku": "L4", "name": "L4", "length_cm": 80.0, "width_cm": 60.0, "height_cm": 50.0, "quantity":
+     7, "weight_kg": 60.0}], "min_length"),
+    ({"id": "t-x", "name": "x", "verified": True, "length_cm": 180.0, "width_cm": 120.0, "height_cm": 170.0,
+     "max_payload_kg": 4000.0}, [{"id": "f-L0", "sku": "L0", "name": "L0", "length_cm": 80.0, "width_cm": 60.0,
+     "height_cm": 50.0, "quantity": 10, "weight_kg": 32.0, "priority": 1}, {"id": "f-L1", "sku": "L1", "name": "L1",
+     "length_cm": 60.0, "width_cm": 40.0, "height_cm": 40.0, "quantity": 9, "weight_kg": 63.0}, {"id": "f-L2",
+     "sku": "L2", "name": "L2", "length_cm": 80.0, "width_cm": 60.0, "height_cm": 50.0, "quantity": 7, "weight_kg":
+     64.0, "priority": 1}], "balanced"),
+    ({"id": "t-x", "name": "x", "verified": True, "length_cm": 200.0, "width_cm": 150.0, "height_cm": 170.0,
+     "max_payload_kg": 4000.0}, [{"id": "f-L0", "sku": "L0", "name": "L0", "length_cm": 80.0, "width_cm": 60.0,
+     "height_cm": 50.0, "quantity": 7, "weight_kg": 17.0}, {"id": "f-L1", "sku": "L1", "name": "L1", "length_cm":
+     80.0, "width_cm": 60.0, "height_cm": 50.0, "quantity": 10, "weight_kg": 38.0}, {"id": "f-L2", "sku": "L2",
+     "name": "L2", "length_cm": 60.0, "width_cm": 40.0, "height_cm": 40.0, "quantity": 6, "weight_kg": 39.0}, {"id":
+     "f-L3", "sku": "L3", "name": "L3", "length_cm": 60.0, "width_cm": 40.0, "height_cm": 40.0, "quantity": 6,
+     "weight_kg": 56.0}], "max_volume"),
+    ({"id": "t-x", "name": "x", "verified": True, "length_cm": 210.0, "width_cm": 140.0, "height_cm": 150.0,
+     "max_payload_kg": 400.0}, [{"id": "f-L0", "sku": "L0", "name": "L0", "length_cm": 50.0, "width_cm": 50.0,
+     "height_cm": 50.0, "quantity": 8, "weight_kg": 50.0}, {"id": "f-L1", "sku": "L1", "name": "L1", "length_cm":
+     50.0, "width_cm": 50.0, "height_cm": 50.0, "quantity": 7, "weight_kg": 64.0}, {"id": "f-L2", "sku": "L2",
+     "name": "L2", "length_cm": 50.0, "width_cm": 50.0, "height_cm": 50.0, "quantity": 2, "weight_kg": 57.0,
+     "priority": 0}, {"id": "f-L3", "sku": "L3", "name": "L3", "length_cm": 80.0, "width_cm": 60.0, "height_cm":
+     50.0, "quantity": 3, "weight_kg": 50.0, "stackable": False}, {"id": "f-L4", "sku": "L4", "name": "L4",
+     "length_cm": 50.0, "width_cm": 50.0, "height_cm": 50.0, "quantity": 4, "weight_kg": 21.0, "priority": 0}],
+     "weight_balance"),
+    ({"id": "t-x", "name": "x", "verified": True, "length_cm": 260.0, "width_cm": 160.0, "height_cm": 130.0,
+     "max_payload_kg": 4000.0}, [{"id": "f-L0", "sku": "L0", "name": "L0", "length_cm": 50.0, "width_cm": 50.0,
+     "height_cm": 50.0, "quantity": 8, "weight_kg": 18.0, "priority": 0}, {"id": "f-L1", "sku": "L1", "name": "L1",
+     "length_cm": 50.0, "width_cm": 50.0, "height_cm": 50.0, "quantity": 6, "weight_kg": 56.0, "rotation":
+     "upright"}, {"id": "f-L2", "sku": "L2", "name": "L2", "length_cm": 70.0, "width_cm": 50.0, "height_cm": 30.0,
+     "quantity": 6, "weight_kg": 58.0, "rotation": "upright"}, {"id": "f-L3", "sku": "L3", "name": "L3",
+     "length_cm": 70.0, "width_cm": 50.0, "height_cm": 30.0, "quantity": 7, "weight_kg": 43.0}, {"id": "f-L4",
+     "sku": "L4", "name": "L4", "length_cm": 60.0, "width_cm": 40.0, "height_cm": 40.0, "quantity": 2, "weight_kg":
+     60.0, "stackable": False}, {"id": "f-L5", "sku": "L5", "name": "L5", "length_cm": 50.0, "width_cm": 50.0,
+     "height_cm": 50.0, "quantity": 3, "weight_kg": 44.0, "stackable": False}], "max_items"),
+]
+
+
 def plan_cases() -> list[dict]:
     out = []
 
@@ -862,6 +910,12 @@ def plan_cases() -> list[dict]:
     keep = keep_from(TINY_TRUCK, SMALL, Q, 4)
     add("max cube keep", TINY_TRUCK, SMALL, {**X, "objective": "max_items"}, keep=keep)
     add("max cube seed", TINY_TRUCK, SMALL, {**X, "objective": "max_items"}, seed=7)
+    before = len(out)
+    for n, (truck, lines, objective) in enumerate(IMPROVING, start=1):
+        add(f"max cube better order {n} {objective}", truck, lines, {**X, "objective": objective})
+    add("max cube better order seed", IMPROVING[2][0], IMPROVING[2][1], {**X, "objective": IMPROVING[2][2]}, seed=99)
+    for case in out[before:-1]:
+        assert any("other loading orders" in e["stage"] and e["plan"] for e in case["events"]), case["name"]
     return out
 
 

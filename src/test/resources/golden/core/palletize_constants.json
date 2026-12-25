@@ -1,0 +1,1 @@
+{"TOP_TOL":2.5,"SECONDS_PER_BOX":35.0,"MAX_BEARER_GAP_CM":25.0,"MIN_BEARER_COVERAGE":0.45,"ACTIONS":["simulate","optimize_pallet","consolidation_decide","transfer_done","consolidation_confirm","consolidation_delete"]}

@@ -1,3 +1,4 @@
 com.warehousecube.ui.truck.TruckScreens
 com.warehousecube.ui.freight.FreightScreens
 com.warehousecube.ui.center.CenterScreens
+com.warehousecube.ui.wh.WhScreens
