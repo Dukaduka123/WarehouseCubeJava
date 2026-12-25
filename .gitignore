@@ -1,0 +1,13 @@
+target/
+target-*/
+build/
+dist/
+out/
+*.class
+*.log
+.idea/
+*.iml
+.vscode/
+__pycache__/
+*.pyc
+/parity/work/
