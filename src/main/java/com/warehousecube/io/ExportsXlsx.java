@@ -120,7 +120,10 @@ final class ExportsXlsx {
         return sign + d.toPlainString();
     }
 
-    /** Text as a cell holds it: at most 32,767 characters, and none of the control characters a sheet cannot hold. */
+    /**
+     * Text as a cell holds it: at most 32,767 characters, none of the control characters a sheet
+     * cannot hold, and line feeds for carriage returns.
+     */
     private static String checked(String value) {
         if (value.codePointCount(0, value.length()) > 32767) {
             value = value.substring(0, value.offsetByCodePoints(0, 32767));
@@ -131,7 +134,8 @@ final class ExportsXlsx {
                 throw new IllegalStateException(value + " cannot be used in worksheets.");
             }
         }
-        return value;
+        // A carriage return in a sheet's text is read as a line feed by every reader of the file.
+        return value.replace('\r', '\n');
     }
 
     /**

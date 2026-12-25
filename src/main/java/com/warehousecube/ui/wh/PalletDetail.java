@@ -70,7 +70,7 @@ final class PalletDetail extends VBox {
 
     private final FlowRow header = new FlowRow(8);
     private final Button title = new Button();
-    private final Input renameInput = new Input().label("Pallet label");
+    private final Input renameInput = new Input().label("Pallet label").tid("pallet-rename");
     private final HBox actions = new HBox(6);
 
     private final StackPane body = new StackPane();
@@ -80,7 +80,7 @@ final class PalletDetail extends VBox {
     private final Button showCurrent = new Button("Now");
     private final Button showProposed = new Button("Proposed");
     private final Label kindLabel = Tid.set(Ui.text("", "text-sm font-medium"), "arrangement-kind");
-    private final RangeSlider slider = new RangeSlider(1, 1, 1).step(1).label("Build step");
+    private final RangeSlider slider = new RangeSlider(1, 1, 1).step(1).label("Build step").tid("pallet-step");
     private final Label stepLabel = Ui.text("", "tnum text-xs text-muted-foreground");
     private final HBox stepBox;
     private final PalletViewer viewer;
@@ -106,8 +106,8 @@ final class PalletDetail extends VBox {
     private final UnitField measuredHeight;
     private final UnitField measuredGross;
     private final UnitField maxTopLoad;
-    private final NativeSelect stacking = new NativeSelect().label("May a pallet stand on it");
-    private final Check mayTop = new Check("May stand on another pallet");
+    private final NativeSelect stacking = new NativeSelect().label("May a pallet stand on it").tid("pallet-stacking");
+    private final Check mayTop = new Check("May stand on another pallet").tid("pallet-may-top");
 
     private final VBox contentsSlot = new VBox();
     private Input moveCount;
@@ -122,7 +122,7 @@ final class PalletDetail extends VBox {
     private final VBox contents;
 
     private final HBox exceptionRow = new HBox(8);
-    private final NativeSelect reason = new NativeSelect().label("Reason");
+    private final NativeSelect reason = new NativeSelect().label("Reason").tid("pallet-exception-reason");
 
     PalletDetail(Store store) {
         this.store = store;

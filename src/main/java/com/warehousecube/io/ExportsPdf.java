@@ -229,7 +229,8 @@ final class ExportsPdf {
     static final Look BODY = new Look(HELVETICA, 9, 11.5, 6, 0, "0 0 0");
     static final Look H1 = new Look(BOLD, 18, 22, 0, 4, "0 0 0");
     static final Look H2 = new Look(BOLD, 12.5, 18, 10, 4, "0 0 0");
-    static final Look TH = new Look(BOLD, 7.5, 9, 6, 0, "1 1 1");
+    /** The titles of the columns of a list are set like its other cells. */
+    static final Look TH = SMALL;
     static final Look BAD = new Look(BOLD, 9, 11.5, 6, 0, "1 0 0");
 
     /** A line of a paragraph: its text, the width left over, and the number its blanks are counted as. */
@@ -290,7 +291,64 @@ final class ExportsPdf {
     private static final int CUT = 1;
     private static final int CUT_END = 2;
 
-    private record Word(String s, int kind) {
+    /**
+     * A word of a line. {@code breaks} are the places where a soft hyphen allows it to be divided
+     * (null for a word without any).
+     */
+    private record Word(String s, int kind, List<Integer> breaks) {
+        Word(String s, int kind) {
+            this(s, kind, null);
+        }
+    }
+
+    /** A word with soft hyphens: its text without them, and where they stood. */
+    private static Word hyphenated(String word) {
+        String[] parts = word.split("\u00ad", -1);
+        if (parts.length == 1) {
+            return new Word(word, WHOLE, new ArrayList<>());
+        }
+        List<Integer> breaks = new ArrayList<>();
+        int at = 0;
+        for (int i = 0; i < parts.length - 1; i++) {
+            at += parts[i].length();
+            breaks.add(at);
+        }
+        return new Word(String.join("", parts), WHOLE, breaks);
+    }
+
+    /** The width of the part of a word before its first soft hyphen, as the last division attempt found it. */
+    private static double firstPartWidth;
+
+    /**
+     * Divides a word at the last soft hyphen before which it still fits ({@code base} is taken
+     * already, {@code limit} is the room): the part before it with a hyphen, and the rest. Null
+     * when it fits at none.
+     */
+    private static List<Word> divide(Word word, double base, double limit, int font, double size) {
+        firstPartWidth = Integer.MAX_VALUE;
+        List<Integer> breaks = word.breaks();
+        String s = word.s();
+        for (int i = breaks.size() - 1; i >= 0; i--) {
+            String head = s.substring(0, breaks.get(i));
+            double width = stringWidth(head, font, size);
+            if (i == 0) {
+                firstPartWidth = width;
+            }
+            if (base + width <= limit) {
+                StringBuilder rest = new StringBuilder();
+                for (int j = i; j < breaks.size(); j++) {
+                    if (j > i) {
+                        rest.append('\u00ad');
+                    }
+                    rest.append(s, breaks.get(j), j + 1 < breaks.size() ? breaks.get(j + 1) : s.length());
+                }
+                List<Word> out = new ArrayList<>();
+                out.add(new Word(head + "-", WHOLE, new ArrayList<>(breaks.subList(0, i))));
+                out.add(hyphenated(rest.toString()));
+                return out;
+            }
+        }
+        return null;
     }
 
     /** A word wider than a line, cut into parts that fit; the first part goes on a line {@code lineWidth} full. */
@@ -334,6 +392,7 @@ final class ExportsPdf {
         }
         double spaceWidth = stringWidth(" ", font, size);
         double shrink = 0.05 * spaceWidth;
+        double hyphenWidth = stringWidth("-", font, size);
         List<String> line = new ArrayList<>();
         double currentWidth = -spaceWidth;
         boolean forced = false;
@@ -342,18 +401,36 @@ final class ExportsPdf {
             if (word.s().isEmpty() && word.kind() != WHOLE) {
                 forced = true;
             } else if (word.s().indexOf('\u00ad') >= 0) {
-                word = new Word(dropSoftHyphens(word.s()), word.kind());
+                word = hyphenated(word.s());
             }
             double wordWidth = stringWidth(word.s(), font, size);
             double newWidth = currentWidth + spaceWidth + wordWidth;
             double limit = maxWidth + shrink * line.size();
-            if (newWidth > limit && !forced && word.kind() == WHOLE && wordWidth > maxWidth) {
-                words.addAll(0, cutWord(word.s(), currentWidth + spaceWidth, maxWidth, font, size));
-                forced = true;
-                continue;
+            boolean skip = false;
+            if (newWidth > limit && !forced && word.kind() != CUT) {
+                if (word.breaks() != null) {
+                    List<Word> divided = divide(word, currentWidth + spaceWidth + hyphenWidth - 1e-8, limit, font, size);
+                    if (divided != null) {
+                        words.addAll(0, divided);
+                        forced = true;
+                        continue;
+                    }
+                    if (!line.isEmpty() && firstPartWidth + hyphenWidth + 1e-8 <= maxWidth
+                            && divide(word, 0 + hyphenWidth - 1e-8, maxWidth, font, size) != null) {
+                        words.addFirst(word);
+                        forced = true;
+                        skip = true;
+                        newWidth = currentWidth;
+                    }
+                }
+                if (word.kind() == WHOLE && !forced && wordWidth > maxWidth) {
+                    words.addAll(0, cutWord(word.s(), currentWidth + spaceWidth, maxWidth, font, size));
+                    forced = true;
+                    continue;
+                }
             }
             if (newWidth <= limit || line.isEmpty() || forced) {
-                if (!word.s().isEmpty()) {
+                if (!skip && !word.s().isEmpty()) {
                     line.add(word.s());
                 }
                 if (forced) {

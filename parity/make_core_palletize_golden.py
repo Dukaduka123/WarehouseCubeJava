@@ -570,7 +570,7 @@ def geometry_cases():
         cases.append(run_case("layout: " + name, geo_raw(), steps))
 
     # more products without a weight or a rating than a note lists
-    many = [S.line(f"R{i}", 30.0, 25.0, 20.0, None if i % 4 else 3.0, 40, sku="" if i == 5 else f"R{i}") for i in range(9)]
+    many = [S.line(f"R{i}", 30.0, 25.0, 20.0, None if i % 5 else 3.0, 40, sku="" if i == 5 else f"R{i}") for i in range(9)]
     for x in many:
         x["qty_packed"] = x["quantity"]
     boxes = [box(f"R{i}", 30.0 * (i % 4), 25.0 * (i // 4), DECK, 30, 25, 20) for i in range(9)]

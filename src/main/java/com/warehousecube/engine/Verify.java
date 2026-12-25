@@ -130,7 +130,7 @@ public final class Verify {
         final double W = truck.width;
         final double H = truck.height;
         final double S = slabFor(placements);
-        final int nslab = (int) (L / S) + 2;
+        final int nslab = whole(L / S) + 2;
         IntList[] slabs = new IntList[nslab];
         IntList[] floorSlabs = new IntList[nslab];
         for (int k = 0; k < nslab; k++) {
@@ -210,8 +210,8 @@ public final class Verify {
                         + " cm, above its stacking height of " + Py.fixed(ownCeiling, 0) + " cm.");
             }
 
-            final int k0 = Math.min(Math.max((int) (x / S), 0), nslab - 1);
-            final int k1 = Math.min(Math.max((int) ((x2 - EPS) / S), 0), nslab - 1);
+            final int k0 = Math.min(Math.max(whole(x / S), 0), nslab - 1);
+            final int k1 = Math.min(Math.max(whole((x2 - EPS) / S), 0), nslab - 1);
             boolean overlap = false;
             boolean blocked = false;
             Contact sup = new Contact();
@@ -794,6 +794,20 @@ public final class Verify {
         return out;
     }
 
+    /**
+     * The whole number of a quotient, towards zero. A quotient that is not a number cannot be
+     * placed in a slab or a cell and is refused; an infinite one overflows.
+     */
+    static int whole(double q) {
+        if (Double.isNaN(q)) {
+            throw new NumberFormatException("cannot convert float NaN to integer");
+        }
+        if (Double.isInfinite(q)) {
+            throw new ArithmeticException("cannot convert float infinity to integer");
+        }
+        return (int) q;
+    }
+
     private static long cellKey(int cy, int cz) {
         return ((long) cy << 32) ^ (cz & 0xffffffffL);
     }
@@ -802,10 +816,10 @@ public final class Verify {
         Map<Long, IntList> grid = new HashMap<>();
         for (int i = 0; i < placements.size(); i++) {
             Placement p = placements.get(i);
-            int cy1 = (int) ((p.y2() - EPS) / cell);
-            int cz1 = (int) ((p.z2() - EPS) / cell);
-            for (int cy = (int) (p.y / cell); cy <= cy1; cy++) {
-                for (int cz = (int) (p.z / cell); cz <= cz1; cz++) {
+            int cy1 = whole((p.y2() - EPS) / cell);
+            int cz1 = whole((p.z2() - EPS) / cell);
+            for (int cy = whole(p.y / cell); cy <= cy1; cy++) {
+                for (int cz = whole(p.z / cell); cz <= cz1; cz++) {
                     grid.computeIfAbsent(cellKey(cy, cz), k -> new IntList()).add(i);
                 }
             }
@@ -875,10 +889,10 @@ public final class Verify {
             double px2 = p.x2();
             double py2 = p.y2();
             double pz2 = p.z2();
-            int cy1 = (int) ((py2 - EPS) / cell);
-            int cz1 = (int) ((pz2 - EPS) / cell);
-            for (int cy = (int) (p.y / cell); cy <= cy1; cy++) {
-                for (int cz = (int) (p.z / cell); cz <= cz1; cz++) {
+            int cy1 = whole((py2 - EPS) / cell);
+            int cz1 = whole((pz2 - EPS) / cell);
+            for (int cy = whole(p.y / cell); cy <= cy1; cy++) {
+                for (int cz = whole(p.z / cell); cz <= cz1; cz++) {
                     IntList here = grid.get(cellKey(cy, cz));
                     if (here == null) {
                         continue;

@@ -105,7 +105,7 @@ public final class Vals {
                 case 'b', 'B' -> 2;
                 default -> 0;
             };
-            if (radix > 0) {
+            if (radix > 0 && t.charAt(2) != '-' && t.charAt(2) != '+') {
                 try {
                     return new java.math.BigInteger(t.substring(2), radix).doubleValue();
                 } catch (NumberFormatException e) {

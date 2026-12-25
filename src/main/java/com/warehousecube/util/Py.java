@@ -35,8 +35,17 @@ public final class Py {
         return r == 0.0 && (x < 0 || 1 / x < 0) ? -0.0 : r;
     }
 
-    /** Rounds to a whole number, ties to even. */
+    /**
+     * Rounds to a whole number, ties to even. A value that is not a number has no whole number
+     * and is refused; an infinite one overflows.
+     */
     public static long round(double x) {
+        if (Double.isNaN(x)) {
+            throw new NumberFormatException("cannot convert float NaN to integer");
+        }
+        if (Double.isInfinite(x)) {
+            throw new ArithmeticException("cannot convert float infinity to integer");
+        }
         return (long) Math.rint(x);
     }
 
@@ -360,8 +369,43 @@ public final class Py {
         return a.equals(b);
     }
 
-    /** Seconds on a clock that only moves forward, for time limits and run times. */
+    /**
+     * Seconds on a clock that only moves forward, for time limits and run times.
+     *
+     * <p>Every search looks at this clock while it works. A search running on a {@link Stoppable}
+     * thread that has been told to stop ends here, with {@link Stopped}.
+     */
     public static double perfCounter() {
+        if (Thread.currentThread() instanceof Stoppable s && s.stopped) {
+            throw new Stopped();
+        }
         return System.nanoTime() / 1e9;
+    }
+
+    /** A thread whose work can be ended from outside: the work stops where it next looks at the clock. */
+    public static class Stoppable extends Thread {
+        private volatile boolean stopped;
+
+        public Stoppable(Runnable work, String name) {
+            super(null, work, name, 64L << 20);
+        }
+
+        /** Ask the work to end. It ends at its next look at {@link Py#perfCounter()}. */
+        public void stopWork() {
+            stopped = true;
+        }
+
+        public boolean stopRequested() {
+            return stopped;
+        }
+    }
+
+    /** Thrown inside work that was told to stop. Not an exception that code in between should handle. */
+    public static final class Stopped extends Error {
+        private static final long serialVersionUID = 1L;
+
+        public Stopped() {
+            super("stopped", null, false, false);
+        }
     }
 }

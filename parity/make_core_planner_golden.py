@@ -1123,9 +1123,13 @@ def part_check() -> None:
         ("small", [["set", pl, 4, "w", 0]]), ("small", [["set", pl, 4, "h", -5]]), ("small", [["set", pl, 4, "l", 0.0]]),
         ("small", [["set", pl, 4, "x", " 12.5 "]]), ("small", [["set", pl, 4, "x", [1]]]),
         ("small", [["set", pl, 4, "w", NAN]]),
-        # (not here: a length, a height or a position that is "not a number". The original's engine fails
-        #  on it where it takes the whole number of a quotient (the slab of a unit along the length, for one);
-        #  the rewrite's engine takes 0 there and goes on. Reported as a difference of the engine.)
+        # a length, a height or a position that is "not a number": the engine fails on it where it takes the
+        # whole number of a quotient (the slab of a unit along the length, the cell across the trailer)
+        ("small", [["set", pl, 4, "l", NAN]]), ("small", [["set", pl, 4, "h", NAN]]),
+        ("small", [["set", pl, 4, "x", NAN]]), ("small", [["set", pl, 4, "y", NAN]]),
+        ("small", [["set", pl, 4, "z", NAN]]), ("small", [["set", pl, 0, "x", NAN], ["set", pl, 1, "l", NAN]]),
+        ("small", [["set", pl, 4, "x", INF]]), ("small", [["set", pl, 4, "y", INF]]),
+        ("small", [["set", pl, 4, "z", -INF]]), ("small", [["set", pl, 4, "l", INF]]),
         ("small", [["set", pl, 1, "junk"]]), ("small", [["set", pl, 1, None]]), ("small", [["set", pl, 1, [1, 2]]]),
         ("small", [["set", pl, 1, 5]]), ("small", [["set", pl, 1, {}]]),
         ("small", [["set", pl, None]]), ("small", [["set", pl, []]]), ("small", [["set", pl, "abc"]]),

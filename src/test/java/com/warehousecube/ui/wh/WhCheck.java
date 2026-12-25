@@ -62,6 +62,7 @@ public final class WhCheck {
     }
 
     private static final List<Step> STEPS = new ArrayList<>();
+    private static final List<String> PRINTS = java.util.Collections.synchronizedList(new ArrayList<>());
     private static int failures;
     private static int checks;
     private static MainApp app;
@@ -85,6 +86,11 @@ public final class WhCheck {
         Backend backend = (method, params) -> {
             CALLS.add(method);
             PARAMS.add(method + " " + (params.length() > 200000 ? params.substring(params.length() - 4000) : params));
+            if ("print_pallets".equals(method)) {
+                // the page the backend writes is kept and read here; no browser window is opened to print it
+                PRINTS.add(real.call(method, params));
+                throw new IllegalStateException("The check keeps the printout and does not print it");
+            }
             return real.call(method, params);
         };
         MainApp.onReady(a -> waitFor(() -> a.store().get().boot() != null || a.store().get().bootError() != null, () -> {
@@ -318,6 +324,10 @@ public final class WhCheck {
         }
     }
 
+    static boolean checked(CheckBox box) {
+        return box.isSelected();
+    }
+
     static boolean checked(String id) {
         return ((CheckBox) find(id)).isSelected();
     }
@@ -462,6 +472,24 @@ public final class WhCheck {
     static String lastToast() {
         List<com.warehousecube.ui.state.Toasts.Toast> all = store.toasts().history();
         return all.isEmpty() ? "" : all.get(all.size() - 1).title() + " | " + all.get(all.size() - 1).description();
+    }
+
+    /** The last page the backend wrote for printing, as its answer; empty when none was asked for. */
+    static String printed() {
+        synchronized (PRINTS) {
+            return PRINTS.isEmpty() ? "" : PRINTS.get(PRINTS.size() - 1);
+        }
+    }
+
+    static int prints() {
+        return PRINTS.size();
+    }
+
+    /** Take the notices off the screen, so that a picture shows the screen itself. */
+    static void quiet() {
+        for (com.warehousecube.ui.state.Toasts.Toast t : store.toasts().history()) {
+            store.toasts().dismiss(t.id());
+        }
     }
 
     static void clearCalls() {

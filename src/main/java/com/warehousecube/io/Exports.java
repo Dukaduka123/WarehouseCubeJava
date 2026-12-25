@@ -1,5 +1,6 @@
 package com.warehousecube.io;
 
+import com.warehousecube.core.Palletize;
 import com.warehousecube.core.Planner;
 import com.warehousecube.core.Values;
 import com.warehousecube.core.Warehouse;
@@ -60,9 +61,9 @@ public final class Exports {
     static final String VERSION = Storage.APP_VERSION;
 
     // ------------------------------------------------------------------- what is handed in
-    /** May another pallet be set on this one, and how heavy: the pallet arranging module's answer. */
+    /** May another pallet be set on this one, and how heavy. */
     @FunctionalInterface
-    public interface StackCapacity {
+    interface StackCapacity {
         /** {@code {"kg": ..., "status": "verified" | "unverified" | "no", "reason": ...}} */
         Map<String, Object> of(Map<String, Object> project, Map<String, Object> pallet, Map<String, Object> view);
     }
@@ -73,15 +74,15 @@ public final class Exports {
         Map<String, Object> of(Map<String, Object> project);
     }
 
-    private static volatile StackCapacity stackCapacity;
+    /** Answered by the pallet arranging module; the tests may put recorded answers here. */
+    static volatile StackCapacity stackCapacity = Palletize::stackCapacity;
     private static volatile LoadResults loadResults;
 
     /**
-     * Hands in the two questions the pallet workbook asks of the pallet arranging and the pallet
-     * loading modules. Called once at start-up.
+     * Hands in the question the pallet workbook asks of the pallet loading module, which is built
+     * on top of this one. Called once at start-up.
      */
-    public static void wire(StackCapacity capacity, LoadResults results) {
-        stackCapacity = capacity;
+    public static void wire(LoadResults results) {
         loadResults = results;
     }
 
@@ -904,9 +905,6 @@ public final class Exports {
         for (int i = 0; i < Math.min(pallets.size(), views.size()); i++) {
             Map<String, Object> p = pallets.get(i);
             Map<String, Object> v = views.get(i);
-            if (capacity == null) {
-                throw new IllegalStateException("Exports.wire has not been called: the pallet workbook cannot be written.");
-            }
             Map<String, Object> cap = capacity.of(project, p, v);
             Object status = at(v, "weight_status");
             Object weightIs = Py.eq(status, "known") ? "known" : Py.eq(status, "partial") ? "NOT complete"
