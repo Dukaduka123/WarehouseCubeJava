@@ -1,0 +1,552 @@
+'#DIV/0!' is not a number
+'#N/A' is not a number
+'#VALUE!' is not a number
+'#n/a' is not yes or no
+'' is not a valid column name. Column names are from A to ZZZ
+'--1' is not a number
+'-1 day, 18:00:00' is not a number
+'-2 days, 23:59:59.894000' is not a number
+'-3' is not yes or no
+'-3.25' is not yes or no
+'0.3' is not yes or no
+'00:00:00' is not a number
+'02:57:46.598000' is not a number
+'06:00:00' is not a number
+'07:05:09' is not a number
+'07:05:09' is not yes or no
+'0:00:00.107000' is not a number
+'0:01:40' is not a number
+'0:14:24' is not a number
+'0x10' is not a number
+'1 234,5' is not yes or no
+'1 day, 0:00:00' is not a number
+'1 day, 12:00:00' is not a number
+'1 day, 2:03:00' is not a number
+'1 day, 2:03:00' is not yes or no
+'1 day, 6:15:10.500000' is not a number
+'1,2,3' is not a number
+'1,234.5' is not yes or no
+'1.234,5' is not yes or no
+'1.234567890123457e+19' is not yes or no
+'1000000000000000' is not yes or no
+'12,5' is not yes or no
+'12:00:00' is not a number
+'14:15:00' is not a number
+'14:15:16.500000' is not a number
+'1898-11-25 00:00:00' is not a number
+'1899-12-28 18:00:00' is not a number
+'18:00:00' is not a number
+'1900-01-01 00:00:00' is not a number
+'1900-01-01 00:00:01' is not a number
+'1900-01-02 00:00:00' is not a number
+'1900-02-28 00:00:00' is not a number
+'1900-03-01 00:00:00' is not a number
+'1902-11-27 00:00:00' is not a number
+'1903-12-30 18:00:00' is not a number
+'1904-01-02 00:00:00' is not a number
+'1904-01-02 00:00:01' is not a number
+'1904-01-03 00:00:00' is not a number
+'1904-02-29 00:00:00' is not a number
+'1904-03-01 00:00:00' is not a number
+'1904-03-02 00:00:00' is not a number
+'1:30:00' is not a number
+'1e' is not a number
+'1e+20' is not yes or no
+'1e-07' is not yes or no
+'1e400' is not a number
+'1 234' is not yes or no
+'2 days, 0:00:00' is not a number
+'2000-01-01 06:00:00' is not a number
+'2004-01-02 06:00:00' is not a number
+'2023-03-15 00:00:00' is not a number
+'2023-03-15 06:00:00' is not a number
+'2023-03-15 12:00:00' is not a number
+'2024-01-15 00:00:00' is not a number
+'2024-01-15 13:30:05' is not a number
+'2024-01-15 13:30:05' is not yes or no
+'2024-01-15 13:30:05.250000' is not a number
+'2024-01-15 13:30:05.250000' is not yes or no
+'2024-01-15 13:30:27' is not a number
+'2024-01-15 13:30:27.500000' is not a number
+'2024-02-29 00:00:00' is not a number
+'2024-02-29 00:00:00' is not yes or no
+'2024-03-05 14:15:16' is not a number
+'2024-03-05 14:15:16.057000' is not a number
+'2024-03-05' is not a number
+'2027-03-16 00:00:00' is not a number
+'2027-03-16 12:00:00' is not a number
+'2028-01-16 00:00:00' is not a number
+'2028-01-16 13:30:27' is not a number
+'2028-01-16 13:30:27.500000' is not a number
+'23:45:36' is not a number
+'24' is not yes or no
+'24.5' is not yes or no
+'3 days, 0:00:00' is not a number
+'401 days, 0:00:00' is not a number
+'7' is not yes or no
+'9999-12-31 23:58:33.600000' is not a number
+'999999999999999' is not yes or no
+'9999999999999999999999999999999999999999' is not a number
+'<a> & "b" é' is not a number
+'??' is not yes or no
+'Bold and plain' is not a number
+'Größe ‒ 日本語 – ñ' is not a number
+'Größe 日本語 ñ' is not a number
+'Yes' is not a number
+'ab' is not a number
+'abc' is not a number
+'barrel' is not a supported freight type (carton, pallet, crate, long, appliance, furniture, irregular)
+'colour' is not a field that can be imported.
+'diagonal' is not a rotation rule (any, upright, fixed)
+'e' is not a number
+'größe ‒ 日本語 – ñ' is not yes or no
+'i' is not yes or no
+'inf' is not a number
+'inline' is not a number
+'ja' is not yes or no
+'kept' is not a number
+'line_x000D_break and  marker' is not a number
+'maybe' is not a pallet status (complete or open)
+'maybe' is not yes or no
+'nan' is not a number
+'no' is not a number
+'nope' is not a field that can be imported.
+'o' is not yes or no
+'padded' is not a number
+'padded' is not yes or no
+'perhaps' is not yes or no
+'plain+run' is not a number
+'q' is not yes or no
+'r' is not a number
+'raw' is not a number
+'shipped' is not a packing status (Packed or In Packing)
+'si' is not yes or no
+'sideways' is not a rotation rule (any, upright, fixed)
+'sometimes' is not yes or no
+'t' is not a number
+'two
+lines' is not a number
+'two
+lines' is not yes or no
+'u' is not yes or no
+'w' is not a number
+'x' is not a number
+'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx' is not a number
+'y' is not a number
+'yes' is not a number
+'z' is not a number
+'📦 box' is not a number
+'📦 box' is not yes or no
+1 pallet was taken as complete (Packed) because everything listed on it is packed. If a pallet is still being built, set it back to In Packing on the Pallets page.
+1 row is invalid. Correct them, or choose to import the valid rows only.
+1.5 is not a valid row number
+17 rows are invalid. Correct them, or choose to import the valid rows only.
+2 pallets were taken as complete (Packed) because everything listed on them is packed. If a pallet is still being built, set it back to In Packing on the Pallets page.
+2 rows are invalid. Correct them, or choose to import the valid rows only.
+2100 rows are invalid. Correct them, or choose to import the valid rows only.
+3 pallets were taken as complete (Packed) because everything listed on them is packed. If a pallet is still being built, set it back to In Packing on the Pallets page.
+3 rows are invalid. Correct them, or choose to import the valid rows only.
+300 rows are invalid. Correct them, or choose to import the valid rows only.
+36 pallets were taken as complete (Packed) because everything listed on them is packed. If a pallet is still being built, set it back to In Packing on the Pallets page.
+4 pallets were taken as complete (Packed) because everything listed on them is packed. If a pallet is still being built, set it back to In Packing on the Pallets page.
+4 rows are invalid. Correct them, or choose to import the valid rows only.
+6 pallets were taken as complete (Packed) because everything listed on them is packed. If a pallet is still being built, set it back to In Packing on the Pallets page.
+6 rows are invalid. Correct them, or choose to import the valid rows only.
+7 rows are invalid. Correct them, or choose to import the valid rows only.
+Barcode BC-1 is given for two pallets (PLT-001 and PLT-002). It is kept for PLT-001 only.
+Before importing, choose the unit of the size columns and choose the unit of the weight columns.
+Before importing, choose the unit of the size columns.
+Before importing, choose the unit of the weight columns.
+Before importing, match the length, width and height columns and choose the unit of the size columns and choose the unit of the weight columns.
+Before importing, match the length, width and height columns and choose the unit of the size columns.
+Before importing, match the length, width and height columns and choose the unit of the weight columns.
+Before importing, match the length, width and height columns.
+Duplicate freight assignment: with this row, 13 boxes of order SO-1 line 1 would be packed, but 12 were ordered. Give the number of boxes on each pallet in a 'Quantity packed' column.
+Duplicate freight assignment: with this row, 18 boxes of order SO-1 line 1 would be packed, but 12 were ordered. Give the number of boxes on each pallet in a 'Quantity packed' column.
+Duplicate freight assignment: with this row, 22 boxes of order so-1 line 1 would be packed, but 12 were ordered. Give the number of boxes on each pallet in a 'Quantity packed' column.
+Duplicate freight assignment: with this row, 31 boxes of order SO-1 line 2 would be packed, but 30 were ordered. Give the number of boxes on each pallet in a 'Quantity packed' column.
+Duplicate freight assignment: with this row, 6 boxes of order (none) line 2 would be packed, but 5 were ordered. Give the number of boxes on each pallet in a 'Quantity packed' column.
+Duplicate freight assignment: with this row, 8 boxes of order SO-3 line 1 would be packed, but 4 were ordered. Give the number of boxes on each pallet in a 'Quantity packed' column.
+Duplicate freight assignment: with this row, 9 boxes of order (none) line 9 would be packed, but 8 were ordered. Give the number of boxes on each pallet in a 'Quantity packed' column.
+Duplicate record: same SKU, order and destination as row 13. Both are imported.
+Duplicate record: same SKU, order and destination as row 15. Both are imported.
+Duplicate record: same SKU, order and destination as row 16. Both are imported.
+Duplicate record: same SKU, order and destination as row 2. Both are imported.
+Duplicate record: same SKU, order and destination as row 8. Both are imported.
+Duplicate record: same SKU, order and destination as row 9. Both are imported.
+Invalid datetime value yesterday
+Length is more than 30 m. Check the unit of measure.
+Marked not stackable, so the stacking layers are ignored.
+Marked not stackable, so the supported weight is ignored.
+Marked upright only and 'any' rotation: it is kept upright.
+Maximum stacking height is lower than the freight itself.
+No SKU: it is imported as 'ROW-16'.
+No SKU: it is imported as 'ROW-17'.
+No SKU: it is imported as 'ROW-2'.
+No SKU: it is imported as 'ROW-28'.
+No SKU: it is imported as 'ROW-3'.
+No SKU: it is imported as 'ROW-4'.
+No SKU: it is imported as 'ROW-5'.
+No SKU: it is imported as 'ROW-6'.
+No SKU: it is imported as 'ROW-7'.
+No column is matched to height. Choose the column that holds it, or one column that holds the whole size.
+No column is matched to length. Choose the column that holds it, or one column that holds the whole size.
+No column is matched to width. Choose the column that holds it, or one column that holds the whole size.
+Order (none) line 9: the quantity ordered differs between rows (6 and 8). The larger is used.
+Packed (2) and remaining (3) do not add up to the quantity (10). The packed quantity is used.
+Packed (4) and remaining (5) do not add up to the quantity (10). The packed quantity is used.
+Pallet P1 is called complete on some rows and open on others: it is taken as still In Packing.
+Pallet PLT-008 is called complete on some rows and open on others: it is taken as still In Packing.
+Pallet label 'p1' and 'P1' differ only in capitals or spaces: they are taken as one pallet.
+Pallet label 'plt-001' and 'PLT-001' differ only in capitals or spaces: they are taken as one pallet.
+Quantity is 0: nothing of this freight will be loaded.
+Quantity is more than 100,000.
+Row 10: pallet P8 is named, but no box of this row is packed yet, so nothing was put on the pallet for it.
+Row 11: pallet P9 is named, but no box of this row is packed yet, so nothing was put on the pallet for it.
+Row 12: pallet P10 is named, but no box of this row is packed yet, so nothing was put on the pallet for it.
+Row 13: pallet P11 is named, but no box of this row is packed yet, so nothing was put on the pallet for it.
+Row 14: pallet P12 is named, but no box of this row is packed yet, so nothing was put on the pallet for it.
+Row 15: pallet P13 is named, but no box of this row is packed yet, so nothing was put on the pallet for it.
+Row 16: pallet P14 is named, but no box of this row is packed yet, so nothing was put on the pallet for it.
+Row 17: pallet P15 is named, but no box of this row is packed yet, so nothing was put on the pallet for it.
+Row 18: pallet P16 is named, but no box of this row is packed yet, so nothing was put on the pallet for it.
+Row 18: pallet P2 is named, but no box of this row is packed yet, so nothing was put on the pallet for it.
+Row 19: pallet P17 is named, but no box of this row is packed yet, so nothing was put on the pallet for it.
+Row 19: pallet P3 is named, but no box of this row is packed yet, so nothing was put on the pallet for it.
+Row 20: pallet P18 is named, but no box of this row is packed yet, so nothing was put on the pallet for it.
+Row 20: pallet P4 is named, but no box of this row is packed yet, so nothing was put on the pallet for it.
+Row 21: pallet P19 is named, but no box of this row is packed yet, so nothing was put on the pallet for it.
+Row 22: pallet P20 is named, but no box of this row is packed yet, so nothing was put on the pallet for it.
+Row 23: pallet P21 is named, but no box of this row is packed yet, so nothing was put on the pallet for it.
+Row 24: pallet P22 is named, but no box of this row is packed yet, so nothing was put on the pallet for it.
+Row 25: pallet P23 is named, but no box of this row is packed yet, so nothing was put on the pallet for it.
+Row 26: pallet P24 is named, but no box of this row is packed yet, so nothing was put on the pallet for it.
+Row 27: pallet P25 is named, but no box of this row is packed yet, so nothing was put on the pallet for it.
+Row 28: pallet P26 is named, but no box of this row is packed yet, so nothing was put on the pallet for it.
+Row 29: pallet P27 is named, but no box of this row is packed yet, so nothing was put on the pallet for it.
+Row 2: pallet P0 is named, but no box of this row is packed yet, so nothing was put on the pallet for it.
+Row 30: pallet P28 is named, but no box of this row is packed yet, so nothing was put on the pallet for it.
+Row 31: pallet P29 is named, but no box of this row is packed yet, so nothing was put on the pallet for it.
+Row 32: pallet P30 is named, but no box of this row is packed yet, so nothing was put on the pallet for it.
+Row 33: pallet P31 is named, but no box of this row is packed yet, so nothing was put on the pallet for it.
+Row 34: pallet P32 is named, but no box of this row is packed yet, so nothing was put on the pallet for it.
+Row 35: pallet P33 is named, but no box of this row is packed yet, so nothing was put on the pallet for it.
+Row 36: pallet P34 is named, but no box of this row is packed yet, so nothing was put on the pallet for it.
+Row 37: pallet P35 is named, but no box of this row is packed yet, so nothing was put on the pallet for it.
+Row 38: pallet P36 is named, but no box of this row is packed yet, so nothing was put on the pallet for it.
+Row 39: pallet P37 is named, but no box of this row is packed yet, so nothing was put on the pallet for it.
+Row 3: pallet P1 is named, but no box of this row is packed yet, so nothing was put on the pallet for it.
+Row 40: pallet P38 is named, but no box of this row is packed yet, so nothing was put on the pallet for it.
+Row 41: pallet P39 is named, but no box of this row is packed yet, so nothing was put on the pallet for it.
+Row 42: pallet P40 is named, but no box of this row is packed yet, so nothing was put on the pallet for it.
+Row 43: pallet P41 is named, but no box of this row is packed yet, so nothing was put on the pallet for it.
+Row 44: pallet P42 is named, but no box of this row is packed yet, so nothing was put on the pallet for it.
+Row 45: pallet P43 is named, but no box of this row is packed yet, so nothing was put on the pallet for it.
+Row 46: pallet P44 is named, but no box of this row is packed yet, so nothing was put on the pallet for it.
+Row 47: pallet P45 is named, but no box of this row is packed yet, so nothing was put on the pallet for it.
+Row 48: pallet P46 is named, but no box of this row is packed yet, so nothing was put on the pallet for it.
+Row 49: pallet P47 is named, but no box of this row is packed yet, so nothing was put on the pallet for it.
+Row 4: pallet P2 is named, but no box of this row is packed yet, so nothing was put on the pallet for it.
+Row 50: pallet P48 is named, but no box of this row is packed yet, so nothing was put on the pallet for it.
+Row 51: pallet P49 is named, but no box of this row is packed yet, so nothing was put on the pallet for it.
+Row 52: pallet P50 is named, but no box of this row is packed yet, so nothing was put on the pallet for it.
+Row 53: pallet P51 is named, but no box of this row is packed yet, so nothing was put on the pallet for it.
+Row 54: pallet P52 is named, but no box of this row is packed yet, so nothing was put on the pallet for it.
+Row 55: pallet P53 is named, but no box of this row is packed yet, so nothing was put on the pallet for it.
+Row 56: pallet P54 is named, but no box of this row is packed yet, so nothing was put on the pallet for it.
+Row 57: pallet P55 is named, but no box of this row is packed yet, so nothing was put on the pallet for it.
+Row 58: pallet P56 is named, but no box of this row is packed yet, so nothing was put on the pallet for it.
+Row 59: pallet P57 is named, but no box of this row is packed yet, so nothing was put on the pallet for it.
+Row 5: pallet P3 is named, but no box of this row is packed yet, so nothing was put on the pallet for it.
+Row 60: pallet P58 is named, but no box of this row is packed yet, so nothing was put on the pallet for it.
+Row 61: pallet P59 is named, but no box of this row is packed yet, so nothing was put on the pallet for it.
+Row 6: pallet P4 is named, but no box of this row is packed yet, so nothing was put on the pallet for it.
+Row 7: pallet P5 is named, but no box of this row is packed yet, so nothing was put on the pallet for it.
+Row 8: pallet P6 is named, but no box of this row is packed yet, so nothing was put on the pallet for it.
+Row 8: pallet P9 is named, but no box of this row is packed yet, so nothing was put on the pallet for it.
+Row 8: pallet PLT 006 is named, but no box of this row is packed yet, so nothing was put on the pallet for it.
+Row 9: pallet P7 is named, but no box of this row is packed yet, so nothing was put on the pallet for it.
+SKU A has different dimensions in row 2.
+The .xls workbook could not be opened: Can't find workbook in OLE2 compound document. Save it as .xlsx and try again.
+The .xls workbook could not be opened: Unsupported format, or corrupt file: Expected BOF record; found b"it's ok". Save it as .xlsx and try again.
+The .xls workbook could not be opened: Unsupported format, or corrupt file: Expected BOF record; found b'it\'s\t"\\\x00'. Save it as .xlsx and try again.
+The .xls workbook could not be opened: Unsupported format, or corrupt file: Expected BOF record; found b'not a wo'. Save it as .xlsx and try again.
+The .xls workbook could not be opened: Unsupported format, or corrupt file: Expected BOF record; met end of file. Save it as .xlsx and try again.
+The .xls workbook could not be opened: array index out of range. Save it as .xlsx and try again.
+The column headers say the sizes are in cm, but in was chosen. Sizes are read as in.
+The column headers say the sizes are in cm, but mm was chosen. Sizes are read as mm.
+The column headers say the sizes are in ft, but in was chosen. Sizes are read as in.
+The column headers say the sizes are in ft, but mm was chosen. Sizes are read as mm.
+The column headers say the sizes are in in, but cm was chosen. Sizes are read as cm.
+The column headers say the sizes are in in, but mm was chosen. Sizes are read as mm.
+The column headers say the sizes are in m, but in was chosen. Sizes are read as in.
+The column headers say the sizes are in m, but mm was chosen. Sizes are read as mm.
+The column headers say the sizes are in mm, but in was chosen. Sizes are read as in.
+The column headers say the weights are in kg, but lb was chosen. Weights are read as lb.
+The column headers say the weights are in lb, but kg was chosen. Weights are read as kg.
+The file has no valid freight rows.
+The file is empty.
+The file is larger than 60 MB.
+The file is not readable text. Save it as CSV (UTF-8) or as .xlsx.
+The sheet has more than 20,000 rows. Split it into smaller files.
+The sheet has no column named '5'.
+The sheet has no column named 'No such column'.
+The sheet is empty.
+The size cell carries a remark: .3
+The size cell carries a remark: appro
+The size cell carries a remark: est.
+The size cell carries a remark: roll dia. est.; rolled
+The size cell carries a remark: thick
+The size cell carries a remark: web: build.com
+The size columns name different units (cm, in). All sizes of a file must be in one unit: convert the columns in the file, or choose the unit that is right for all of them.
+The size columns name different units (cm, in, mm). All sizes of a file must be in one unit: convert the columns in the file, or choose the unit that is right for all of them.
+The status says Packed, but 0 of 10 are packed. The quantities are used: the rest is In Packing.
+The status says Packed, but 2 of 10 are packed. The quantities are used: the rest is In Packing.
+The status says Packed, but 3 of 10 are packed. The quantities are used: the rest is In Packing.
+The weight columns name different units (kg, lb).
+The workbook could not be opened: "There is no item named '[Content_Types].xml' in the archive"
+The workbook could not be opened: "There is no item named 'xl/_rels/workbook.xml.rels' in the archive"
+The workbook could not be opened: "There is no item named 'xl/sharedStrings.xml' in the archive"
+The workbook could not be opened: "There is no item named 'xl/workbook.xml' in the archive"
+The workbook could not be opened: 'list' object has no attribute 'find'
+The workbook could not be opened: 'rId9'
+The workbook could not be opened: File contains no valid workbook part
+The workbook could not be opened: Unable to read workbook: could not read worksheets from None.
+This is most probably because the workbook source files contain some invalid XML.
+Please see the exception for more details.
+The workbook has no sheet named '5'.
+The workbook has no sheet named 'Hidden'.
+The workbook has no sheet named 'Nope'.
+The workbook has no sheet named 'Secret'.
+The workbook has no visible sheet.
+The workbook is too large to open.
+This is not an Excel workbook (.xlsx). If it is an old .xls file, check its extension.
+Unknown length unit 'yd'.
+Unknown weight unit 'oz'.
+Unknown weight unit 'st'.
+Unsupported file type. Use an Excel workbook (.xlsx, .xls) or a CSV file.
+Weight is 0, which is read as not known: planned by size only.
+Weight is missing: this freight will be planned by size only, and no weight limit can be verified for it.
+Weight per unit is more than 100 tonnes. Check the unit of measure.
+cannot be less than 0
+cannot be less than 1
+cannot convert float infinity to integer
+field larger than field limit (131072)
+floor_only '??' is not yes or no
+floor_only 'i' is not yes or no
+fragile 'sometimes' is not yes or no
+fragile 'u' is not yes or no
+freight_type 'barrel' is not a supported freight type (carton, pallet, crate, long, appliance, furniture, irregular)
+has 1 of 3 dimensions
+has 2 of 3 dimensions
+has 2 of 3 dimensions (not understood: -1)
+has 2 of 3 dimensions (not understood: 0)
+has 2 of 3 dimensions (not understood: Q 3)
+has 2 of 3 dimensions (not understood: W 2)
+has 2 of 3 dimensions (not understood: projection 3 in)
+has 3 of 3 dimensions
+has 3 of 3 dimensions (not understood: tra)
+has 4 of 3 dimensions
+has no recognisable dimensions
+has no recognisable dimensions (not understood: abc, def, ghi, jjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjj)
+has no recognisable dimensions (not understood: big)
+height '1,2,3' is not a number
+height 'abc' is not a number
+height is missing
+invalid literal for int() with base 10: 'abc'
+is missing
+is more than the quantity ordered (10)
+length '1e' is not a number
+length '9999999999999999999999999999999999999999' is not a number
+length 'abc' is not a number
+length 'x' is not a number
+length 'y' is not a number
+length Length is more than 30 m. Check the unit of measure.
+length is missing
+length must be greater than 0
+list index out of range
+max_load 'e' is not a number
+max_load cannot be less than 0
+max_stack 'w' is not a number
+max_stack cannot be less than 1
+max_stack must be a whole number
+max_stack_height 'x' is not a number
+max_stack_height Maximum stacking height is lower than the freight itself.
+max_stack_height must be greater than 0
+month must be in 1..12
+must be a whole number
+must be greater than 0
+names more than one unit
+new-line character seen in unquoted field - do you need to open the file in universal-newline mode?
+packing_status 'shipped' is not a packing status (Packed or In Packing)
+pallet_status 'maybe' is not a pallet status (complete or open)
+priority 'r' is not a number
+priority must be a whole number
+qty_packed cannot be less than 0
+qty_packed is more than the quantity ordered (10)
+qty_packed must be a whole number
+qty_remaining 'x' is not a number
+qty_remaining is more than the quantity ordered (10)
+quantity '#DIV/0!' is not a number
+quantity '#N/A' is not a number
+quantity '#VALUE!' is not a number
+quantity '-1 day, 18:00:00' is not a number
+quantity '-2 days, 23:59:59.894000' is not a number
+quantity '00:00:00' is not a number
+quantity '02:57:46.598000' is not a number
+quantity '06:00:00' is not a number
+quantity '07:05:09' is not a number
+quantity '0:00:00.107000' is not a number
+quantity '0:01:40' is not a number
+quantity '0:14:24' is not a number
+quantity '0x10' is not a number
+quantity '1 day, 0:00:00' is not a number
+quantity '1 day, 12:00:00' is not a number
+quantity '1 day, 2:03:00' is not a number
+quantity '1 day, 6:15:10.500000' is not a number
+quantity '12:00:00' is not a number
+quantity '14:15:00' is not a number
+quantity '14:15:16.500000' is not a number
+quantity '1898-11-25 00:00:00' is not a number
+quantity '1899-12-28 18:00:00' is not a number
+quantity '18:00:00' is not a number
+quantity '1900-01-01 00:00:00' is not a number
+quantity '1900-01-01 00:00:01' is not a number
+quantity '1900-01-02 00:00:00' is not a number
+quantity '1900-02-28 00:00:00' is not a number
+quantity '1900-03-01 00:00:00' is not a number
+quantity '1902-11-27 00:00:00' is not a number
+quantity '1903-12-30 18:00:00' is not a number
+quantity '1904-01-02 00:00:00' is not a number
+quantity '1904-01-02 00:00:01' is not a number
+quantity '1904-01-03 00:00:00' is not a number
+quantity '1904-02-29 00:00:00' is not a number
+quantity '1904-03-01 00:00:00' is not a number
+quantity '1904-03-02 00:00:00' is not a number
+quantity '1:30:00' is not a number
+quantity '1e400' is not a number
+quantity '2 days, 0:00:00' is not a number
+quantity '2000-01-01 06:00:00' is not a number
+quantity '2004-01-02 06:00:00' is not a number
+quantity '2023-03-15 00:00:00' is not a number
+quantity '2023-03-15 06:00:00' is not a number
+quantity '2023-03-15 12:00:00' is not a number
+quantity '2024-01-15 00:00:00' is not a number
+quantity '2024-01-15 13:30:05' is not a number
+quantity '2024-01-15 13:30:05.250000' is not a number
+quantity '2024-01-15 13:30:27' is not a number
+quantity '2024-01-15 13:30:27.500000' is not a number
+quantity '2024-02-29 00:00:00' is not a number
+quantity '2024-03-05 14:15:16' is not a number
+quantity '2024-03-05 14:15:16.057000' is not a number
+quantity '2024-03-05' is not a number
+quantity '2027-03-16 00:00:00' is not a number
+quantity '2027-03-16 12:00:00' is not a number
+quantity '2028-01-16 00:00:00' is not a number
+quantity '2028-01-16 13:30:27' is not a number
+quantity '2028-01-16 13:30:27.500000' is not a number
+quantity '23:45:36' is not a number
+quantity '3 days, 0:00:00' is not a number
+quantity '401 days, 0:00:00' is not a number
+quantity '9999-12-31 23:58:33.600000' is not a number
+quantity '<a> & "b" é' is not a number
+quantity 'Bold and plain' is not a number
+quantity 'Größe ‒ 日本語 – ñ' is not a number
+quantity 'Größe 日本語 ñ' is not a number
+quantity 'Yes' is not a number
+quantity 'ab' is not a number
+quantity 'inline' is not a number
+quantity 'kept' is not a number
+quantity 'line_x000D_break and  marker' is not a number
+quantity 'nan' is not a number
+quantity 'no' is not a number
+quantity 'padded' is not a number
+quantity 'plain+run' is not a number
+quantity 'raw' is not a number
+quantity 'two
+lines' is not a number
+quantity 'x' is not a number
+quantity 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx' is not a number
+quantity 'yes' is not a number
+quantity '📦 box' is not a number
+quantity Quantity is more than 100,000.
+quantity cannot be less than 0
+quantity is missing
+quantity must be a whole number
+rotation 'diagonal' is not a rotation rule (any, upright, fixed)
+rotation 'sideways' is not a rotation rule (any, upright, fixed)
+size Length is more than 30 m. Check the unit of measure.
+size has 1 of 3 dimensions
+size has 2 of 3 dimensions
+size has 2 of 3 dimensions (not understood: -1)
+size has 2 of 3 dimensions (not understood: 0)
+size has 2 of 3 dimensions (not understood: Q 3)
+size has 2 of 3 dimensions (not understood: W 2)
+size has 2 of 3 dimensions (not understood: projection 3 in)
+size has 3 of 3 dimensions
+size has 3 of 3 dimensions (not understood: tra)
+size has 4 of 3 dimensions
+size has no recognisable dimensions
+size has no recognisable dimensions (not understood: abc, def, ghi, jjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjj)
+size has no recognisable dimensions (not understood: big)
+size is missing
+size names more than one unit
+stackable '#n/a' is not yes or no
+stackable '-3' is not yes or no
+stackable '-3.25' is not yes or no
+stackable '0.3' is not yes or no
+stackable '07:05:09' is not yes or no
+stackable '1 234,5' is not yes or no
+stackable '1 day, 2:03:00' is not yes or no
+stackable '1,234.5' is not yes or no
+stackable '1.234,5' is not yes or no
+stackable '1.234567890123457e+19' is not yes or no
+stackable '1000000000000000' is not yes or no
+stackable '12,5' is not yes or no
+stackable '1e+20' is not yes or no
+stackable '1e-07' is not yes or no
+stackable '1 234' is not yes or no
+stackable '2024-01-15 13:30:05' is not yes or no
+stackable '2024-01-15 13:30:05.250000' is not yes or no
+stackable '2024-02-29 00:00:00' is not yes or no
+stackable '24' is not yes or no
+stackable '24.5' is not yes or no
+stackable '7' is not yes or no
+stackable '999999999999999' is not yes or no
+stackable 'größe ‒ 日本語 – ñ' is not yes or no
+stackable 'maybe' is not yes or no
+stackable 'padded' is not yes or no
+stackable 'perhaps' is not yes or no
+stackable 'q' is not yes or no
+stackable 'two
+lines' is not yes or no
+stackable '📦 box' is not yes or no
+stop 't' is not a number
+stop cannot be less than 1
+stop must be a whole number
+upright 'ja' is not yes or no
+upright 'o' is not yes or no
+upright 'si' is not yes or no
+weight '#N/A' is not a number
+weight '07:05:09' is not a number
+weight '1 day, 2:03:00' is not a number
+weight '2024-01-15 13:30:05' is not a number
+weight '2024-01-15 13:30:05.250000' is not a number
+weight '2024-02-29 00:00:00' is not a number
+weight 'Größe ‒ 日本語 – ñ' is not a number
+weight 'Yes' is not a number
+weight 'inf' is not a number
+weight 'no' is not a number
+weight 'padded' is not a number
+weight 'two
+lines' is not a number
+weight 'x' is not a number
+weight 'yes' is not a number
+weight 'z' is not a number
+weight '📦 box' is not a number
+weight Weight per unit is more than 100 tonnes. Check the unit of measure.
+weight cannot be less than 0
+width '--1' is not a number
+width 'x' is not a number
+width is missing
+width must be greater than 0

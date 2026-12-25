@@ -218,14 +218,13 @@ class Recorder:
             for k, x in v.items():
                 if k in ("message", "failure") and isinstance(x, str):
                     self.messages.add(x)
+                elif k == "notes":
+                    self.messages.update(x)
                 else:
                     self.collect(x)
         elif isinstance(v, list):
             for x in v:
-                if isinstance(x, str):
-                    self.messages.add(x)
-                else:
-                    self.collect(x)
+                self.collect(x)
 
     def case(self, group: str, name: str, filename: str, data, steps: list, stored_as: str | None = None):
         """``data``: bytes (stored as a file) or {"zeros": n} / {"repeat": [head, line, n]} (made in the test)."""
@@ -249,6 +248,10 @@ class Recorder:
                 if op == "open":
                     imp = I.Import(filename, data)
                     res = {"result": {"sheet": imp.sheet, "filename": imp.filename, "tables": tables(imp.sheets)}}
+                elif op == "open_brief":
+                    imp = I.Import(filename, data)
+                    res = {"result": {"sheet": imp.sheet, "filename": imp.filename,
+                                      "rows": len(imp.sheets[imp.sheet][1])}}
                 elif op == "read":
                     res = {"result": tables(I.read_file(filename, data))}
                 elif imp is None:
@@ -284,12 +287,13 @@ class Recorder:
     def write(self):
         OUT.mkdir(parents=True, exist_ok=True)
         for group, cases in self.groups.items():
-            (OUT / f"{group}.json").write_text(json.dumps({"cases": cases}, ensure_ascii=False, indent=1),
+            (OUT / f"{group}.json").write_text(json.dumps({"cases": cases}, ensure_ascii=False, separators=(",", ":")),
                                                encoding="utf-8")
 
 
 OPEN = {"op": "open"}
 ANALYSE = {"op": "analyse"}
+BRIEF = {"op": "open_brief"}
 
 
 def apply(**opts):
@@ -916,7 +920,10 @@ def validation(R: Recorder):
                 "A,10,20,30.00001,X,O7,,\nB,,10,10,X,O1,1,\nB,5,5,5,X,O1,1,\nB,5,5,5,X,O1,1,\n,5,5,5,X,O1,1,\n"
                 ",5,5,5,X,O1,1,\n"), FULL)
     many = "sku,length_cm,width_cm,height_cm\n" + "".join(f"S{i},{'' if i % 3 else 5},x,1\n" for i in range(2100))
-    R.case(g, "r_many_rows_truncated", "m.csv", csvb(many), [OPEN, ANALYSE, commit(), commit(True)])
+    R.case(g, "r_many_rows_truncated", "m.csv", csvb(many), [BRIEF, {"op": "digest"}, commit(), commit(True)])
+    R.case(g, "r_many_issues", "m.csv",
+           csvb("sku,length_cm,width_cm,height_cm\n" + "".join(f"S{i},{'' if i % 3 else 5},x,1\n" for i in range(300))),
+           [OPEN, ANALYSE, commit()])
     R.case(g, "r_one_invalid", "m.csv", csvb("sku,length_cm,width_cm,height_cm\nA,1,2,3\nB,x,2,3\n"),
            [OPEN, ANALYSE, commit(), commit(True)])
     R.case(g, "r_all_invalid", "m.csv", csvb("sku,length_cm,width_cm,height_cm\nA,x,2,3\nB,x,2,3\n"),
@@ -1019,7 +1026,7 @@ def limits(R: Recorder):
     R.case(g, "l_too_many_rows", "m.csv", {"repeat": ["sku,length_cm,width_cm,height_cm\n", "A,1,1,1\n", 20001]},
            [OPEN])
     R.case(g, "l_most_rows", "m.csv", {"repeat": ["sku,length_cm,width_cm,height_cm\n", "A,1,1,1\n", 20000]},
-           [OPEN, {"op": "digest"}])
+           [BRIEF, {"op": "digest"}])
     R.case(g, "l_file_too_large", "big.csv", {"zeros": I.MAX_FILE_BYTES + 1}, [OPEN])
     R.case(g, "l_file_at_limit", "big.csv", {"zeros": I.MAX_FILE_BYTES}, [OPEN])
     R.case(g, "l_too_many_rows_xlsx", "m.xlsx",
@@ -1078,7 +1085,7 @@ def functions() -> dict:
         ["Unit Wt. (lbs)", "Wt.", "weight_lbs", "pounds", "WEIGHT/LB", "weight-kg"],
         ["Column 1", "Column 2"], ["length_", "_length", "-width-", "//height//"],
     ]
-    out["suggest_mapping"] = [{"columns": c, "mapping": I.suggest_mapping(c),
+    out["suggest_mapping"] = [{"columns": c, "matched": {k: v for k, v in I.suggest_mapping(c).items() if v},
                                "norm": [I._norm(x) for x in c], "strip_unit": [I._strip_unit(I._norm(x)) for x in c]}
                               for c in column_sets]
     names = ([None, "", "Length", "Length (in)", "length_in", "Length in inches", 'Length (")', "Length \"", "Length '",
@@ -1295,7 +1302,8 @@ def main() -> int:
                   pallets, applying, limits):
         build(R)
     R.write()
-    (OUT / "functions.json").write_text(json.dumps(functions(), ensure_ascii=False, indent=1), encoding="utf-8")
+    (OUT / "functions.json").write_text(json.dumps(functions(), ensure_ascii=False, separators=(",", ":")),
+                                        encoding="utf-8")
     (OUT / "messages.txt").write_text("\n".join(sorted(R.messages)) + "\n", encoding="utf-8")
     total = sum(len(c) for c in R.groups.values())
     size = sum(p.stat().st_size for p in OUT.rglob("*") if p.is_file())

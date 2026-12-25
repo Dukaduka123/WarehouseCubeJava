@@ -84,8 +84,10 @@ class PlannerReferenceTest {
                 Map<String, Object> t = Py.map(out.get("result"));
                 CoreCases.assertOutcome("problems of " + where, c.get("problems"),
                         CoreCases.outcome(() -> Planner.truckProblems(Py.copyMap(t))));
-                CoreCases.assertOutcome("space of " + where, c.get("effective"),
-                        CoreCases.outcome(() -> CoreCases.truckDoc(Planner.effectiveTruck(Py.copyMap(t)))));
+                if (c.containsKey("effective")) {
+                    CoreCases.assertOutcome("space of " + where, c.get("effective"),
+                            CoreCases.outcome(() -> CoreCases.truckDoc(Planner.effectiveTruck(Py.copyMap(t)))));
+                }
             }
         });
         assertTrue(n >= 400, "cases: " + n);

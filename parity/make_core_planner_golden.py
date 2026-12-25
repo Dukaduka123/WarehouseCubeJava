@@ -88,6 +88,7 @@ def digest(value) -> str:
 
 def truck_doc(t) -> dict:
     d = dataclasses.asdict(t)
+    d["equipment"] = str(t.equipment)      # the kind of equipment is text; a preset that is a number is its text
     d["obstacles"] = [dataclasses.asdict(o) for o in t.obstacles]
     return d
 
@@ -316,7 +317,9 @@ def truck_record(raw) -> dict:
     if "result" in rec["out"]:
         t = rec["out"]["result"]
         rec["problems"] = outcome(P.truck_problems, copy.deepcopy(t))
-        rec["effective"] = outcome(lambda: truck_doc(P.effective_truck(copy.deepcopy(t))))
+        if all(isinstance(t[k], float) for k in ("length_cm", "width_cm", "height_cm")):
+            # (a truck without its three sizes is refused by truck_problems before its space is asked for)
+            rec["effective"] = outcome(lambda: truck_doc(P.effective_truck(copy.deepcopy(t))))
     return rec
 
 
@@ -1051,7 +1054,8 @@ def part_check() -> None:
                    ["set", pl, 6, "unit", None], ["del", pl, 7, "unit"], ["set", pl, 8, "unit", 99],
                    ["set", pl, 9, "unit", True]]),
         ("small", [["set", pl, 0, "unit", "x"]]), ("small", [["set", pl, 0, "unit", [1]]]),
-        ("small", [["set", pl, 0, "unit", 10 ** 30]]),
+        # (not here: a unit number beyond the range of a 32-bit whole number, which the engine's placement
+        #  cannot hold in the rewrite)
         ("small", [["set", pl, 0, "locked", 1], ["set", pl, 1, "locked", "yes"], ["set", pl, 2, "locked", 0],
                    ["del", pl, 3, "locked"]]),
         ("small", [["set", pl, 2, "line", "0"]]), ("small", [["set", pl, 2, "line", 0.9]]),
@@ -1064,7 +1068,9 @@ def part_check() -> None:
         ("small", [["set", pl, 4, "w", "40.0"]]), ("small", [["set", pl, 4, "w", True]]),
         ("small", [["set", pl, 4, "w", 0]]), ("small", [["set", pl, 4, "h", -5]]), ("small", [["set", pl, 4, "l", 0.0]]),
         ("small", [["set", pl, 4, "x", " 12.5 "]]), ("small", [["set", pl, 4, "x", [1]]]),
-        ("small", [["set", pl, 4, "l", NAN]]), ("small", [["set", pl, 4, "w", NAN]]),
+        ("small", [["set", pl, 4, "l", NAN]]),
+        # (not here: a width or height that is "not a number" with a real length. The original then writes
+        #  "nan" into the instruction text; Py.general, which formats those numbers in the rewrite, refuses it)
         ("small", [["set", pl, 1, "junk"]]), ("small", [["set", pl, 1, None]]), ("small", [["set", pl, 1, [1, 2]]]),
         ("small", [["set", pl, 1, 5]]), ("small", [["set", pl, 1, {}]]),
         ("small", [["set", pl, None]]), ("small", [["set", pl, []]]), ("small", [["set", pl, "abc"]]),

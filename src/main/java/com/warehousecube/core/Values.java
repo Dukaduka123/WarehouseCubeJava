@@ -410,6 +410,23 @@ public final class Values {
         return b == null ? s : b.toString();
     }
 
+    /** The text without the blanks, tabs and line ends around it: what may surround a number. */
+    private static String trimmed(String s) {
+        int start = 0;
+        int end = s.length();
+        while (start < end && blank(s.charAt(start))) {
+            start++;
+        }
+        while (end > start && blank(s.charAt(end - 1))) {
+            end--;
+        }
+        return s.substring(start, end);
+    }
+
+    private static boolean blank(char c) {
+        return c == ' ' || (c >= 0x09 && c <= 0x0D);
+    }
+
     private static boolean digit(char c) {
         return c >= '0' && c <= '9';
     }
@@ -448,7 +465,7 @@ public final class Values {
     }
 
     private static double parseFloat(String text) {
-        String s = strip(asciiDigits(text));
+        String s = trimmed(asciiDigits(text));
         Refused bad = new Refused("could not convert text to a number: " + repr(text));
         if (s.isEmpty()) {
             throw bad;
@@ -526,7 +543,7 @@ public final class Values {
             return whole(n.doubleValue());
         }
         if (v instanceof CharSequence cs) {
-            String s = strip(asciiDigits(cs.toString()));
+            String s = trimmed(asciiDigits(cs.toString()));
             Refused bad = new Refused("not a whole number: " + repr(cs.toString()));
             int i = 0;
             if (!s.isEmpty() && (s.charAt(0) == '+' || s.charAt(0) == '-')) {

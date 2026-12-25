@@ -34,6 +34,8 @@ final class CoreCases {
             return Py.dict("result", call.get());
         } catch (Planner.PlanError e) {
             return Py.dict("plan_error", e.getMessage());
+        } catch (NumberFormatException e) {
+            return Py.dict("crash", "NumberFormatException: " + e.getMessage());
         } catch (IllegalArgumentException e) {
             return Py.dict("value_error", e.getMessage());
         } catch (RuntimeException e) {

@@ -201,6 +201,14 @@ public final class Warehouse {
         return n.longValue();
     }
 
+    /**
+     * The number of boxes in one entry of a pallet's contents. A count beyond anything that
+     * can stand in a warehouse (it does not fit a 64-bit number) counts as the largest one.
+     */
+    private static long held(Map<String, Object> entry) {
+        return clamp((Number) entry.get("count"));
+    }
+
     private static long whole(Object v) {
         return clamp(Values.toInt(v));
     }
@@ -407,25 +415,26 @@ public final class Warehouse {
         p.put("simulated", Py.truthy(p.get("simulated")) || "simulated".equals(p.get("source")));
         p.put("state", "empty".equals(p.get("state")) ? "empty" : "active");
         p.put("packing_status", p.get("packing_status") instanceof String s && PACKING.contains(s) ? s : "in_packing");
-        Map<String, Long> merged = new LinkedHashMap<>();
+        Map<String, BigInteger> merged = new LinkedHashMap<>();
         for (Object item : each(p.get("contents"))) {
             if (!(item instanceof Map<?, ?>)) {
                 continue;
             }
             Map<String, Object> c = Py.map(item);
-            long n;
+            BigInteger n;
             try {
-                n = whole(need(c, "count"));
+                n = big(Values.toInt(need(c, "count")));
             } catch (Values.Refused e) {
                 continue;
             }
-            if (n > 0 && Py.truthy(c.get("line_id"))) {
-                merged.merge(Values.str(c.get("line_id")), n, Long::sum);
+            if (n.signum() > 0 && Py.truthy(c.get("line_id"))) {
+                merged.merge(Values.str(c.get("line_id")), n, BigInteger::add);
             }
         }
         List<Object> contents = new ArrayList<>();
-        for (Map.Entry<String, Long> e : merged.entrySet()) {
-            contents.add(Py.dict("line_id", e.getKey(), "count", e.getValue()));
+        for (Map.Entry<String, BigInteger> e : merged.entrySet()) {
+            BigInteger n = e.getValue();
+            contents.add(Py.dict("line_id", e.getKey(), "count", n.bitLength() < 64 ? (Object) n.longValue() : n));
         }
         p.put("contents", contents);
         Map<String, Object> base = isMap(p.get("base")) ? Py.map(p.get("base")) : null;
@@ -583,14 +592,14 @@ public final class Warehouse {
                 String lineId = (String) c.get("line_id");
                 long q = quantity(byId.get(lineId));
                 long room = q - on.getOrDefault(lineId, 0L);
-                if (Py.i(c.get("count")) > room) {
+                if (held(c) > room) {
                     Object sku = byId.get(lineId).get("sku");
                     notices.add("Pallet " + p.get("label") + " listed more boxes of " + Values.str(Py.truthy(sku) ? sku : lineId)
                             + " than the freight list has: the extra boxes were left off the pallet.");
                     c.put("count", Math.max(0L, room));
                 }
-                on.merge(lineId, Py.i(c.get("count")), Long::sum);
-                if (Py.i(c.get("count")) > 0) {
+                on.merge(lineId, held(c), Long::sum);
+                if (held(c) > 0) {
                     kept.add(c);
                 }
             }
@@ -702,7 +711,7 @@ public final class Warehouse {
         Map<String, Long> out = new LinkedHashMap<>();
         for (Map<String, Object> p : Py.maps(project.get("pallets"))) {
             for (Map<String, Object> c : Py.maps(p.get("contents"))) {
-                out.merge((String) c.get("line_id"), Py.i(c.get("count")), Long::sum);
+                out.merge((String) c.get("line_id"), held(c), Long::sum);
             }
         }
         return out;
@@ -815,7 +824,7 @@ public final class Warehouse {
             if (!Py.truthy(line)) {
                 continue;
             }
-            long n = Py.i(c.get("count"));
+            long n = held(c);
             boxes += n;
             boolean ok = Py.truthy(line.get("length_cm")) && Py.truthy(line.get("width_cm")) && Py.truthy(line.get("height_cm"));
             if (ok) {
@@ -1087,7 +1096,7 @@ public final class Warehouse {
                 if (!byId.containsKey(c.get("line_id"))) {
                     out.add("Pallet " + Values.str(p.get("label")) + " holds freight that is not in the freight list.");
                 }
-                on.merge((String) c.get("line_id"), Py.i(c.get("count")), Long::sum);
+                on.merge((String) c.get("line_id"), held(c), Long::sum);
             }
             if ("empty".equals(p.get("state")) && Py.truthy(p.get("contents"))) {
                 out.add("Pallet " + Values.str(p.get("label")) + " is marked empty but holds boxes.");
@@ -1139,7 +1148,7 @@ public final class Warehouse {
                     throw new IllegalStateException("Pallet " + p.get("label") + " holds freight that is not in the freight list.");
                 }
                 String id = (String) line.get("id");
-                for (long k = 0; k < Py.i(c.get("count")); k++) {
+                for (long k = 0; k < held(c); k++) {
                     out.add(Py.dict("unit_id", id + "#" + next.get(id), "line_id", id, "sku", line.get("sku"),
                             "order_number", line.get("order_number"), "pallet", p.get("label"), "packing_status", "packed"));
                     next.put(id, next.get(id) + 1);
@@ -1262,7 +1271,7 @@ public final class Warehouse {
         boolean found = false;
         for (Map<String, Object> c : contents) {
             if (lineId.equals(c.get("line_id"))) {
-                c.put("count", Py.i(c.get("count")) + count);
+                c.put("count", held(c) + count);
                 found = true;
                 break;
             }
@@ -1279,7 +1288,7 @@ public final class Warehouse {
     private static List<Object> holding(List<Map<String, Object>> contents) {
         List<Object> kept = new ArrayList<>();
         for (Map<String, Object> c : contents) {
-            if (Py.i(c.get("count")) > 0) {
+            if (held(c) > 0) {
                 kept.add(c);
             }
         }
@@ -1291,7 +1300,7 @@ public final class Warehouse {
         long have = 0;
         for (Map<String, Object> c : contents) {
             if (lineId.equals(c.get("line_id"))) {
-                have = Py.i(c.get("count"));
+                have = held(c);
                 break;
             }
         }
@@ -1300,7 +1309,7 @@ public final class Warehouse {
         }
         for (Map<String, Object> c : contents) {
             if (lineId.equals(c.get("line_id"))) {
-                c.put("count", Py.i(c.get("count")) - count);
+                c.put("count", held(c) - count);
             }
         }
         pallet.put("contents", holding(contents));
@@ -1569,7 +1578,7 @@ public final class Warehouse {
         }
         long n = 0;
         for (Map<String, Object> c : Py.maps(pallet.get("contents"))) {
-            n += Py.i(c.get("count"));
+            n += held(c);
         }
         List<Object> kept = new ArrayList<>();
         for (Map<String, Object> p : pallets) {

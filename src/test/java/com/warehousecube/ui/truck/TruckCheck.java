@@ -185,12 +185,12 @@ public final class TruckCheck {
                     && "dry_van_53".equals(trucks.get(0).get("preset")) && !Docs.bool(trucks.get(0), "verified"));
             check("the list shows it as the truck in use", shown("truck-list") && all("truck-row").size() == 1 && current(all("truck-row").get(0)));
             check("the summary shows the size in inches", text("truck-dims").equals("630 × 99 × 108 in"));
-            check("payload, door and usable volume are shown", text("truck-summary").contains("45,000 lb") && text("truck-summary").contains("Door")
-                    && text("truck-summary").contains("Usable volume"));
+            check("payload and door are shown", text("truck-summary").contains("45,000 lb") && text("truck-summary").contains("Door"));
             check("the preset notice is shown", text("unverified-notice").contains("Typical preset dimensions — verify against your equipment"));
             check("the blocker now asks for freight", text("optimize-blocker").equals("Import or enter freight first (step 2)."));
         });
         await("the truck is checked by the backend", () -> CALLS.contains("check_truck") && store.get().usableVolumeM3() != null);
+        await("the usable volume the backend gave is shown", () -> text("truck-summary").contains("Usable volume") && text("truck-summary").contains("3,898 ft³"));
         step(() -> check("step 1 is done", done("step-truck") && !done("step-freight")));
     }
 

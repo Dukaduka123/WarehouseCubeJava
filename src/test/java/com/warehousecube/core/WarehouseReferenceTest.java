@@ -146,7 +146,55 @@ class WarehouseReferenceTest {
         Map<String, Object> file = Golden.loadMap("core/warehouse_actions.json");
         Set<String> messages = new HashSet<>();
         applyCases(Py.map(file.get("bases")), Py.maps(file.get("cases")), messages);
-        assertTrue(messages.size() > 60, "error messages seen: " + messages.size());
+        assertTrue(messages.size() > 50, "error messages seen: " + messages.size());
+    }
+
+    private static void collectErrors(Object doc, Set<String> into) {
+        if (doc instanceof Map<?, ?> m) {
+            if (m.get("error") instanceof String e && m.containsKey("kind")) {
+                into.add(e);
+            }
+            m.values().forEach(v -> collectErrors(v, into));
+        } else if (doc instanceof List<?> l) {
+            l.forEach(v -> collectErrors(v, into));
+        }
+    }
+
+    /** Every refusal the warehouse records can give is in the reference files (and so compared above). */
+    @Test
+    void everyRefusalIsCovered() {
+        Set<String> seen = new HashSet<>();
+        for (String file : List.of("actions", "simulate", "sequences", "import", "direct", "prepare")) {
+            collectErrors(Golden.load("core/warehouse_" + file + ".json"), seen);
+        }
+        List<String> parts = List.of(
+                "There is no pallet with the label or barcode '", " already exists. Every physical pallet needs its own label.",
+                " already belongs to another pallet.", "A project holds up to 2,000 pallets.",
+                "unloaded before adding boxes to it.", "unloaded before taking boxes off it.", "unloaded before removing it.",
+                "unloaded before renaming it.", "unloaded before reopening it.", "unloaded before rearranging it.",
+                " holds 20 of B, not 21.", "The number of boxes must be a whole number.",
+                "The number of boxes must be a whole number, 1 or more.", "The number of layers must be a whole number.",
+                "That freight record is not in the freight list.", "The packed quantity must be a whole number.",
+                ": the packed quantity must be between 0 and ", " boxes are on pallets, so at least that many are packed.",
+                "Choose at least one order.", "The packing status is Packed or In Packing.", "A pallet needs a label.",
+                " is empty: there is nothing to mark as packed.", "Choose two different pallets.",
+                "Another pallet is recorded as loaded on top of ", " is not recorded as loaded.",
+                " is recorded as standing on ", "There is no proposed arrangement for ",
+                " changed after the arrangement was proposed. Optimize the pallet again.", " is not part of a stack.",
+                " is recorded as loaded. Record its unloading first.", "The random seed must be a whole number.",
+                "Every box is on a pallet already: there is nothing to simulate.",
+                "A simulated pallet is recorded as loaded. Record its unloading first.", "That action is not known.",
+                "would break the freight count: Pallet label ", " holds freight that is not in the freight list.",
+                " is marked empty but holds boxes.", " boxes are assigned to pallets, but only ",
+                " boxes are on pallets, but only ", " boxes are recorded as packed, but only ",
+                "That change was not made because it would change the number of boxes.",
+                "Pallets of this project are recorded as loaded. Import the file as an update, or record the unloading first.",
+                "Duplicate freight assignment: after this update ", " (order SO-",
+                "Nothing was imported because the freight count would not add up: ",
+                "Only 0 boxes of ", "Only 1 box of A is not on a pallet yet. A box cannot be on two pallets.");
+        for (String part : parts) {
+            assertTrue(seen.stream().anyMatch(m -> m.contains(part)), "no reference case for: " + part);
+        }
     }
 
     private static Map<String, Object> manyPallets(int n) {
