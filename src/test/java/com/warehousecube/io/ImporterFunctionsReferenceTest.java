@@ -101,8 +101,7 @@ class ImporterFunctionsReferenceTest {
         List<Object> ours = new ArrayList<>();
         for (Map<String, Object> c : Py.maps(REF.get("group_key"))) {
             Map<String, Object> line = Py.map(c.get("line"));
-            ours.add(Py.dict("line", line, "key", line.containsKey("order_line") ? Importer.groupKey(line)
-                    : Importer.groupKey(line)));
+            ours.add(Py.dict("line", line, "key", Importer.groupKey(line)));
         }
         Golden.assertSame(REF.get("group_key"), ours, 0.0);
         ours = new ArrayList<>();

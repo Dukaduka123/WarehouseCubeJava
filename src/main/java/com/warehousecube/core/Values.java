@@ -1,6 +1,5 @@
 package com.warehousecube.core;
 
-import com.warehousecube.engine.Models;
 import com.warehousecube.util.Py;
 import java.math.BigDecimal;
 import java.math.BigInteger;
@@ -364,15 +363,6 @@ public final class Values {
             return total + carry;
         }
         return total;
-    }
-
-    /** The total of floats, with the rounding errors carried along (see {@link Models.Sum}). */
-    public static double sum(double[] values) {
-        Models.Sum s = new Models.Sum();
-        for (double v : values) {
-            s.add(v);
-        }
-        return values.length == 0 ? 0.0 : s.value();
     }
 
     /** Rounded to {@code digits} decimals; a whole number stays the whole number it is. */

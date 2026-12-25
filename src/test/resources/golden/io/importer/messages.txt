@@ -140,7 +140,7 @@ lines' is not yes or no
 1 pallet was taken as complete (Packed) because everything listed on it is packed. If a pallet is still being built, set it back to In Packing on the Pallets page.
 1 row is invalid. Correct them, or choose to import the valid rows only.
 1.5 is not a valid row number
-17 rows are invalid. Correct them, or choose to import the valid rows only.
+19 rows are invalid. Correct them, or choose to import the valid rows only.
 2 pallets were taken as complete (Packed) because everything listed on them is packed. If a pallet is still being built, set it back to In Packing on the Pallets page.
 2 rows are invalid. Correct them, or choose to import the valid rows only.
 2100 rows are invalid. Correct them, or choose to import the valid rows only.
@@ -183,8 +183,8 @@ Maximum stacking height is lower than the freight itself.
 No SKU: it is imported as 'ROW-16'.
 No SKU: it is imported as 'ROW-17'.
 No SKU: it is imported as 'ROW-2'.
-No SKU: it is imported as 'ROW-28'.
 No SKU: it is imported as 'ROW-3'.
+No SKU: it is imported as 'ROW-30'.
 No SKU: it is imported as 'ROW-4'.
 No SKU: it is imported as 'ROW-5'.
 No SKU: it is imported as 'ROW-6'.

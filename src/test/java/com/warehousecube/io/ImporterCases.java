@@ -1,6 +1,5 @@
 package com.warehousecube.io;
 
-import com.warehousecube.io.Importer.ImportFailure;
 import com.warehousecube.io.Importer.Table;
 import com.warehousecube.util.Py;
 import java.io.IOException;
@@ -96,9 +95,5 @@ final class ImporterCases {
             out.add(Py.map(r));
         }
         return out;
-    }
-
-    static boolean isFailure(Throwable e) {
-        return e instanceof ImportFailure;
     }
 }

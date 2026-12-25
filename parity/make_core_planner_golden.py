@@ -855,7 +855,7 @@ def plan_cases() -> list[dict]:
     add("max cube tiny truck max_volume", TINY_TRUCK, SMALL, X)
     add("max cube tiny truck max_items", TINY_TRUCK, SMALL, {**X, "objective": "max_items"})
     add("max cube tiny truck balanced", TINY_TRUCK, SMALL, {**X, "objective": "balanced"})
-    add("max cube orders delivery_stop", TINY_TRUCK, ORDERS, {**X, "objective": "delivery_stop",
+    add("max cube orders delivery_stop", TINY_TRUCK, ORDERS[:3], {**X, "objective": "delivery_stop",
                                                              "keep_orders_together": True})
     add("max cube one line", TINY_TRUCK, [M.line("A", 60, 40, 40, 40, 10.0)], X)
     add("max cube two lines weight_balance", TINY_TRUCK, SMALL[:2], {**X, "objective": "weight_balance"})

@@ -27,7 +27,7 @@ import org.junit.jupiter.api.TestFactory;
  * runs; line identities are compared by position.
  */
 class ImporterReferenceTest {
-    private static final String[] GROUPS = {"original_tests", "examples", "units", "headers", "cells", "structure",
+    private static final String[] GROUPS = {"suite", "examples", "units", "headers", "cells", "structure",
         "xls", "csv", "validation", "pallets", "apply", "limits"};
 
     @TestFactory

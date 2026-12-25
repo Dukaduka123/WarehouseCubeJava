@@ -20,15 +20,15 @@ import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 
 /**
- * The template workbook. It is written here, then read back by the original application's own
- * workbook library and compared with the original's template cell by cell and property by
+ * The template workbook. It is written here, then read back by the reference application's own
+ * workbook library and compared with the reference template cell by cell and property by
  * property (values and their types, fonts, fills, alignment, number formats, column widths, row
- * heights, frozen panes, sheets). That comparison needs the original next to this repository;
- * without it the test is skipped, not passed.
+ * heights, frozen panes, sheets). That comparison needs the reference application next to this
+ * repository; without it the test is skipped, not passed.
  */
 class ImporterTemplateTest {
     private static Map<String, Object> reference(String name, int step) {
-        for (Map<String, Object> c : Py.maps(Golden.loadMap(ImporterCases.BASE + "original_tests.json").get("cases"))) {
+        for (Map<String, Object> c : Py.maps(Golden.loadMap(ImporterCases.BASE + "suite.json").get("cases"))) {
             if (name.equals(c.get("name"))) {
                 return Py.map(Py.maps(c.get("results")).get(step).get("result"));
             }
@@ -45,8 +45,8 @@ class ImporterTemplateTest {
     }
 
     @Test
-    void theTemplateReadsLikeTheOriginals() {
-        // the same preview as for the original's template workbooks
+    void theTemplateReadsLikeTheReference() {
+        // the same preview as for the reference template workbooks
         for (String units : new String[] {"imperial", "metric"}) {
             Import imp = new Import("t.xlsx", Importer.templateXlsx(units));
             Golden.assertSame(reference("t_template_" + units, 1), imp.analyse(), 0.0, "token");
@@ -60,25 +60,25 @@ class ImporterTemplateTest {
     }
 
     @Test
-    void theTemplateWorkbookEqualsTheOriginalsWhenReadBack() throws Exception {
+    void theTemplateWorkbookEqualsTheReferenceWhenReadBack() throws Exception {
         Path repo = Path.of(System.getProperty("user.dir"));
-        Path original = repo.resolveSibling("WarehouseCubeApp");
-        Path python = original.resolve(".venv/Scripts/python.exe");
-        if (!Files.isRegularFile(python)) {
-            python = original.resolve(".venv/bin/python");
+        Path reference = repo.resolveSibling("WarehouseCubeApp");
+        Path interpreter = reference.resolve(".venv/Scripts/python.exe");
+        if (!Files.isRegularFile(interpreter)) {
+            interpreter = reference.resolve(".venv/bin/python");
         }
         Path script = repo.resolve("parity/make_io_importer_golden.py");
-        Assumptions.assumeTrue(Files.isRegularFile(python) && Files.isRegularFile(script),
-                "the original application is not next to this repository: the workbook comparison was not run");
+        Assumptions.assumeTrue(Files.isRegularFile(interpreter) && Files.isRegularFile(script),
+                "the reference application is not next to this repository: the workbook comparison was not run");
         Path dir = Files.createTempDirectory("importer-template");
         try {
             Files.write(dir.resolve("imperial.xlsx"), Importer.templateXlsx("imperial"));
             Files.write(dir.resolve("metric.xlsx"), Importer.templateXlsx("metric"));
             Files.write(dir.resolve("imperial-no-examples.xlsx"), Importer.templateXlsx("imperial", false));
             Files.write(dir.resolve("metric-extra.xlsx"), Importer.templateXlsx("metric", true, extraRows()));
-            ProcessBuilder pb = new ProcessBuilder(python.toString(), script.toString(), "--check-template",
+            ProcessBuilder pb = new ProcessBuilder(interpreter.toString(), script.toString(), "--check-template",
                     dir.toString());
-            pb.environment().put("PYTHONPATH", original.resolve("src").toString());
+            pb.environment().put("PYTHONPATH", reference.resolve("src").toString());
             pb.environment().put("PYTHONIOENCODING", "utf-8");
             pb.redirectErrorStream(true);
             File log = dir.resolve("check.log").toFile();
@@ -86,7 +86,7 @@ class ImporterTemplateTest {
             Process p = pb.start();
             assertTrue(p.waitFor(180, TimeUnit.SECONDS), "the comparison did not finish");
             String output = Files.readString(log.toPath(), StandardCharsets.UTF_8);
-            assertEquals(0, p.exitValue(), "the template differs from the original's:\n" + output);
+            assertEquals(0, p.exitValue(), "the template differs from the reference:\n" + output);
             assertTrue(output.contains("imperial.xlsx:") && output.contains("metric-extra.xlsx:")
                     && output.contains(" 0 difference(s)"), output);
             System.out.println(output);

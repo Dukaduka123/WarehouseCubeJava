@@ -323,7 +323,7 @@ ROWS = [
 
 # ------------------------------------------------------------------------------ the cases
 def original_tests(R: Recorder):
-    g = "original_tests"
+    g = "suite"
     R.case(g, "t_units_from_headers", "m.xlsx", xlsx([HEADER] + ROWS), FULL + [{"op": "public"}])
     rows = [["sku", "qty", "length", "width", "height", "weight"], ["A", 2, 24, 16, 16, 30]]
     R.case(g, "t_units_never_guessed", "m.xlsx", xlsx(rows),
@@ -886,6 +886,8 @@ def validation(R: Recorder):
                 "ZERO-QTY,0,10,10,10,1,,,,,,,,\n"
                 "BIG-QTY,100001,10,10,10,1,,,,,,,,\n"
                 "HUGE-QTY,1e17,10,10,10,1,,,,,,,,\n"
+                "VAST-QTY,1e30,10,10,10,1,,,,,,,,\n"
+                "VAST-ALL,123456789012345678901234567890,1e300,1e-300,10,1e300,yes,1e25,1e300,1e25,1e25,,,\n"
                 "HEAVY,1,10,10,10,100001,,,,,,,,\n"
                 "LONG,1,3000.5,10,10,1,,,,,,,,\n"
                 "LONG-OK,1,3000,10,10,1,,,,,,,,\n"
