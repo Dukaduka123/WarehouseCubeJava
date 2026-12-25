@@ -27,9 +27,7 @@ to produce reference results.
    the original Python and compare the Java result (see *Reference tests*). The original's
    own tests (`../WarehouseCubeApp/tests`, `frontend/src/lib/lib.test.ts`, `frontend/e2e`)
    are ported too.
-6. **No attribution to tools or assistants** anywhere: not in code, comments,
-   documentation, commit messages or file headers. Do not commit or push; the maintainer
-   does that.
+6. Contributors do not commit or push; the maintainer does that.
 7. Comments explain *why* (the rule being implemented), as in the original's docstrings.
    Carry the original docstrings over as Javadoc. Do not mention "Python", "port", "the
    original" in code comments: describe the behaviour itself.

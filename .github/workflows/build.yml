@@ -1,0 +1,110 @@
+name: Build Windows application
+
+# Every push and pull request: test, build and package, and keep the result as a build artifact.
+# A version tag (v1.2.3) that matches the version in pom.xml: also publish a GitHub Release with
+# the executables and their SHA-256 checksums.
+
+on:
+  push:
+    branches: [main]
+    tags: ["v[0-9]+.[0-9]+.[0-9]+"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Test, build, package
+    runs-on: windows-2022
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+
+      # The WiX Toolset 3.x (installer compiler) is part of the Windows runner image.
+      - name: Put the installer tools on PATH
+        shell: pwsh
+        run: |
+          $wix = if ($env:WIX) { Join-Path $env:WIX "bin" } else { "" }
+          if (-not $wix -or -not (Test-Path (Join-Path $wix "candle.exe"))) {
+            choco install wixtoolset --version=3.14.1 --no-progress -y
+            $wix = "${env:ProgramFiles(x86)}\WiX Toolset v3.14\bin"
+          }
+          Add-Content $env:GITHUB_PATH $wix
+
+      # scripts/build.ps1 runs the automated tests, packages the program with its own Java
+      # runtime, checks that the required files are in the build, runs each executable's
+      # end-to-end self-test, builds the installer and writes SHA256SUMS.txt.
+      - name: Test, build and package
+        shell: pwsh
+        run: ./scripts/build.ps1
+
+      - name: The release files were built
+        shell: pwsh
+        run: |
+          foreach ($f in "WarehouseCube.exe", "WarehouseCube-Setup.exe", "WarehouseCube-Portable.zip", "SHA256SUMS.txt") {
+            if (-not (Test-Path "dist/release/$f")) { throw "$f is missing" }
+          }
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: WarehouseCube-windows
+          path: |
+            dist/release/*
+            dist/selftest-*.json
+          if-no-files-found: error
+
+      - name: Upload test reports
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-reports
+          path: target/surefire-reports
+          if-no-files-found: ignore
+
+  release:
+    name: Publish release
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: windows-2022
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: The tag matches the version in pom.xml
+        shell: pwsh
+        run: |
+          [xml]$pom = Get-Content pom.xml
+          $tag = "${{ github.ref_name }}".TrimStart("v")
+          if ($pom.project.version -ne $tag) { throw "Tag v$tag does not match version $($pom.project.version) in pom.xml" }
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: WarehouseCube-windows
+          path: artifacts
+
+      - name: Create the release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $notes = "docs/release-notes/${{ github.ref_name }}.md"
+          $files = Get-ChildItem artifacts/release -File | ForEach-Object { $_.FullName }
+          if (Test-Path $notes) {
+            gh release create "${{ github.ref_name }}" $files --title "WarehouseCube ${{ github.ref_name }}" --notes-file $notes
+          } else {
+            gh release create "${{ github.ref_name }}" $files --title "WarehouseCube ${{ github.ref_name }}" --generate-notes
+          }

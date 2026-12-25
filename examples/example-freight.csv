@@ -1,0 +1,29 @@
+﻿SKU,Product description,Quantity,Length (in),Width (in),Height (in),Weight (lb),Stackable,Max stacking weight (lb),Max stacking layers,Upright only,Allowed rotations,Fragile,Floor only,Destination,Delivery stop,Priority,Order number,Product category,Freight type,Handling restrictions,Order line,Quantity packed,Pallet label
+SKU-1001,Microwave oven,24,22,18,14,34,yes,,,yes,upright,yes,no,"Columbus, OH",1,1,SO-20008,Appliances,appliance,Fragile
+SKU-1002,"Canned vegetables, pallet",6,48,40,46,1480,yes,1500,2,yes,upright,no,no,"Columbus, OH",1,1,SO-20009,Grocery,pallet,
+SKU-1003,"Motor oil, case",23,15,11,10,27,yes,,,no,any,no,no,"Columbus, OH",1,1,SO-20007,Automotive,carton,
+SKU-1004,Folding table,48,72,30,3,33,yes,,,no,any,no,no,"Columbus, OH",1,1,SO-20008,Furniture,long,
+SKU-1005,"Snack chips, case",39,24,18,18,7,yes,,,no,any,no,no,"Columbus, OH",1,1,SO-20009,Grocery,carton,
+SKU-1006,"Cereal, case",30,24,16,12,14,yes,,,no,any,no,no,"Columbus, OH",1,1,SO-20007,Grocery,carton,
+SKU-1007,"Dog food, bag bundle",34,30,18,8,,yes,,,no,any,no,no,"Columbus, OH",1,1,SO-20008,Pet,carton,
+SKU-1008,"Charcoal, bag bundle",41,28,16,10,45,yes,,,no,any,no,no,"Columbus, OH",1,1,SO-20009,Garden,carton,
+SKU-1009,"Laundry detergent, case",47,16,12,12,38,yes,,,no,any,no,no,"Columbus, OH",1,1,SO-20007,Household,carton,
+SKU-1010,"Cereal, case",37,24,16,12,14,yes,,,no,any,no,no,"Indianapolis, IN",2,0,SO-20015,Grocery,carton,
+SKU-1011,"Snack chips, case",17,24,18,18,7,yes,,,no,any,no,no,"Indianapolis, IN",2,0,SO-20016,Grocery,carton,
+SKU-1012,"Office chair, boxed",42,28,26,16,41,yes,,,no,any,no,no,"Indianapolis, IN",2,0,SO-20014,Furniture,carton,
+SKU-1013,"Laundry detergent, case",21,16,12,12,38,yes,,,no,any,no,no,"Indianapolis, IN",2,0,SO-20015,Household,carton,
+SKU-1014,"Motor oil, case",34,15,11,10,27,yes,,,no,any,no,no,"Indianapolis, IN",2,0,SO-20016,Automotive,carton,
+SKU-1015,"Paper towels, pallet",2,48,40,72,420,no,,,yes,upright,no,no,"Indianapolis, IN",2,0,SO-20014,Paper goods,pallet,
+SKU-1016,"Charcoal, bag bundle",30,28,16,10,45,yes,,,no,any,no,no,"Indianapolis, IN",2,0,SO-20015,Garden,carton,
+SKU-1017,LED television 65 in,48,63,8,39,62,no,,,yes,upright,yes,no,"Indianapolis, IN",2,0,SO-20016,Electronics,carton,Fragile
+SKU-1018,"Dog food, bag bundle",34,30,18,8,52,yes,,,no,any,no,no,"Indianapolis, IN",2,0,SO-20014,Pet,carton,
+SKU-1019,Microwave oven,28,22,18,14,,yes,,,yes,upright,yes,no,"Chicago, IL",3,0,SO-20022,Appliances,appliance,Fragile
+SKU-1020,"Paper towels, pallet",5,48,40,72,420,no,,,yes,upright,no,no,"Chicago, IL",3,0,SO-20023,Paper goods,pallet,
+SKU-1021,"Motor oil, case",34,15,11,10,27,yes,,,no,any,no,no,"Chicago, IL",3,0,SO-20021,Automotive,carton,
+SKU-1022,"Canned vegetables, pallet",4,48,40,46,1480,yes,1500,2,yes,upright,no,no,"Chicago, IL",3,0,SO-20022,Grocery,pallet,
+SKU-1023,"Laundry detergent, case",44,16,12,12,38,yes,,,no,any,no,no,"Chicago, IL",3,0,SO-20023,Household,carton,
+SKU-1024,"Dog food, bag bundle",21,30,18,8,52,yes,,,no,any,no,no,"Chicago, IL",3,0,SO-20021,Pet,carton,
+SKU-1025,Folding table,34,72,30,3,33,yes,,,no,any,no,no,"Chicago, IL",3,0,SO-20022,Furniture,long,
+SKU-1026,LED television 65 in,22,63,8,39,62,no,,,yes,upright,yes,no,"Chicago, IL",3,0,SO-20023,Electronics,carton,Fragile
+SKU-1027,Garden hose reel,21,20,20,20,19,yes,,,no,any,no,no,"Chicago, IL",3,0,SO-20021,Garden,carton,
+DRUM-55,"Hydraulic oil, 55 gal drum",4,24,24,35,432,no,,,yes,fixed,no,yes,"Chicago, IL",3,0,SO-20021,Automotive,irregular,Floor only. Keep upright.
