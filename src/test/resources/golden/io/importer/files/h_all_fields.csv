@@ -1,0 +1,3 @@
+sku,name,description,quantity,length (cm),width (cm),height (cm),weight (kg),stackable,max load (kg),max stack,max stack height (cm),fragile,floor only,upright,rotation,freight type,category,destination,stop,priority,order number,handling,order line,qty packed,qty remaining,packing status,pallet label,pallet barcode,pallet status,size
+S1,N1,D1,10,40,30,20,5,yes,50,3,100,no,no,no,any,carton,Cat,Dest,2,5,SO-1,Handle,1,4,6,in packing,P1,BC1,open,1 x 2 x 3
+S2,,D2,10,40,30,20,5,no,50,3,100,yes,yes,yes,any,pallet,Cat,Dest,1,-2,SO-1,,2,10,0,packed,P1,BC1,complete,

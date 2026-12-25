@@ -430,3 +430,232 @@ every call), `TestLoop` (a clock moved by hand: `loop.advance(...)`, see `StoreT
 * Nothing blocks the JavaFX thread: no file reading, no backend call, no `Thread.sleep`.
 * One screen, one package of your own under `com.warehousecube.ui`; do not change the kit, the
   shell or the store without telling whoever owns them.
+
+## Pallet workflow building blocks
+
+Package `com.warehousecube.ui.wh` holds what the screens of the pallet workflow (Freight,
+Pallets, Consolidation, Load Planner, Loading Mode, Results) are built from. Everything in it
+is public. Its style sheet (`Wh.STYLESHEET`, classes `wh-*`, `row-*`) is added by `Page`,
+`Side` and `RowList` themselves; a root of your own gets it with `Wh.styled(node)`.
+`com.warehousecube.ui.freight.FreightStatusScreen` is a complete screen built from these parts.
+
+### Words and colours: `Labels`
+
+| Member | What it is |
+|---|---|
+| `PACKING_LABEL`, `LOADING_LABEL` | status key → words ("in_packing" → "In Packing") |
+| `LOADING_TONE` | loading status → `Tone` of its pill |
+| `showKind(unit)`, `showKind(unit, now)` | what a unit of a plan is drawn as: `loaded`, `ready`, `in_packing`, `forecast`, `loose`, `consolidated` |
+| `KIND_COLOR`, `KIND_LABEL`, `KIND_GLASS` | colour (hex), legend text and "drawn see-through" of each kind, in legend order |
+| `DECK_COLOR`, `UNVERIFIED` | colour of a pallet deck; colour of what is not verified |
+| `positionText(unit, lengthUnit)` | "On the floor, 48 in from the front wall, …" / "ON TOP OF PLT-001 (…)" / "No position" |
+| `grossText(kg, weightUnit)` | a weight for reading, "not known" for null |
+
+`new PackingPill(status)` and `new LoadingPill(status)` are the pills of the two statuses
+(`.status(next)` changes them, `.tid(id)` names them).
+
+### Layout of a page
+
+```java
+Page page = new Page("section-pallets-page",          // fills the section; test id of the page
+        new Side(                                     // scrolling column, 352 px (Side.WIDTH; .width(px))
+                new Block("Pallet", facts).action(button),   // titled block with a line under it
+                new Block(new SafetyNote()).noBorder()),
+        Ui.grow(centre));                             // takes the rest
+page.content(other);                                  // replace what the page shows
+```
+
+| Class | Use |
+|---|---|
+| `Page(testId, children…)` | root of a section: its children side by side, as high as the page; a `Side` keeps its width, a child made to grow (`Ui.grow`) takes the rest. `content(children…)` replaces them |
+| `Side(children…)` | scrolling side column. `width(px)`, `add(…)`, `column()` (its VBox), `cls`, `tid` |
+| `Block([title,] children…)` | block of a side column. `title(String or Node)`, `action(node)` (right of the title), `add`, `content` (replace), `noBorder()`, `cls`, `tid` |
+| `Stat(label, value)` | figure card. `label`, `value(text)` / `value()`, `note(String or Node)` / `note()`, `tone(Tone)` (null: plain) / `tone()`, `tid` |
+| `Facts` | two-column list of facts. `row(String, String)`, `row(String, Node)`, `row(Node, Node)`, `clear()`, `tid` |
+| `Empty(title, children…)` | centred "nothing here yet". `words(text)`, `buttons(nodes…)`, `add`, `tid` |
+| `SafetyNote` | the planning-aid note (`SafetyNote.TEXT`), test id `safety-note` |
+| `JobProgress(store)` | shows the running calculation of the state with its Cancel button (`wh-job`, `wh-job-cancel`); hidden when none runs. `JobProgress.text(job)` gives its words |
+| `WhError(store)` | callout (`wh-error`, `WhError.TITLE`) shown while the state has a pallet-figures error |
+| `CardGrid(gap, columns, children…)` | cards in equal columns; `.from(windowWidth, columns)` changes the number of columns from a window width on (`new CardGrid(8, 2, …).from(768, 3).from(1280, 6)`) |
+| `FlowRow(hgap[, vgap], children…)` | a row that wraps; `pushRight(child)` moves that child and what follows to the right edge, `alignBottom()` |
+
+Classes for small parts: `wh-switch` on an `HBox` of plain `Button`s makes a segmented
+switch (the chosen button has the pseudo-class `pressed-on`: `Ui.pseudo(button, "pressed-on", true)`),
+`wh-input-sm` a 28 px high input, `wh-note` a small muted note.
+
+### Tables with many rows: `RowList`
+
+`RowList<T>` is a table with a header that stays, built on `ListView`: only the rows on screen
+exist, however many items there are (10,000 freight lines: 16 rows built). Columns are tracks
+shared by the header and every row, so they line up; when the columns do not fit, the list
+scrolls sideways and the header follows.
+
+```java
+RowList<Map<String, Object>> table = new RowList<>(29, 37);          // header height, row height
+table.tracks(List.of(Tracks.px(32), Tracks.flex(120, 2), Tracks.flex(80, 1)), 0);   // 0: no wider floor
+table.header().getChildren().setAll(
+        GridRow.cell(pickAll, Pos.CENTER, 0),
+        GridRow.cell(Ui.text("SKU", "text-xs font-medium"), Pos.CENTER_LEFT, 8),
+        GridRow.cell(Ui.text("Packed", "text-xs font-medium"), Pos.CENTER_RIGHT, 8));
+table.rows(() -> new MyRow(table.trackSet()));
+table.empty(Ui.text("Nothing matches.", "text-sm text-muted-foreground"));
+table.items(lines);          // keeps scroll position and focus; rows whose item is the same object stay
+table.refresh();             // show every row on screen again (state outside the items changed)
+
+final class MyRow extends RowList.Row<Map<String, Object>> {
+    MyRow(TrackSet tracks) { super(tracks, 37); cls("row-line"); /* build the cells once */ }
+    @Override protected void show(Map<String, Object> item, int index) { /* fill the cells */ }
+}
+```
+
+* `Tracks.px(width)` is a fixed column, `Tracks.flex(min, weight)` one that is at least `min`
+  wide and shares the free room by weight. `Tracks.resolve(tracks, width)` and
+  `Tracks.minWidth(tracks)` are the arithmetic; `TrackSet` holds the tracks a table shares
+  (`set(tracks, floor)`, `tracks()`, `size()`, `minWidth()`, `widths(width)`).
+* `GridRow(tracks, height)` lays its children out on the tracks, one child per track.
+  `GridRow.cell(content, Pos, padding)` wraps a node at its natural size; `GridRow.fill(region, padding)`
+  stretches it over the cell (inputs, selects). Row classes: `row-line` (line under the row),
+  `row-danger` (red tint).
+* A row is reused for other items while scrolling: keep nothing about an item in the row
+  except what `show` sets, and compare before setting a text field so that typing is not
+  overwritten (see `FreightStatusScreen.PackedInput`).
+* Other members: `rowHeight()`, `items()`, `shownRows()`, `forEachRow(action)`, `rowAt(index)`
+  (null when not on screen), `scrollTo(index)`, `view()` (the `ListView`), `tid`, `cls`.
+  Inside a row: `item()`, `index()`.
+* A press on a row outside a control moves the focus to the table, so that a field being
+  edited is left and commits; rows are never "selected".
+
+### Small helpers
+
+| Helper | Use |
+|---|---|
+| `Hint.set(node, text)` / `Hint.textOf(node)` | tooltip that costs nothing until the mouse first enters the node: use it in rows instead of `Tip` (null or empty text removes it) |
+| `Data.set(node, name, value)` / `Data.get` / `Data.find(root, name, value)` | a named value on a node, for what the web interface kept in `data-…` attributes (`Data.set(row, "line", id)`) |
+| `TextMeasure.width(text, family, size)` | width of a text in pixels, cached; for columns as wide as their content |
+
+## The 3D viewer
+
+Package `com.warehousecube.ui.viewer`. `TrailerViewer` is the whole component: the 3D picture
+of a truck (or of one pallet) and its load, the view buttons, the display tools, the legend,
+the text labels and the details card. It draws exactly the placements it is given.
+
+```java
+TrailerViewer viewer = new TrailerViewer(store)
+        .truck(truck)                       // length_cm, width_cm, height_cm, door sizes, structures
+        .lines(plan.lines)                  // a placement's "line" is an index into this list
+        .placements(placements)             // step, line, unit, x, y, z, l, w, h
+        .upTo(placements.size())            // steps 1..upTo are on the truck
+        .selected(step)                     // or null
+        .onSelect(step -> ...);             // Long step of the clicked unit, or null
+parent.getChildren().add(viewer);           // a Region: it takes the size it is given
+```
+
+Every setter can be called again at any time, with the same value at no cost; the picture is
+brought up to date once, on the next frame (`flush()` does it at once). Documents are compared
+by identity, as everywhere: hand in a new list when the placements changed.
+
+### What it reads from the store
+
+The display options are the user's and are kept in the preferences: `store.get().viewer()`
+with `projection` ("perspective" / "orthographic"), `colorBy`, `labels`, `measurements`,
+`outlines`, `freeSpace`, `seeThrough`, `ghostRemaining` and `walls` (`left`, `right`, `front`,
+`doors`, `roof`, `floor`). The viewer's own tools change them with `store.setViewer(patch)`
+and `store.setWall(name, on)`; a screen can do the same. The theme (`resolvedTheme`) and the
+units of the project are followed too.
+
+### Options
+
+| Method | Default | Meaning |
+|---|---|---|
+| `truck(Map)` | – | the space that is drawn; coordinates are centimetres: x from the front wall, y from the left wall, z above the floor. A truck of another size frames the camera anew |
+| `lines(List<Map>)` | empty | the freight lines; used for colours, labels, the details card |
+| `placements(List<Map>)` | empty | the placed units |
+| `upTo(double)` | 0 | the loading sequence is shown up to this step |
+| `current(Number)` | null | the step being loaded now: yellow, with a heavy frame |
+| `selected(Number)` | null | the step of the selected unit: framed, details card, measurements |
+| `onSelect(Consumer<Long>)` | nothing | a click on a unit gives its step; a click beside the load, a right-click beside it and the close button of the card give null. The viewer does not keep the selection: answer with `selected(...)` |
+| `loadLength(Double)` | null | where the load ends (cm): the rest is shown as free at the doors when the user has "Free space at the doors" on and the whole sequence is shown |
+| `inspector(boolean)` | true | show the details card of the selected unit |
+| `legend(boolean)` | true | show the colour legend |
+| `paint(ViewerPaint)` | null | colours of the caller's instead of the user's colouring (see below) |
+| `frameOf(LongFunction<Map>)` | null | the outline of a step that is drawn as several boxes (see below) |
+| `variant(Variant)` | `TRAILER` | `PALLET`: the space is one pallet: only the floor is drawn, no wall labels |
+| `label(String)` | "3D view of the truck" | the name for assistive technology |
+| `overlay(Node...)` / `overlays()` | none | nodes laid over the whole view (a hint, a stamp); give them no background and `setPickOnBounds(false)` so that the view stays usable around them |
+| `cls(String)`, `tid(String)` | `trailer-viewer` | style classes; another test identifier |
+
+Reading back: `view()` / `view(key)` (iso, top, left, right, front, rear: frames the whole
+truck), `shownCount()`, `hidden()` (legend keys the user switched off), `tier()`,
+`tagTexts()` (the labels on screen, for checks), `scene()` (the `SceneView`, null without 3D).
+
+### Placements and parts
+
+A placement is a map with `step`, `line`, `unit`, `x`, `y`, `z`, `l`, `w`, `h` (numbers).
+The viewer draws one box per placement. A screen that shows a unit as several boxes (a pallet
+and the cartons on it) passes one placement per part, all with the step of the unit; steps
+need not be unique. Then `frameOf` gives the outline of the whole:
+
+```java
+viewer.placements(parts)                                   // several entries per step
+      .frameOf(step -> wholeUnits.get(step));              // {x, y, z, l, w, h, step}; null: the step's own box
+```
+
+The frame of the selected and of the current step and the measurements use that box.
+Units of a line whose `freight_type` is "irregular" are drawn see-through.
+
+### Colours of the caller: `ViewerPaint`
+
+```java
+ViewerPaint paint = new ViewerPaint("Loading status",
+        p -> loaded(p) ? "#16a34a" : "#9aa3b2",            // colour of a placement, #rrggbb
+        p -> !loaded(p),                                    // see-through? (may be null: none)
+        List.of(new ViewerPaint.Entry("Loaded", "#16a34a", false),
+                new ViewerPaint.Entry("To load", "#9aa3b2", true)));
+viewer.paint(paint);
+```
+
+With a paint the "Colour by" list is hidden and the legend (`status-legend`) shows the paint's
+title and entries. Keep the `ViewerPaint` in a field and make a new one only when its answers
+change: a new object colours every unit anew.
+
+### The loading sequence
+
+`upTo(n)` shows steps 1..n; units of later steps are left out, or drawn as outlines when the
+user has "Outline freight still to load" on. `current(step)` marks the unit being loaded.
+The freight is held in meshes of 256 units; a change of `upTo` rebuilds only the meshes whose
+units changed, so a slider or a timer may call it for every step (10,000 units: about 4 ms a
+step). `Drawing.compute(...)` is the rule as a plain function, for tests.
+
+### Pictures
+
+`viewer.snapshot()` gives a `WritableImage` of the 3D picture alone on white, at the device
+pixels of the screen (size of the view times the screen's scale, held between 1 and 2);
+`viewer.capturePng()` gives it as a PNG data URL. While a viewer is in a window it is what
+`Capture.capture()` returns, so the exports of the store find the view that is on screen.
+
+### Mouse
+
+Drag turns, right-drag (or Ctrl/Shift-drag) moves, the wheel or a middle-drag zooms; the
+distance stays between 0.5 m and 160 m. A click on a unit selects it, pointing at one names
+it at the bottom right. The camera is not moved by the keyboard.
+
+### Other classes of the package
+
+| Class | Use |
+|---|---|
+| `SceneView` | the 3D picture alone (a `Region`): `show(Input)`, `view(name)`, `camera()`, `snapshot(scale)`, `unitAt(x, y)`, `onPick` / `onHover` / `onMissed` / `onCamera`; knows nothing of the store |
+| `OrbitCamera` | the camera's arithmetic without any graphics: `frame`, `rotate`, `pan`, `dolly`, `project`, `rayThrough` |
+| `SceneData` | themes, grid spacing, the text labels, `freeRegion`, `atlasLayout` |
+| `Drawing` | which units are shown and in which colour; finding the unit under the pointer |
+| `Geometry`, `Palette`, `Shade`, `LabelAtlas` | the meshes, their colour picture, the lighting, the label stickers |
+| `EmptyCanvas` | the empty area shown while there is no truck (`viewer-canvas-empty`) |
+
+Test identifiers: `trailer-viewer`, `viewer-canvas`, `viewer-failed`, `view-iso`, `view-top`,
+`view-left`, `view-front`, `view-rear`, `view-reset`, `color-by`, `walls-toggle`,
+`labels-toggle`, `layers-button`, `layers-slider`, `layers-text`, `display-options`,
+`free-space-toggle`, `legend`, `legend-entry`, `status-legend`, `viewer-count`, `inspector`,
+`inspector-step`, `inspector-sku`.
+
+Looking at it: `com.warehousecube.ui.center.CenterCheck` (test sources) drives the Truck
+section against the development server and writes pictures; `com.warehousecube.ui.viewer.ViewerBench`
+measures the view with 10,000 units.

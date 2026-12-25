@@ -1,0 +1,9 @@
+sku,qty,length_cm,width_cm,height_cm,weight_kg,stackable,max layers
+OK,2,10,10,10,1,yes,
+NOLEN,2,,10,10,1,yes,
+NEG,2,10,-5,10,1,yes,
+TEXT,2,10,10,abc,1,yes,
+QTY,1.5,10,10,10,1,yes,
+BOOL,1,10,10,10,1,maybe,
+LAYERS,1,10,10,10,1,yes,0
+HUGE,1,99999,10,10,1,yes,

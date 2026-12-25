@@ -1,0 +1,6 @@
+sku,Length (cm),Width (cm),Height (cm),Max stack height (in),rotation
+A,10,10,10,20,upright
+B,10,10,50,1,fixed
+C,10,10,50,1,any
+D,10,10,10,0,any
+E,10,10,10,x,any

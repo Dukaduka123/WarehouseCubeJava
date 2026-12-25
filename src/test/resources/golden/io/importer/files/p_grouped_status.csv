@@ -1,0 +1,5 @@
+order number,order line,sku,quantity,quantity packed,qty remaining,status,length_cm,width_cm,height_cm,pallet label
+SO-1,1,A,10,4,5,packed,1,1,1,P1
+SO-1,1,A,10,3,,packed,1,1,1,P2
+SO-1,2,B,10,,,packed,1,1,1,P2
+SO-1,3,C,10,,,,1,1,1,P2

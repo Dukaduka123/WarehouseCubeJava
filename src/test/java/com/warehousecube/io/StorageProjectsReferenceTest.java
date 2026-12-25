@@ -44,20 +44,18 @@ class StorageProjectsReferenceTest {
             boolean same = Py.b(entry.get("full_same"));
             String recorded = (String) (mode.equals("full") && !same ? entry.get("full") : entry.get("plain"));
             String saved = (String) (mode.equals("full") && !same ? entry.get("full_saved") : entry.get("plain_saved"));
-            if (mode.equals("plain") || !same || true) {
-                tests.add(DynamicTest.dynamicTest(entry.get("name") + " (" + mode + ")", () -> {
-                    byte[] data = StorageFixture.resource("projects/" + entry.get("file"));
-                    Object expected = StorageFixture.json("projects/" + recorded);
-                    Object actual = StorageFixture.outcome(() -> StorageFixture.opened(data));
-                    Golden.assertSame(expected, actual, 0.0);
-                    if (saved != null) {
-                        Object copy = Py.deepCopy(Py.map(actual).get("project"));
-                        StorageFixture.restart();
-                        byte[] bytes = Storage.projectBytes(Py.map(copy));
-                        assertNull(StorageFixture.difference(StorageFixture.resource("projects/" + saved), bytes));
-                    }
-                }));
-            }
+            tests.add(DynamicTest.dynamicTest(entry.get("name") + " (" + mode + ")", () -> {
+                byte[] data = StorageFixture.resource("projects/" + entry.get("file"));
+                Object expected = StorageFixture.json("projects/" + recorded);
+                Object actual = StorageFixture.outcome(() -> StorageFixture.opened(data));
+                Golden.assertSame(expected, actual, 0.0);
+                if (saved != null) {
+                    Object copy = Py.deepCopy(Py.map(actual).get("project"));
+                    StorageFixture.restart();
+                    byte[] bytes = Storage.projectBytes(Py.map(copy));
+                    assertNull(StorageFixture.difference(StorageFixture.resource("projects/" + saved), bytes));
+                }
+            }));
         }
         return tests;
     }

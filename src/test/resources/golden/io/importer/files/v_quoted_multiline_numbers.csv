@@ -1,0 +1,6 @@
+sku,length_cm,width_cm,height_cm,note
+A,1,2,3,"line one
+line two
+
+line four"
+B,,2,3,x

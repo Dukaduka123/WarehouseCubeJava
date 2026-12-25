@@ -163,6 +163,12 @@ public final class Py {
 
     /** The general format {@code f"{x:g}"} / {@code "%g"}: six significant digits, no trailing zeros. */
     public static String general(double x) {
+        if (Double.isNaN(x)) {
+            return "nan";
+        }
+        if (Double.isInfinite(x)) {
+            return x > 0 ? "inf" : "-inf";
+        }
         if (x == 0) {
             return 1 / x < 0 ? "-0" : "0";
         }

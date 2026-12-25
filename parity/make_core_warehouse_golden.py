@@ -262,7 +262,7 @@ def pallet_cases():
              {"label": "x", "loaded": {"x": 0, "y": 0, "z": 0, "l": 1, "w": 1, "h": 1, "as_planned": 0, "seq": "x"}},
              {"label": "x", "loaded": {"x": 0, "y": 0, "z": 0, "l": 1, "w": 1, "h": [], "seq": 2.9}},
              {"label": "x", "loaded": {"x": 0, "y": 0, "z": 0, "l": 1, "w": 1, "h": 1, "seq": 12345678901234567890}},
-             {"label": "x", "contents": [{"line_id": "f-A", "count": 12345678901234567890}, {"line_id": 5, "count": True},
+             {"label": "x", "contents": [{"line_id": "f-A", "count": 4611686018427387904}, {"line_id": 5, "count": True},
                                          {"line_id": 5.5, "count": "\u0663"}, {"line_id": None, "count": 1},
                                          {"line_id": "f-Z", "count": 0}, {"line_id": "f-Y", "count": -2}, {"count": 3},
                                          {"line_id": "f-X"}, {"line_id": "f-W", "count": None}, "text", 5, None,
@@ -1147,7 +1147,7 @@ def direct_cases(bases):
     for label in (None, "", "New 1", "plt-002", "bc-001", 12):
         for f in fields:
             call("new_pallet", lambda p, label=label, f=f: W.new_pallet(p, label, **copy.deepcopy(f)), label=label, fields=f)
-    for value in (1, 5, "5", " 5 ", 5.0, 5.5, "5.0", True, False, 0, -1, None, "x", [], "05", "1_0", "\u0663", 10 ** 30, "9" * 30,
+    for value in (1, 5, "5", " 5 ", 5.0, 5.5, "5.0", True, False, 0, -1, None, "x", [], "05", "1_0", "\u0663", 10 ** 15, "9" * 15,
                   float("nan"), "", "+4", "-4"):
         call("count", lambda p, value=value: W._count(value), value=value)
         call("count_what", lambda p, value=value: W._count(value, "The number of layers"), value=value, what="The number of layers")

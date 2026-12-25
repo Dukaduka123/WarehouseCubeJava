@@ -1,0 +1,16 @@
+order number,order line,sku,quantity,quantity packed,length_cm,width_cm,height_cm,pallet label
+SO-1,1,A,10,6,1,1,1,P1
+SO-1,1,A,10,6,1,1,1,P2
+SO-1,1,A,12,6,1,1,1,P3
+SO-1,1,A,12,1,1,1,1,P4
+,2,B,5,5,1,1,1,P1
+,2,B,5,1,1,1,1,P2
+SO-1,1,a,10,0,1,1,1,P9
+SO-2,,C,5,5,1,1,1,
+SO-2,,C,5,5,1,1,1,
+so-1,1,A,10,,1,1,1,P5
+SO-3,1,D,4,,1,1,1,P6
+SO-3,1,D,4,,1,1,1,P7
+SO-3,2,E,4,2,1,1,1,
+SO-3,2,E,4,2,x,1,1,P8
+SO-3,2,E,4,2,1,1,1,P8

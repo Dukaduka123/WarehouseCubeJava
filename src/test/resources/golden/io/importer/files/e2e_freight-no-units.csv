@@ -1,0 +1,7 @@
+Item,Description,Qty,Length,Width,Height,Weight,Category,Destination,Stop,Order
+PAL-A,Pallet of canned goods,10,48,40,50,900,food,Chicago,2,SO-1
+BOX-M,Medium carton,60,24,16,16,28,general,Chicago,2,SO-1
+BOX-S,Small carton,80,16,12,12,,general,Columbus,1,SO-2
+CRATE-1,Machine crate,4,60,40,45,650,machinery,Columbus,1,SO-2
+BAD-1,Row with a broken length,5,abc,20,20,15,general,Columbus,1,SO-3
+DRUM,Cleaning chemical drum,6,24,24,35,420,chemicals,Columbus,1,SO-3

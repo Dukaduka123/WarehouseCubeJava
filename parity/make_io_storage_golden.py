@@ -456,7 +456,7 @@ def BASE(**more):
 
 def PLAN(**more):
     """The least that counts as a stored plan."""
-    return {"placements": [{"line": 0, "x": 0, "y": 0, "z": 0, "l": 60, "w": 40, "h": 30}], "lines": [LINE("A")],
+    return {"id": "p-stored", "placements": [{"line": 0, "x": 0, "y": 0, "z": 0, "l": 60, "w": 40, "h": 30}], "lines": [LINE("A")],
             "unplaced": [], "summary": {}, "truck": dict(TRUCK), **more}
 
 

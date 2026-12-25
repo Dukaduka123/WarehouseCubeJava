@@ -1,0 +1,46 @@
+﻿Order number,Order line,SKU,Product description,Quantity ordered,Quantity packed,Length (in),Width (in),Height (in),Weight (lb),Max stacking weight (lb),Pallet label,Destination,Delivery stop
+SO-30011,1,OIL-12,"Motor oil, case",30,0,15,11,10,27,250,,"Columbus, OH",1
+SO-30011,2,TOW-06,"Paper towels, case",36,18,24,20,16,11,60,PLT-001,"Columbus, OH",1
+SO-30011,2,TOW-06,"Paper towels, case",36,18,24,20,16,11,60,PLT-002,"Columbus, OH",1
+SO-30011,3,DET-06,"Laundry detergent, case",30,18,16,12,12,38,300,PLT-003,"Columbus, OH",1
+SO-30011,3,DET-06,"Laundry detergent, case",30,6,16,12,12,38,300,PLT-004,"Columbus, OH",1
+SO-30011,3,DET-06,"Laundry detergent, case",30,6,16,12,12,38,300,PLT-005,"Columbus, OH",1
+SO-30011,4,CER-12,"Cereal, case",24,8,24,16,12,14,120,PLT-006,"Columbus, OH",1
+SO-30011,4,CER-12,"Cereal, case",24,8,24,16,12,14,120,PLT-007,"Columbus, OH",1
+SO-30011,4,CER-12,"Cereal, case",24,2,24,16,12,14,120,PLT-008,"Columbus, OH",1
+SO-30012,1,CHP-08,"Snack chips, case",24,12,24,18,18,7,40,PLT-009,"Columbus, OH",1
+SO-30012,1,CHP-08,"Snack chips, case",24,12,24,18,18,7,40,PLT-010,"Columbus, OH",1
+SO-30012,2,DET-06,"Laundry detergent, case",48,8,16,12,12,38,300,PLT-011,"Columbus, OH",1
+SO-30012,2,DET-06,"Laundry detergent, case",48,6,16,12,12,38,300,PLT-012,"Columbus, OH",1
+SO-30012,2,DET-06,"Laundry detergent, case",48,6,16,12,12,38,300,PLT-013,"Columbus, OH",1
+SO-30012,2,DET-06,"Laundry detergent, case",48,8,16,12,12,38,300,PLT-014,"Columbus, OH",1
+SO-30012,2,DET-06,"Laundry detergent, case",48,18,16,12,12,38,300,PLT-015,"Columbus, OH",1
+SO-30012,2,DET-06,"Laundry detergent, case",48,2,16,12,12,38,300,PLT-016,"Columbus, OH",1
+SO-30012,3,OIL-12,"Motor oil, case",24,8,15,11,10,27,250,PLT-017,"Columbus, OH",1
+SO-30012,3,OIL-12,"Motor oil, case",24,12,15,11,10,27,250,PLT-018,"Columbus, OH",1
+SO-30012,3,OIL-12,"Motor oil, case",24,4,15,11,10,27,250,PLT-019,"Columbus, OH",1
+SO-30012,4,PET-04,"Dog food, bag bundle",24,6,30,18,8,52,300,PLT-020,"Columbus, OH",1
+SO-30012,4,PET-04,"Dog food, bag bundle",24,18,30,18,8,52,300,PLT-021,"Columbus, OH",1
+SO-30013,1,CER-12,"Cereal, case",24,18,24,16,12,14,120,PLT-022,"Indianapolis, IN",2
+SO-30013,1,CER-12,"Cereal, case",24,6,24,16,12,14,120,PLT-023,"Indianapolis, IN",2
+SO-30013,2,OIL-12,"Motor oil, case",48,8,15,11,10,27,250,PLT-024,"Indianapolis, IN",2
+SO-30013,2,OIL-12,"Motor oil, case",48,10,15,11,10,27,250,PLT-025,"Indianapolis, IN",2
+SO-30013,3,CHP-08,"Snack chips, case",48,8,24,18,18,7,40,PLT-026,"Indianapolis, IN",2
+SO-30013,3,CHP-08,"Snack chips, case",48,12,24,18,18,7,40,PLT-027,"Indianapolis, IN",2
+SO-30013,3,CHP-08,"Snack chips, case",48,6,24,18,18,7,40,PLT-028,"Indianapolis, IN",2
+SO-30013,3,CHP-08,"Snack chips, case",48,6,24,18,18,7,40,PLT-029,"Indianapolis, IN",2
+SO-30013,3,CHP-08,"Snack chips, case",48,6,24,18,18,7,40,PLT-030,"Indianapolis, IN",2
+SO-30013,3,CHP-08,"Snack chips, case",48,10,24,18,18,7,40,PLT-031,"Indianapolis, IN",2
+SO-30013,4,PET-04,"Dog food, bag bundle",24,6,30,18,8,52,300,PLT-032,"Indianapolis, IN",2
+SO-30013,4,PET-04,"Dog food, bag bundle",24,12,30,18,8,52,300,PLT-033,"Indianapolis, IN",2
+SO-30014,1,PET-04,"Dog food, bag bundle",48,6,30,18,8,52,300,PLT-034,"Indianapolis, IN",2
+SO-30014,2,TOW-06,"Paper towels, case",36,6,24,20,16,11,60,PLT-035,"Indianapolis, IN",2
+SO-30014,2,TOW-06,"Paper towels, case",36,12,24,20,16,11,60,PLT-036,"Indianapolis, IN",2
+SO-30014,2,TOW-06,"Paper towels, case",36,12,24,20,16,11,60,PLT-037,"Indianapolis, IN",2
+SO-30014,2,TOW-06,"Paper towels, case",36,6,24,20,16,11,60,PLT-038,"Indianapolis, IN",2
+SO-30014,3,CHP-08,"Snack chips, case",24,12,24,18,18,7,40,PLT-039,"Indianapolis, IN",2
+SO-30014,3,CHP-08,"Snack chips, case",24,8,24,18,18,7,40,PLT-040,"Indianapolis, IN",2
+SO-30014,3,CHP-08,"Snack chips, case",24,4,24,18,18,7,40,PLT-041,"Indianapolis, IN",2
+SO-30014,4,CER-12,"Cereal, case",24,12,24,16,12,14,120,PLT-042,"Indianapolis, IN",2
+SO-30014,4,CER-12,"Cereal, case",24,6,24,16,12,14,120,PLT-043,"Indianapolis, IN",2
+SO-30014,4,CER-12,"Cereal, case",24,6,24,16,12,14,120,PLT-044,"Indianapolis, IN",2

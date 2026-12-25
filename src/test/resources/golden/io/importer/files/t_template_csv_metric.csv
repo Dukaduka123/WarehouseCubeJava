@@ -1,0 +1,5 @@
+﻿SKU,Product description,Quantity,Length (cm),Width (cm),Height (cm),Weight (kg),Stackable,Max stacking weight (kg),Max stacking layers,Upright only,Allowed rotations,Fragile,Floor only,Destination,Delivery stop,Priority,Order number,Product category,Freight type,Handling restrictions,Order line,Quantity packed,Pallet label
+PAL-4840,Mixed goods on a 48 x 40 pallet,12,121.9,101.6,127.0,430.9,yes,453.6,2,yes,upright,no,no,"Chicago, IL",2,1,SO-10021,Grocery,pallet,Keep upright,1,,
+BOX-M,Medium carton,60,61.0,40.6,40.6,12.7,yes,,,no,any,no,no,"Chicago, IL",2,0,SO-10021,General,carton,,2,40,PLT-001
+TV-55,"55 inch television, boxed",8,139.7,20.3,86.4,21.8,no,,,yes,upright,yes,no,"Columbus, OH",1,2,SO-10034,Electronics,carton,Fragile. Do not lay flat.,1,8,PLT-002
+DRUM-55,55 gallon drum,6,61.0,61.0,88.9,190.5,no,,,yes,upright,no,yes,"Columbus, OH",1,0,SO-10034,Chemicals,irregular,Floor only,2,,

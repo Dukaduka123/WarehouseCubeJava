@@ -30,6 +30,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.NoSuchElementException;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
@@ -196,7 +197,7 @@ public final class Storage {
     /** The document in a file, or {@code otherwise} when the file cannot be read or is not JSON. */
     static Object readJson(Path path, Object otherwise) {
         try {
-            return Json.loads(decode(Files.readAllBytes(path), 0));
+            return parse(decode(Files.readAllBytes(path), 0));
         } catch (IOException | Json.JsonError e) {
             return otherwise;
         }
@@ -205,6 +206,39 @@ public final class Storage {
     private static String decode(byte[] data, int from) throws CharacterCodingException {
         return StandardCharsets.UTF_8.newDecoder().onMalformedInput(CodingErrorAction.REPORT)
                 .onUnmappableCharacter(CodingErrorAction.REPORT).decode(ByteBuffer.wrap(data, from, data.length - from)).toString();
+    }
+
+    /**
+     * Reads JSON text as the stored files are read: strictly. A control character inside a text
+     * and a number with leading zeros are not JSON, and a file that has one is not accepted.
+     */
+    private static Object parse(String text) {
+        boolean inText = false;
+        for (int i = 0; i < text.length(); i++) {
+            char c = text.charAt(i);
+            if (inText) {
+                if (c < 0x20) {
+                    throw new Json.JsonError("Invalid control character at position " + i);
+                }
+                if (c == '\\') {
+                    i++;
+                } else if (c == '"') {
+                    inText = false;
+                }
+            } else if (c == '"') {
+                inText = true;
+            } else if (c == '0' && i + 1 < text.length() && Character.isDigit(text.charAt(i + 1))) {
+                char before = i > 0 ? text.charAt(i - 1) : ' ';
+                if (before == '+' || before == '-') {
+                    char sign = i > 1 ? text.charAt(i - 2) : ' ';
+                    before = sign == 'e' || sign == 'E' ? sign : ' ';
+                }
+                if (!(Character.isDigit(before) || before == '.' || before == 'e' || before == 'E')) {
+                    throw new Json.JsonError("Leading zero at position " + i);
+                }
+            }
+        }
+        return Json.loads(text);
     }
 
     /** Write next to the target and rename, so a crash never leaves half a file. */
@@ -672,8 +706,8 @@ public final class Storage {
                     }
                     invalid += Py.truthy(fresh.get("valid")) ? 0 : 1;
                     plans.add(fresh);
-                } catch (Planner.PlanError | Values.Refused e) {
-                    dropped += 1;
+                } catch (Planner.PlanError | Values.Refused | ClassCastException | NoSuchElementException e) {
+                    dropped += 1;                               // a value of the wrong kind, or one that is missing
                 }
             } else {
                 plans.add(stored);
@@ -767,7 +801,7 @@ public final class Storage {
         Object raw;
         try {
             boolean mark = data.length >= 3 && (data[0] & 0xff) == 0xef && (data[1] & 0xff) == 0xbb && (data[2] & 0xff) == 0xbf;
-            raw = Json.loads(decode(data, mark ? 3 : 0));
+            raw = parse(decode(data, mark ? 3 : 0));
         } catch (CharacterCodingException | Json.JsonError e) {
             throw new ProjectError("This is not a WarehouseCube project file, or it is damaged.");
         }

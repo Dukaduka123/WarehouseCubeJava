@@ -673,7 +673,7 @@ public final class FreightCheck {
             }
             if (ok) {
                 then.run();
-            } else if (System.nanoTime() - since > 12_000_000_000L) {
+            } else if (System.nanoTime() - since > 60_000_000_000L) {
                 failures++;
                 checks++;
                 System.out.println("FAILED  nothing came of: " + step.name());

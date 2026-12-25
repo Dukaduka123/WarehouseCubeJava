@@ -1,0 +1,18 @@
+order,line,sku,qty,qty packed,qty remaining,packing status,length_cm,width_cm,height_cm,weight_kg,pallet,barcode,pallet status
+SO-1,1,A,24,8,,,10,10,10,1,PLT-001,BC-1,
+SO-1,1,A,24,8,,,10,10,10,1,PLT-002,BC-2,
+SO-1,1,A,24,8,,,10,10,10,1,plt-001,BC-1,
+SO-1,2,B,30,10,,,10,10,10,,PLT-002,BC-1,
+SO-1,2,B,30,10,,,10,10,10,2,PLT-004,,
+SO-1,2,B,30,11,,,10,10,10,2,PLT-005,,
+SO-2,1,C,20,0,,,10,10,10,1,PLT 006,,
+SO-2,2,D,12,12,,,10,10,10,1,PLT-007,,
+SO-2,3,E,5,5,,,10,10,10,1,PLT-008,,complete
+SO-2,4,F,5,2,,,10,10,10,1,PLT-008,,open
+SO-2,5,G,5,5,,,10,10,10,1,PLT-009,,done
+SO-2,6,H,5,1,,,10,10,10,1,PLT-010,,ready
+SO-2,7,I,6,6,,,10,10,10,1,PLT-011,,in progress
+SO-2,8,J,6,6,,,10,10,10,1,PLT-012,,maybe
+,9,K,6,6,,,10,10,10,1,  PLT   013  ,,
+,9,K,8,2,,,10,10,10,1,PLT 013,,
+,9,K,8,1,,,10,10,10,1,,,

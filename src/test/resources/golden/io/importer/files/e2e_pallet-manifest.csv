@@ -1,0 +1,9 @@
+Order,Line,SKU,Description,Qty ordered,Qty packed,Length (in),Width (in),Height (in),Weight (lb),Pallet ID,Destination
+SO-1,1,A-100,Carton A,24,8,24,16,12,20,PLT-001,"Columbus, OH"
+SO-1,1,A-100,Carton A,24,8,24,16,12,20,PLT-002,"Columbus, OH"
+SO-1,1,A-100,Carton A,24,8,24,16,12,20,PLT-003,"Columbus, OH"
+SO-1,2,B-200,Carton B,30,10,20,12,10,8,PLT-002,"Columbus, OH"
+SO-1,2,B-200,Carton B,30,10,20,12,10,8,PLT-004,"Columbus, OH"
+SO-1,2,B-200,Carton B,30,10,20,12,10,8,PLT-005,"Columbus, OH"
+SO-2,1,C-300,Carton C,20,0,20,20,16,15,,"Columbus, OH"
+SO-2,2,D-400,Carton D,12,12,20,20,16,15,PLT-006,"Columbus, OH"

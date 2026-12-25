@@ -51,7 +51,7 @@ import javafx.util.Duration;
  * CenterCheck [freight file]     (examples/example-freight.xlsx when not given)
  * </pre>
  *
- * The port of the server is the system property {@code warehousecube.port}, the folder of
+ * The development server is found through the system property {@code warehousecube.port}, the folder of
  * the pictures {@code warehousecube.snapshots}.
  */
 public final class CenterCheck {
@@ -446,15 +446,16 @@ public final class CenterCheck {
             click("adjust-unlock-all");
         });
         await("none is locked", () -> !s().adjustBusy() && placements().stream().noneMatch(p -> Docs.bool(p, "locked")));
+        int[] before = {0};
         step(() -> {
-            int before = placements().size();
+            before[0] = placements().size();
             click("adjust-remove");
-            later(1200, () -> {
-                check("Remove from plan takes the unit out", placements().size() == before - 1 && s().selected() == null && shown("adjust-hint"));
-                snap("center-21-adjust-removed");
-            });
         });
-        later(1500);
+        await("the plan without the unit was checked", () -> !s().adjustBusy() && placements().size() < before[0]);
+        step(() -> {
+            check("Remove from plan takes the unit out", placements().size() == before[0] - 1 && s().selected() == null && shown("adjust-hint"));
+            snap("center-21-adjust-removed");
+        });
         step(() -> click("mode-view"));
 
         // ---------------------------------------------------------------- outdated, dark

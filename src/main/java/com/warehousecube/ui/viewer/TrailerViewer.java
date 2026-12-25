@@ -822,13 +822,14 @@ public class TrailerViewer extends Region {
     }
 
     private static HBox switchRow(String text, Switch sw) {
-        Label words = Ui.text(text, "text-sm");
+        Label words = Ui.wrapped(text, "text-sm");
+        words.setMinWidth(0);
+        words.setMaxWidth(Double.MAX_VALUE);
+        HBox.setHgrow(words, Priority.ALWAYS);
         sw.label(text);
-        HBox row = new HBox(12, words, Ui.spacer(), sw);
+        HBox row = new HBox(12, words, sw);
         row.setAlignment(Pos.CENTER_LEFT);
         row.setMinHeight(32);
-        row.setPrefHeight(32);
-        row.setMaxHeight(32);
         row.getStyleClass().add("cursor-pointer");
         row.setOnMouseClicked(e -> {
             if (e.getTarget() != sw && !sw.isDisabled()) {

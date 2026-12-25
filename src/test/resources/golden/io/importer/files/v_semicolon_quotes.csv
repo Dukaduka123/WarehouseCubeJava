@@ -1,0 +1,4 @@
+sku;name;length_cm;width_cm;height_cm
+"A;1";"say ""hi""";1,5;2;3
+"B";"two
+lines";4;5;6
