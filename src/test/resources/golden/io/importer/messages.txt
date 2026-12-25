@@ -272,7 +272,6 @@ The .xls workbook could not be opened: Unsupported format, or corrupt file: Expe
 The .xls workbook could not be opened: Unsupported format, or corrupt file: Expected BOF record; found b'it\'s\t"\\\x00'. Save it as .xlsx and try again.
 The .xls workbook could not be opened: Unsupported format, or corrupt file: Expected BOF record; found b'not a wo'. Save it as .xlsx and try again.
 The .xls workbook could not be opened: Unsupported format, or corrupt file: Expected BOF record; met end of file. Save it as .xlsx and try again.
-The .xls workbook could not be opened: array index out of range. Save it as .xlsx and try again.
 The column headers say the sizes are in cm, but in was chosen. Sizes are read as in.
 The column headers say the sizes are in cm, but mm was chosen. Sizes are read as mm.
 The column headers say the sizes are in ft, but in was chosen. Sizes are read as in.

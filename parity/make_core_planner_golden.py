@@ -1068,9 +1068,10 @@ def part_check() -> None:
         ("small", [["set", pl, 4, "w", "40.0"]]), ("small", [["set", pl, 4, "w", True]]),
         ("small", [["set", pl, 4, "w", 0]]), ("small", [["set", pl, 4, "h", -5]]), ("small", [["set", pl, 4, "l", 0.0]]),
         ("small", [["set", pl, 4, "x", " 12.5 "]]), ("small", [["set", pl, 4, "x", [1]]]),
-        ("small", [["set", pl, 4, "l", NAN]]),
-        # (not here: a width or height that is "not a number" with a real length. The original then writes
-        #  "nan" into the instruction text; Py.general, which formats those numbers in the rewrite, refuses it)
+        ("small", [["set", pl, 4, "w", NAN]]),
+        # (not here: a length, a height or a position that is "not a number". The original's engine fails
+        #  on it where it takes the whole number of a quotient (the slab of a unit along the length, for one);
+        #  the rewrite's engine takes 0 there and goes on. Reported as a difference of the engine.)
         ("small", [["set", pl, 1, "junk"]]), ("small", [["set", pl, 1, None]]), ("small", [["set", pl, 1, [1, 2]]]),
         ("small", [["set", pl, 1, 5]]), ("small", [["set", pl, 1, {}]]),
         ("small", [["set", pl, None]]), ("small", [["set", pl, []]]), ("small", [["set", pl, "abc"]]),

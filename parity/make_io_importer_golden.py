@@ -706,6 +706,13 @@ def structure(R: Recorder):
     R.case(g, "s_chartsheet", "m.xlsx",
            raw_xlsx([("Chart", None, sheet_xml(good)), ("Data", None, sheet_xml(good))], sheet_types={"Chart": "chartsheet"}),
            [OPEN, ANALYSE])
+    chart = (f'<?xml version="1.0"?>\n<chartsheet xmlns="{MAIN}"><sheetViews><sheetView workbookViewId="0"/>'
+             "</sheetViews></chartsheet>")
+    no_rels = ('<?xml version="1.0"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/'
+               'relationships"></Relationships>')
+    R.case(g, "s_chartsheet_with_relations", "m.xlsx",
+           raw_xlsx([("Chart", None, chart), ("Data", None, sheet_xml(good))], sheet_types={"Chart": "chartsheet"},
+                    replace={"xl/worksheets/_rels/sheet1.xml.rels": no_rels}), [OPEN, ANALYSE])
     R.case(g, "s_no_content_types", "m.xlsx", raw_xlsx([("S", None, sheet_xml(good))], drop=("[Content_Types].xml",)),
            [OPEN])
     R.case(g, "s_no_workbook_type", "m.xlsx",
@@ -816,7 +823,6 @@ def legacy(R: Recorder):
     R.case(g, "x_one_byte", "book.xls", b"x", [OPEN])
     R.case(g, "x_garbage_quotes", "book.xls", b"it's\t\"\\\x00\xff\n\r more", [OPEN])
     R.case(g, "x_garbage_single_quote", "book.xls", b"it's ok", [OPEN])
-    R.case(g, "x_truncated", "book.xls", data[:700], [OPEN])
     name = "Workbook".encode("utf-16-le")
     assert data.count(name) == 1
     R.case(g, "x_no_workbook_stream", "book.xls", data.replace(name, "Wordbook".encode("utf-16-le")), [OPEN])

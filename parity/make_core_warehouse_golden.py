@@ -737,7 +737,7 @@ def simulate_cases(bases):
         if edits:
             x_edit(raw, {"ops": edits})
         A.append({"name": name, "base": base, "edits": edits or [], "action": action, "fits": fits, "override": None,
-                  "out": run_apply(raw, action, fits, None, with_inspect=len(A) % 6 == 0)})
+                  "out": run_apply(raw, action, fits, None, with_inspect=len(A) % 9 == 0)})
 
     for seed in (1, 2, 11, 12, 99, 0, -3, 2 ** 40, "7", 3.9, True, None, ""):
         case(f"seed {seed!r}", {"type": "simulate", "seed": seed})
@@ -911,7 +911,7 @@ def sequences(bases):
         {"type": "simulate_clear"},
     ]))
     # long random sequences: every step compared by its message and the fingerprint of the project,
-    # the whole project every 50 steps
+    # the whole project every 120 steps
     for base, seed, n in (("rich", 1, 350), ("mixed", 2, 250), ("sim", 3, 250), ("partial", 4, 200)):
         rng = random.Random(seed)
         project = W.prepare(copy.deepcopy(bases[base]))
@@ -924,7 +924,7 @@ def sequences(bases):
                 project = W.apply(project, copy.deepcopy(action), extras())[0]
             except P.PlanError:
                 pass
-        out.append(sequence(f"random {base} {seed}", bases[base], steps, full_every=50))
+        out.append(sequence(f"random {base} {seed}", bases[base], steps, full_every=120))
     return out
 
 

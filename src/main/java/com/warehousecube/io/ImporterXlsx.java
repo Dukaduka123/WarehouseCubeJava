@@ -849,6 +849,10 @@ final class ImporterXlsx {
                 continue;
             }
             if (rel.type() != null && rel.type().contains("chartsheet")) {
+                // a chart sheet holds no table; one without its own relationships cannot be opened at all
+                if (!names.contains(relsPath(rel.target()))) {
+                    throw new LoadError("'list' object has no attribute 'find'");
+                }
                 continue;
             }
             String state = attr(s, "state");
