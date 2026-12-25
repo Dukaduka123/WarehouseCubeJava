@@ -691,6 +691,20 @@ public final class Packer {
         return res;
     }
 
+    // ------------------------------------------------------------- entry point of the first version, kept working
+    public static PackResult pack(Truck truck, List<ItemType> items) {
+        return Optimizer.pack(truck, items, null, null);
+    }
+
+    public static PackResult pack(Truck truck, List<ItemType> items, List<String> strategies) {
+        return Optimizer.pack(truck, items, strategies, null);
+    }
+
+    /** Try several orderings and return the best plan (see {@link Optimizer#optimize}). */
+    public static PackResult pack(Truck truck, List<ItemType> items, List<String> strategies, PackOptions options) {
+        return Optimizer.pack(truck, items, strategies, options);
+    }
+
     /** An item and the number of one of its units. */
     public record ItemUnit(ItemType item, int unit) {
     }

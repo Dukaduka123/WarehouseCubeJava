@@ -45,9 +45,21 @@ public final class Py {
         return Math.floorDiv(a, b);
     }
 
-    /** Floor division for floats: the float result of {@code a // b}. */
+    /**
+     * Floor division for floats: the float result of {@code a // b}, computed from the exact
+     * remainder so that it agrees with {@link #mod(double, double)} ({@code 1.0 // 0.1} is 9.0).
+     */
     public static double floorDiv(double a, double b) {
-        return Math.floor(a / b);
+        double mod = a % b;
+        double div = (a - mod) / b;
+        if (mod != 0 && (b < 0) != (mod < 0)) {
+            div -= 1.0;
+        }
+        if (div == 0) {
+            return Math.copySign(0.0, a / b);
+        }
+        double whole = Math.floor(div);
+        return div - whole > 0.5 ? whole + 1.0 : whole;
     }
 
     /** Modulo with the sign of the divisor. */

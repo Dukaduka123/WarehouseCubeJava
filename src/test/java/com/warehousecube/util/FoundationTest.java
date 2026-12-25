@@ -59,6 +59,19 @@ class FoundationTest {
         }
     }
 
+    @Test
+    void floatFloorDivisionAndRemainderMatchTheReference() throws Exception {
+        try (var in = FoundationTest.class.getResourceAsStream("/golden/util/floordiv.json")) {
+            for (Object rowObject : Py.list(Json.loads(new String(in.readAllBytes(), StandardCharsets.UTF_8)))) {
+                List<Object> row = Py.list(rowObject);
+                double a = Double.parseDouble((String) row.get(0));
+                double b = Double.parseDouble((String) row.get(1));
+                assertEquals(Double.parseDouble((String) row.get(2)), Py.floorDiv(a, b), row.get(0) + " // " + row.get(1));
+                assertEquals(Double.parseDouble((String) row.get(3)), Py.mod(a, b), row.get(0) + " % " + row.get(1));
+            }
+        }
+    }
+
     private static List<Object> shuffled(PyRandom r, int n) {
         List<Object> order = new ArrayList<>();
         for (long i = 0; i < n; i++) {
