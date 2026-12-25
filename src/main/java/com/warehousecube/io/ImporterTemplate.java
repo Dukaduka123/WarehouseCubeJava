@@ -1,13 +1,16 @@
 package com.warehousecube.io;
 
 import com.warehousecube.io.Importer.TemplateTable;
-import com.warehousecube.util.Py;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.math.BigDecimal;
 import java.math.BigInteger;
+import java.math.MathContext;
+import java.math.RoundingMode;
 import java.util.ArrayList;
 import java.util.List;
+import javax.xml.namespace.QName;
 import org.apache.poi.ss.usermodel.FillPatternType;
 import org.apache.poi.ss.usermodel.VerticalAlignment;
 import org.apache.poi.xssf.usermodel.XSSFCell;
@@ -17,13 +20,17 @@ import org.apache.poi.xssf.usermodel.XSSFFont;
 import org.apache.poi.xssf.usermodel.XSSFRow;
 import org.apache.poi.xssf.usermodel.XSSFSheet;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
+import org.apache.xmlbeans.XmlCursor;
 import org.openxmlformats.schemas.spreadsheetml.x2006.main.CTFont;
+import org.openxmlformats.schemas.spreadsheetml.x2006.main.CTStylesheet;
 import org.openxmlformats.schemas.spreadsheetml.x2006.main.STCellType;
 
 /** Writes the import template as an Excel workbook. */
 final class ImporterTemplate {
     private ImporterTemplate() {
     }
+
+    private static final String MAIN_NS = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
 
     private static final String[] README = {
         "WarehouseCubeApp freight import template",
@@ -67,7 +74,7 @@ final class ImporterTemplate {
             cell.getCTCell().setV(value.toString());
         } else if (value instanceof Number n) {
             cell.setCellValue(n.doubleValue());
-            cell.getCTCell().setV(Py.repr(n.doubleValue()));
+            cell.getCTCell().setV(sixteenDigits(n.doubleValue()));
         } else {
             String text = value.toString();
             if (text.isEmpty()) {
@@ -76,6 +83,32 @@ final class ImporterTemplate {
                 cell.setCellValue(text);
             }
         }
+    }
+
+    /**
+     * A float with at most 16 significant digits and no trailing zeros ({@code 127}, {@code 121.9},
+     * {@code 1e+20}): the form in which numbers are stored in the workbook.
+     */
+    static String sixteenDigits(double x) {
+        if (Double.isNaN(x)) {
+            return "nan";
+        }
+        if (Double.isInfinite(x)) {
+            return x > 0 ? "inf" : "-inf";
+        }
+        if (x == 0) {
+            return 1 / x < 0 ? "-0" : "0";
+        }
+        BigDecimal d = new BigDecimal(x).round(new MathContext(16, RoundingMode.HALF_EVEN));
+        String sign = d.signum() < 0 ? "-" : "";
+        d = d.abs().stripTrailingZeros();
+        String digits = d.unscaledValue().toString();
+        int exp10 = digits.length() - 1 - d.scale();
+        if (exp10 < -4 || exp10 >= 16) {
+            String mantissa = digits.length() == 1 ? digits : digits.charAt(0) + "." + digits.substring(1);
+            return sign + mantissa + "e" + (exp10 < 0 ? "-" : "+") + (Math.abs(exp10) < 10 ? "0" : "") + Math.abs(exp10);
+        }
+        return sign + d.toPlainString();
     }
 
     private static void append(XSSFSheet sheet, List<?> values) {
@@ -107,6 +140,22 @@ final class ImporterTemplate {
 
     static byte[] workbook(TemplateTable table, boolean examples, List<List<Object>> extraRows) {
         try (XSSFWorkbook wb = new XSSFWorkbook()) {
+            // the look every cell starts from: the theme's text colour, and the style named "Normal"
+            CTFont base = wb.getFontAt(0).getCTFont();
+            while (base.sizeOfColorArray() > 0) {
+                base.removeColor(0);
+            }
+            base.addNewColor().setTheme(1);
+            CTStylesheet sheetStyles = wb.getStylesSource().getCTStylesheet();
+            try (XmlCursor at = sheetStyles.newCursor()) {
+                at.toEndToken();
+                at.beginElement(new QName(MAIN_NS, "cellStyles"));
+                at.insertAttributeWithValue("count", "1");
+                at.beginElement(new QName(MAIN_NS, "cellStyle"));
+                at.insertAttributeWithValue("name", "Normal");
+                at.insertAttributeWithValue("xfId", "0");
+                at.insertAttributeWithValue("builtinId", "0");
+            }
             XSSFSheet ws = wb.createSheet("Freight");
             append(ws, table.header());
             List<List<Object>> rows = new ArrayList<>(table.rows());

@@ -1183,7 +1183,7 @@ def describe_workbook(data: bytes) -> dict:
     from openpyxl.utils import get_column_letter
     wb = load_workbook(io.BytesIO(data))
     out = {"sheetnames": wb.sheetnames, "active": wb.active.title, "epoch": str(wb.epoch),
-           "defined_names": sorted(wb.defined_names.keys()), "sheets": {}}
+           "defined_names": sorted(wb.defined_names.keys()), "named_styles": list(wb.named_styles), "sheets": {}}
 
     def color(c):
         if c is None:
