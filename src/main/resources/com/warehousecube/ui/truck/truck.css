@@ -1,0 +1,186 @@
+/*
+ * The Truck section's side panels and the truck dialogs: what the shared theme has no class for.
+ * Everything is built from the theme's colours; the few opacities the theme does not carry
+ * are defined here for both themes.
+ */
+.truck-ui {
+    -color-primary-5: rgba(28, 100, 208, 0.05);
+    -color-primary-40: rgba(28, 100, 208, 0.4);
+    -color-primary-60: rgba(28, 100, 208, 0.6);
+    -color-danger-5: rgba(220, 38, 38, 0.05);
+    -color-danger-40: rgba(220, 38, 38, 0.4);
+    -color-foreground-20: rgba(22, 24, 28, 0.2);
+}
+.dark .truck-ui {
+    -color-primary-5: rgba(47, 125, 230, 0.05);
+    -color-primary-40: rgba(47, 125, 230, 0.4);
+    -color-primary-60: rgba(47, 125, 230, 0.6);
+    -color-danger-5: rgba(229, 72, 77, 0.05);
+    -color-danger-40: rgba(229, 72, 77, 0.4);
+    -color-foreground-20: rgba(232, 233, 236, 0.2);
+}
+
+/* something that is pressed like a button but laid out like a row or a card */
+.clickable { -fx-cursor: hand; }
+.clickable:disabled { -fx-cursor: default; }
+.truck-ui .label:disabled { -fx-opacity: 1; }
+
+/* ------------------------------------------------------------------ steps */
+.step-badge { -fx-background-color: -color-primary; -fx-background-radius: 99; -color-current: -color-primary-foreground; }
+.step-badge:done { -fx-background-color: -color-success; -color-current: white; }
+
+/* the round mark of a choice of one */
+.radio-mark { -fx-border-color: -color-input; -fx-border-width: 1; -fx-border-radius: 99; -fx-background-radius: 99; }
+.radio-mark:on { -fx-border-color: -color-primary; }
+.radio-dot { -fx-background-color: -color-primary; -fx-background-radius: 99; }
+
+/* ------------------------------------------------------------------ truck list */
+.truck-row {
+    -fx-background-color: -color-card;
+    -fx-background-radius: 4.8;
+    -fx-border-color: -color-border;
+    -fx-border-width: 1;
+    -fx-border-radius: 4.8;
+    -fx-padding: 4 6 4 6;
+    -fx-spacing: 4;
+    -fx-alignment: center-left;
+}
+.truck-row:current { -fx-background-color: -color-primary-5; -fx-border-color: -color-primary-60; }
+.row-button {
+    -fx-background-radius: 4;
+    -fx-border-color: transparent;
+    -fx-border-width: 2;
+    -fx-border-insets: -2;
+    -fx-border-radius: 6;
+    -fx-padding: 2 4 2 4;
+    -fx-spacing: 8;
+    -fx-alignment: center-left;
+    -fx-font-size: 14px;
+}
+.row-button:focus-visible { -fx-border-color: -color-ring; }
+.truck-ui .rename-input { -fx-min-height: 28; -fx-pref-height: 28; -fx-max-height: 28; }
+
+.link-xs {
+    -fx-background-color: transparent;
+    -fx-background-radius: 4;
+    -fx-border-color: transparent;
+    -fx-border-width: 2;
+    -fx-border-insets: -2;
+    -fx-border-radius: 6;
+    -fx-padding: 0 4 0 4;
+    -fx-font-size: 12px;
+    -fx-font-family: "Geist Medium";
+    -fx-text-fill: -color-primary;
+    -fx-cursor: hand;
+}
+.link-xs:hover { -fx-underline: true; }
+.link-xs:focus-visible { -fx-border-color: -color-ring; }
+
+/* ------------------------------------------------------------------ optimize */
+.mode-card {
+    -card-ring: transparent;
+    -card-border: -color-border;
+    -fx-background-color: -color-card;
+    -fx-background-radius: 4.8;
+    -fx-border-color: -card-ring, -card-border;
+    -fx-border-width: 3, 1;
+    -fx-border-insets: -3, 0;
+    -fx-border-radius: 7.8, 4.8;
+    -fx-padding: 8;
+    -fx-spacing: 8;
+    -fx-alignment: top-left;
+}
+.mode-card:hover { -card-border: -color-input; }
+.mode-card:current, .mode-card:current:hover { -card-border: -color-primary; -fx-background-color: -color-primary-5; }
+.mode-card:focus-visible { -card-ring: -color-ring-50; }
+.mode-card:disabled { -fx-opacity: 0.6; }
+
+.adv-toggle {
+    -fx-background-radius: 4;
+    -fx-border-color: transparent;
+    -fx-border-width: 2;
+    -fx-border-insets: -2;
+    -fx-border-radius: 6;
+    -fx-padding: 4;
+    -fx-spacing: 4;
+    -fx-alignment: center-left;
+    -fx-font-size: 14px;
+    -color-current: -color-muted-foreground;
+}
+.adv-toggle:hover { -color-current: -color-foreground; }
+.adv-toggle:focus-visible { -fx-border-color: -color-ring; }
+
+.rule-card { -fx-border-color: -color-border; -fx-border-width: 1; -fx-border-radius: 4.8; -fx-padding: 6; }
+.truck-ui .select-xs { -fx-min-height: 28; -fx-pref-height: 28; -fx-max-height: 28; -fx-font-size: 12px; }
+.truck-ui .select-xs.font-medium > .list-cell { -fx-font-family: "Geist Medium"; }
+
+.job-box {
+    -fx-background-color: -color-primary-5;
+    -fx-background-radius: 4.8;
+    -fx-border-color: -color-primary-40;
+    -fx-border-width: 1;
+    -fx-border-radius: 4.8;
+    -fx-padding: 10;
+}
+.truck-ui .btn.text-15 { -fx-font-size: 15px; }
+.truck-ui .btn.text-xs { -fx-font-size: 12px; }
+
+/* ------------------------------------------------------------------ dialogs */
+.template-card {
+    -card-ring: transparent;
+    -card-border: -color-border;
+    -fx-background-color: -color-card;
+    -fx-background-radius: 4.8;
+    -fx-border-color: -card-ring, -card-border;
+    -fx-border-width: 3, 1;
+    -fx-border-insets: -3, 0;
+    -fx-border-radius: 7.8, 4.8;
+    -fx-padding: 10;
+}
+.template-card:hover { -card-border: -color-primary-60; -fx-background-color: -color-primary-5; }
+.template-card:focus-visible { -card-ring: -color-ring-50; }
+.structure-card { -fx-border-color: -color-border; -fx-border-width: 1; -fx-border-radius: 4.8; -fx-padding: 10; }
+
+/* ------------------------------------------------------------------ results */
+.invalid-box {
+    -fx-background-color: -color-danger-10;
+    -fx-background-radius: 4.8;
+    -fx-border-color: -color-danger;
+    -fx-border-width: 1;
+    -fx-border-radius: 4.8;
+    -fx-padding: 8 12 8 12;
+    -color-current: -color-danger-fg;
+}
+.figure { -fx-font-size: 40px; -fx-font-family: "Geist Medium"; }
+.strike > .text { -fx-strikethrough: true; }
+.split-a { -fx-background-color: -color-foreground-55; }
+.split-b { -fx-background-color: -color-foreground-20; }
+.violations {
+    -fx-background-color: -color-danger-5;
+    -fx-background-radius: 4.8;
+    -fx-border-color: -color-danger-40;
+    -fx-border-width: 1;
+    -fx-border-radius: 4.8;
+    -fx-padding: 8;
+}
+.multi-row {
+    -fx-background-color: -color-card;
+    -fx-background-radius: 4.8;
+    -fx-border-color: transparent, -color-border;
+    -fx-border-width: 2, 1;
+    -fx-border-insets: -2, 0;
+    -fx-border-radius: 6.8, 4.8;
+    -fx-padding: 6 8 6 8;
+}
+.multi-row:hover { -fx-border-color: transparent, -color-input; }
+.multi-row:current, .multi-row:current:hover { -fx-background-color: -color-primary-5; -fx-border-color: transparent, -color-primary-60; }
+.multi-row:focus-visible { -fx-border-color: -color-ring, -color-border; }
+.multi-row:current:focus-visible { -fx-border-color: -color-ring, -color-primary-60; }
+
+.unplaced-table { -fx-border-color: -color-border; -fx-border-width: 1; -fx-border-radius: 4.8; -fx-background-radius: 4.8; }
+.unplaced-head { -fx-background-color: -color-muted; }
+.unplaced-line { -fx-background-color: -color-border; }
+.flow-sm { -fx-line-spacing: 1.8px; }
+.flow-xs { -fx-line-spacing: 0.4px; }
+.truck-ui .btn.h-10 { -fx-min-height: 40; -fx-pref-height: 40; -fx-max-height: 40; }
+.truck-ui .btn.h-11 { -fx-min-height: 44; -fx-pref-height: 44; -fx-max-height: 44; }

@@ -1,0 +1,282 @@
+/*
+ * The 3D view: what lies over the picture (view buttons, tools, legend, labels, details).
+ * Colours are the theme's; the see-through ones are worked out here for both themes.
+ */
+.trailer-viewer {
+    -viewer-card-95: rgba(255, 255, 255, 0.95);
+    -viewer-card-85: rgba(255, 255, 255, 0.85);
+    -viewer-card-70: rgba(255, 255, 255, 0.7);
+    -viewer-primary-60: rgba(28, 100, 208, 0.6);
+    -viewer-success-50: rgba(22, 163, 74, 0.5);
+    -viewer-warning-60: rgba(242, 169, 15, 0.6);
+}
+.dark .trailer-viewer {
+    -viewer-card-95: rgba(24, 25, 28, 0.95);
+    -viewer-card-85: rgba(24, 25, 28, 0.85);
+    -viewer-card-70: rgba(24, 25, 28, 0.7);
+    -viewer-primary-60: rgba(47, 125, 230, 0.6);
+    -viewer-success-50: rgba(63, 174, 111, 0.5);
+    -viewer-warning-60: rgba(242, 169, 15, 0.6);
+}
+
+.viewer-failed { -fx-padding: 24; -fx-font-size: 14px; -color-current: -color-muted-foreground; -fx-text-alignment: center; -fx-alignment: center; }
+
+/* text labels kept on their points of the scene */
+.viewer-tag {
+    -fx-background-color: -color-border, -viewer-card-85;
+    -fx-background-insets: 0, 1;
+    -fx-background-radius: 3, 2;
+    -fx-padding: 0 4 0 4;
+    -fx-font-family: "Geist Tnum Medium";
+    -fx-font-size: 10px;
+    -color-current: -color-foreground;
+    -fx-text-fill: -color-current;
+}
+.viewer-tag.strong { -fx-padding: 2 6 2 6; -fx-font-size: 11px; }
+.viewer-tag.free { -fx-background-color: -viewer-success-50, -viewer-card-85; -color-current: -color-success-fg; }
+.dark .viewer-tag { -fx-background-color: -color-border, -viewer-card-85; }
+
+/* the group of view buttons */
+.viewer-views {
+    -fx-background-color: -color-border, -viewer-card-95;
+    -fx-background-insets: 0, 1;
+    -fx-background-radius: 4.8, 3.8;
+    -fx-padding: 3;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.08), 3, 0, 0, 1);
+}
+.viewer-view {
+    -view-ring: transparent;
+    -fx-background-color: transparent;
+    -fx-background-radius: 4;
+    -fx-border-color: -view-ring;
+    -fx-border-width: 2;
+    -fx-border-insets: -2;
+    -fx-border-radius: 6;
+    -fx-padding: 0 6 0 6;
+    -fx-min-height: 28; -fx-pref-height: 28; -fx-max-height: 28;
+    -fx-min-width: 36;
+    -fx-font-family: "Geist Medium";
+    -fx-font-size: 12px;
+    -color-current: -color-foreground;
+    -fx-text-fill: -color-current;
+    -fx-cursor: hand;
+}
+.viewer-view:hover { -fx-background-color: -color-muted; }
+.viewer-view:selected, .viewer-view:selected:hover { -fx-background-color: -color-secondary; -color-current: -color-secondary-foreground; }
+.viewer-view:focus-visible { -view-ring: -color-ring; }
+
+/* the square buttons over the picture */
+.btn.viewer-tool { -btn-bg: -viewer-card-95; -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.08), 3, 0, 0, 1); }
+.btn.viewer-tool:hover, .btn.viewer-tool:expanded { -btn-bg: -color-muted; }
+.btn.viewer-tool:active { -btn-border: -viewer-primary-60; -color-current: -color-primary; }
+
+.viewer-colour {
+    -fx-background-color: -color-border, -viewer-card-95;
+    -fx-background-insets: 0, 1;
+    -fx-background-radius: 4.8, 3.8;
+    -fx-padding: 0 2 0 8;
+    -fx-spacing: 6;
+    -fx-alignment: center-left;
+    -fx-min-height: 32; -fx-pref-height: 32; -fx-max-height: 32;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.08), 3, 0, 0, 1);
+}
+.viewer-colour > .native-select, .dark .viewer-colour > .native-select {
+    -in-border: transparent; -in-ring: transparent; -in-bg: transparent;
+    -fx-min-height: 28; -fx-pref-height: 28; -fx-max-height: 28;
+    -fx-font-size: 12px; -fx-font-family: "Geist Medium";
+}
+.viewer-colour > .native-select > .list-cell { -fx-padding: 0 0 0 4; -fx-font-size: 12px; -fx-font-family: "Geist Medium"; }
+
+/* legends */
+.viewer-legend {
+    -fx-background-color: -color-border, -viewer-card-95;
+    -fx-background-insets: 0, 1;
+    -fx-background-radius: 4.8, 3.8;
+    -fx-padding: 1;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.08), 3, 0, 0, 1);
+    -color-current: -color-foreground;
+}
+.viewer-legend-head {
+    -fx-background-color: transparent;
+    -fx-background-radius: 3.8 3.8 0 0;
+    -fx-padding: 0 8 0 8;
+    -fx-min-height: 28; -fx-pref-height: 28; -fx-max-height: 28;
+    -fx-font-size: 12px;
+    -fx-font-family: "Geist Medium";
+    -fx-cursor: hand;
+}
+.viewer-legend-head:hover { -fx-background-color: -color-muted; }
+.viewer-legend-head:focus-visible { -fx-border-color: -color-ring; -fx-border-width: 2; -fx-border-radius: 3.8; }
+.viewer-legend-body { -fx-border-color: -color-border transparent transparent transparent; -fx-border-width: 1 0 0 0; -fx-padding: 4; }
+.viewer-legend-row {
+    -fx-background-color: transparent;
+    -fx-background-radius: 4;
+    -fx-padding: 0 4 0 4;
+    -fx-spacing: 8;
+    -fx-alignment: center-left;
+    -fx-min-height: 24; -fx-pref-height: 24; -fx-max-height: 24;
+    -fx-font-size: 12px;
+}
+.viewer-legend-row.toggle-row { -fx-cursor: hand; }
+.viewer-legend-row.toggle-row:hover { -fx-background-color: -color-muted; }
+.viewer-legend-row.toggle-row:focus-visible { -fx-border-color: -color-ring; -fx-border-width: 2; -fx-border-radius: 4; -fx-border-insets: -1; }
+.viewer-legend-row.off { -fx-opacity: 0.5; }
+.viewer-legend-row.now { -fx-border-color: -color-border transparent transparent transparent; -fx-border-width: 1 0 0 0; -fx-font-family: "Geist Medium"; }
+.viewer-legend-row.now .label { -fx-font-family: "Geist Medium"; }
+.viewer-swatch { -fx-background-radius: 3; -fx-border-color: rgba(0, 0, 0, 0.2); -fx-border-width: 1; -fx-border-radius: 3; }
+.viewer-swatch.now { -fx-border-color: rgba(0, 0, 0, 0.4); }
+.viewer-legend-title { -fx-padding: 0 4 2 4; -fx-font-size: 12px; -fx-font-family: "Geist Medium"; }
+.viewer-legend-note {
+    -fx-border-color: -color-border transparent transparent transparent; -fx-border-width: 1 0 0 0;
+    -fx-padding: 4 4 0 4; -fx-font-size: 11px; -fx-line-spacing: 0; -color-current: -color-muted-foreground;
+}
+
+/* what the pointer is on, and the count */
+.viewer-hover {
+    -fx-background-color: -color-border, -viewer-card-95;
+    -fx-background-insets: 0, 1;
+    -fx-background-radius: 4, 3;
+    -fx-padding: 4 8 4 8;
+    -fx-font-size: 12px;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.08), 3, 0, 0, 1);
+    -color-current: -color-foreground;
+}
+.viewer-hover .t { -fx-font-family: "Geist Tnum"; -fx-font-size: 12px; }
+.viewer-hover .t.font-medium { -fx-font-family: "Geist Tnum Medium"; }
+.viewer-count {
+    -fx-background-color: -viewer-card-70;
+    -fx-background-radius: 4;
+    -fx-padding: 2 8 2 8;
+    -fx-font-family: "Geist Tnum";
+    -fx-font-size: 11px;
+    -fx-line-spacing: 1.7px;
+    -fx-text-alignment: right;
+    -color-current: -color-muted-foreground;
+    -fx-text-fill: -color-current;
+}
+
+/* the details of the selected unit */
+.viewer-inspector {
+    -fx-background-color: -color-border, -color-card;
+    -fx-background-insets: 0, 1;
+    -fx-background-radius: 4.8, 3.8;
+    -fx-padding: 1;
+    -fx-effect: dropshadow(gaussian, -color-shadow, 8, 0, 0, 3);
+    -color-current: -color-card-foreground;
+}
+.viewer-inspector-head { -fx-border-color: transparent transparent -color-border transparent; -fx-border-width: 0 0 1 0; -fx-padding: 8 12 8 12; -fx-spacing: 8; }
+.viewer-inspector-rows { -fx-padding: 6 12 6 12; }
+.viewer-inspector-row { -fx-padding: 2 0 2 0; -fx-spacing: 12; -fx-alignment: baseline-left; }
+.viewer-inspector-handling { -fx-border-color: -color-border transparent transparent transparent; -fx-border-width: 1 0 0 0; -fx-padding: 6 0 6 0; }
+.viewer-chip {
+    -fx-background-color: -color-border, -color-muted;
+    -fx-background-insets: 0, 1;
+    -fx-background-radius: 4, 3;
+    -fx-padding: 2 6 2 6;
+    -fx-font-size: 12px;
+}
+.viewer-chip.warning { -fx-background-color: -viewer-warning-60, -color-card, -color-warning-15; -fx-background-insets: 0, 1, 1; -color-current: -color-warning-fg; }
+
+/* the lower panel of the Truck section and what stands over its 3D view */
+.center-tabs { -fx-background-color: -color-card; -fx-border-color: transparent transparent -color-border transparent; -fx-border-width: 0 0 1 0; -fx-padding: 4 8 4 8; -fx-spacing: 4; -fx-alignment: center-left; }
+.center-tab {
+    -tab-ring: transparent;
+    -fx-background-color: transparent;
+    -fx-background-radius: 4.8;
+    -fx-border-color: -tab-ring;
+    -fx-border-width: 2;
+    -fx-border-insets: -2;
+    -fx-border-radius: 6.8;
+    -fx-padding: 0 10 0 10;
+    -fx-min-height: 32; -fx-pref-height: 32; -fx-max-height: 32;
+    -fx-font-size: 14px;
+    -fx-graphic-text-gap: 6;
+    -color-current: -color-muted-foreground;
+    -fx-text-fill: -color-current;
+    -fx-cursor: hand;
+}
+.center-tab:hover { -fx-background-color: -color-muted; -color-current: -color-foreground; }
+.center-tab:selected, .center-tab:selected:hover { -fx-background-color: -color-primary; -color-current: -color-primary-foreground; }
+.center-tab:focus-visible { -tab-ring: -color-ring; }
+.center-tab .tab-share { -fx-font-family: "Geist Tnum"; -fx-font-size: 12px; -fx-opacity: 0.8; }
+
+.center-banner { -fx-padding: 8 12 8 12; -fx-spacing: 8; -fx-alignment: center-left; -fx-font-size: 14px; -fx-border-width: 0 0 1 0; }
+.center-banner.outdated { -fx-background-color: -color-background, -center-warning-20; -fx-border-color: transparent transparent -center-warning-50 transparent; -color-current: -color-foreground; }
+.center-banner.invalid { -fx-background-color: -color-background, -color-danger-10; -fx-border-color: transparent transparent -center-danger-40 transparent; -color-current: -color-danger-fg; }
+.center-panel {
+    -center-warning-20: rgba(242, 169, 15, 0.2);
+    -center-warning-50: rgba(242, 169, 15, 0.5);
+    -center-danger-40: rgba(220, 38, 38, 0.4);
+    -center-card-95: rgba(255, 255, 255, 0.95);
+    -center-muted-40: rgba(240, 241, 243, 0.4);
+    -center-shade: rgba(0, 0, 0, 0.4);
+}
+.dark .center-panel {
+    -center-warning-20: rgba(242, 169, 15, 0.2);
+    -center-warning-50: rgba(242, 169, 15, 0.5);
+    -center-danger-40: rgba(229, 72, 77, 0.4);
+    -center-card-95: rgba(24, 25, 28, 0.95);
+    -center-muted-40: rgba(30, 32, 35, 0.4);
+    -center-shade: rgba(0, 0, 0, 0.4);
+}
+.center-no-truck { -fx-background-color: -center-muted-40; }
+.center-stamp {
+    -fx-background-color: -color-warning, -color-card;
+    -fx-background-insets: 0, 1;
+    -fx-background-radius: 4.8, 3.8;
+    -fx-padding: 4 12 4 12;
+    -fx-font-size: 14px;
+    -fx-font-family: "Geist Medium";
+    -color-current: -color-warning-fg;
+    -fx-text-fill: -color-current;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.08), 3, 0, 0, 1);
+}
+.center-hint {
+    -fx-background-color: -color-border, -center-card-95;
+    -fx-background-insets: 0, 1;
+    -fx-background-radius: 6, 5;
+    -fx-padding: 12 16 12 16;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.08), 3, 0, 0, 1);
+    -color-current: -color-foreground;
+}
+.center-hint-number { -fx-background-color: -color-primary; -fx-background-radius: 99; -fx-font-size: 12px; -fx-font-family: "Geist Medium"; -color-current: -color-primary-foreground; -fx-text-fill: -color-current; -fx-alignment: center; }
+.center-hint-number.done { -fx-background-color: -color-success; -color-current: white; }
+.center-hint-step.done { -color-current: -color-muted-foreground; }
+.center-hint-step.done .t { -fx-strikethrough: true; }
+
+.center-bottom { -fx-background-color: -color-card; -fx-border-color: -color-border transparent transparent transparent; -fx-border-width: 1 0 0 0; }
+.center-bottom > .viewport { -fx-background-color: -color-card; }
+.center-bottom-content { -fx-padding: 8 12 8 12; -fx-background-color: -color-card; }
+.center-modes { -fx-background-color: -color-muted; -fx-background-radius: 4.8; -fx-padding: 2; }
+.center-mode {
+    -mode-ring: transparent;
+    -fx-background-color: transparent;
+    -fx-background-radius: 4;
+    -fx-border-color: -mode-ring;
+    -fx-border-width: 2;
+    -fx-border-insets: -2;
+    -fx-border-radius: 6;
+    -fx-padding: 0 8 0 8;
+    -fx-min-height: 28; -fx-pref-height: 28; -fx-max-height: 28;
+    -fx-font-size: 12px;
+    -fx-graphic-text-gap: 6;
+    -color-current: -color-muted-foreground;
+    -fx-text-fill: -color-current;
+    -fx-cursor: hand;
+}
+.center-mode:hover { -color-current: -color-foreground; }
+.center-mode:selected, .center-mode:selected:hover {
+    -fx-background-color: -color-card; -fx-font-family: "Geist Medium"; -color-current: -color-foreground;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.08), 3, 0, 0, 1);
+}
+.center-mode:focus-visible { -mode-ring: -color-ring; }
+.center-mode:disabled { -fx-opacity: 0.5; }
+.center-swatch { -fx-background-color: -color-highlight; -fx-background-radius: 3; -fx-border-color: -center-shade; -fx-border-width: 1; -fx-border-radius: 3; }
+.center-coord-label { -fx-font-size: 11px; -color-current: -color-muted-foreground; }
+.center-coord .text-field { -fx-font-family: "Geist Tnum"; -fx-padding: 3 28 3 8; }
+.center-coord-unit { -fx-font-size: 12px; -color-current: -color-muted-foreground; }
+.center-violations { -fx-font-size: 14px; }
+.speed-select, .dark .speed-select { -fx-min-height: 28; -fx-pref-height: 28; -fx-max-height: 28; -fx-font-size: 12px; }
+.speed-select > .list-cell { -fx-font-size: 12px; }
+.select-xs, .dark .select-xs { -fx-font-size: 12px; }
+.select-xs > .list-cell { -fx-font-size: 12px; }

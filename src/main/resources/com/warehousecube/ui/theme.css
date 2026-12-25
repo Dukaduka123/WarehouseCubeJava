@@ -57,6 +57,7 @@
     -color-sidebar-border: #23252a;
     -color-sidebar-ring: #5b9bf0;
     -color-ring-50: rgba(91, 155, 240, 0.5);
+    -color-ring-40: rgba(91, 155, 240, 0.4);
     -color-primary-10: rgba(28, 100, 208, 0.1);
     -color-primary-15: rgba(28, 100, 208, 0.15);
     -color-primary-80: rgba(28, 100, 208, 0.8);
@@ -76,6 +77,8 @@
     -color-warning-15: rgba(242, 169, 15, 0.15);
     -color-warning-25: rgba(242, 169, 15, 0.25);
     -color-danger-10: rgba(220, 38, 38, 0.1);
+    -color-danger-5: rgba(220, 38, 38, 0.05);
+    -color-warning-30: rgba(242, 169, 15, 0.3);
     -color-danger-20: rgba(220, 38, 38, 0.2);
     -color-danger-90: rgba(220, 38, 38, 0.9);
     -color-foreground-5: rgba(22, 24, 28, 0.05);
@@ -172,6 +175,7 @@
     -color-sidebar-border: #1e2024;
     -color-sidebar-ring: #3d8df2;
     -color-ring-50: rgba(61, 141, 242, 0.5);
+    -color-ring-40: rgba(61, 141, 242, 0.4);
     -color-primary-10: rgba(47, 125, 230, 0.1);
     -color-primary-15: rgba(47, 125, 230, 0.15);
     -color-primary-80: rgba(47, 125, 230, 0.8);
@@ -191,6 +195,8 @@
     -color-warning-15: rgba(242, 169, 15, 0.15);
     -color-warning-25: rgba(242, 169, 15, 0.25);
     -color-danger-10: rgba(229, 72, 77, 0.1);
+    -color-danger-5: rgba(229, 72, 77, 0.05);
+    -color-warning-30: rgba(242, 169, 15, 0.3);
     -color-danger-20: rgba(229, 72, 77, 0.2);
     -color-danger-90: rgba(229, 72, 77, 0.9);
     -color-foreground-5: rgba(232, 233, 236, 0.05);

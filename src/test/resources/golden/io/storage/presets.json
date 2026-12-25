@@ -1,0 +1,364 @@
+{
+ "presets": [
+  {
+   "key": "dry_van_53",
+   "label": "53 ft dry van",
+   "note": "Swing doors. Tandem position slides; the rear support is a typical setting.",
+   "native_units": "imperial",
+   "truck": {
+    "preset": "dry_van_53",
+    "verified": false,
+    "length_cm": 1600.2,
+    "width_cm": 251.46,
+    "height_cm": 274.32,
+    "max_payload_kg": 20411.65665,
+    "door_width_cm": 248.92000000000002,
+    "door_height_cm": 269.24,
+    "clearance_top_cm": 0.0,
+    "clearance_rear_cm": 0.0,
+    "front_support_cm": 91.44,
+    "rear_support_cm": 1310.64,
+    "max_front_kg": null,
+    "max_rear_kg": null,
+    "axle_count": 2,
+    "floor_limit_kg_m2": null,
+    "structures": [],
+    "note": ""
+   }
+  },
+  {
+   "key": "dry_van_48",
+   "label": "48 ft dry van",
+   "note": "",
+   "native_units": "imperial",
+   "truck": {
+    "preset": "dry_van_48",
+    "verified": false,
+    "length_cm": 1447.8,
+    "width_cm": 251.46,
+    "height_cm": 274.32,
+    "max_payload_kg": 20411.65665,
+    "door_width_cm": 248.92000000000002,
+    "door_height_cm": 269.24,
+    "clearance_top_cm": 0.0,
+    "clearance_rear_cm": 0.0,
+    "front_support_cm": 91.44,
+    "rear_support_cm": 1188.72,
+    "max_front_kg": null,
+    "max_rear_kg": null,
+    "axle_count": 2,
+    "floor_limit_kg_m2": null,
+    "structures": [],
+    "note": ""
+   }
+  },
+  {
+   "key": "pup_28",
+   "label": "28 ft pup trailer",
+   "note": "Roll-up door opening is lower and narrower than the inside.",
+   "native_units": "imperial",
+   "truck": {
+    "preset": "pup_28",
+    "verified": false,
+    "length_cm": 833.12,
+    "width_cm": 251.46,
+    "height_cm": 269.24,
+    "max_payload_kg": 10205.828325,
+    "door_width_cm": 238.76,
+    "door_height_cm": 264.16,
+    "clearance_top_cm": 0.0,
+    "clearance_rear_cm": 0.0,
+    "front_support_cm": 91.44,
+    "rear_support_cm": 716.28,
+    "max_front_kg": null,
+    "max_rear_kg": null,
+    "axle_count": 1,
+    "floor_limit_kg_m2": null,
+    "structures": [],
+    "note": ""
+   }
+  },
+  {
+   "key": "straight_truck_26",
+   "label": "26 ft box truck",
+   "note": "Roll-up door.",
+   "native_units": "imperial",
+   "truck": {
+    "preset": "straight_truck_26",
+    "verified": false,
+    "length_cm": 792.48,
+    "width_cm": 243.84,
+    "height_cm": 243.84,
+    "max_payload_kg": 4535.9237,
+    "door_width_cm": 228.6,
+    "door_height_cm": 223.52,
+    "clearance_top_cm": 0.0,
+    "clearance_rear_cm": 0.0,
+    "front_support_cm": null,
+    "rear_support_cm": null,
+    "max_front_kg": null,
+    "max_rear_kg": null,
+    "axle_count": 2,
+    "floor_limit_kg_m2": null,
+    "structures": [],
+    "note": ""
+   }
+  },
+  {
+   "key": "reefer_53",
+   "label": "53 ft refrigerated trailer",
+   "note": "Insulation and the air chute reduce inside width and height.",
+   "native_units": "imperial",
+   "truck": {
+    "preset": "reefer_53",
+    "verified": false,
+    "length_cm": 1584.96,
+    "width_cm": 246.38,
+    "height_cm": 261.62,
+    "max_payload_kg": 19731.268095,
+    "door_width_cm": 243.84,
+    "door_height_cm": 254.0,
+    "clearance_top_cm": 0.0,
+    "clearance_rear_cm": 0.0,
+    "front_support_cm": 91.44,
+    "rear_support_cm": 1310.64,
+    "max_front_kg": null,
+    "max_rear_kg": null,
+    "axle_count": 2,
+    "floor_limit_kg_m2": null,
+    "structures": [],
+    "note": ""
+   }
+  },
+  {
+   "key": "box_truck_16",
+   "label": "16 ft box truck",
+   "note": "",
+   "native_units": "imperial",
+   "truck": {
+    "preset": "box_truck_16",
+    "verified": false,
+    "length_cm": 487.68,
+    "width_cm": 233.68,
+    "height_cm": 213.36,
+    "max_payload_kg": 2721.55422,
+    "door_width_cm": 220.98,
+    "door_height_cm": 198.12,
+    "clearance_top_cm": 0.0,
+    "clearance_rear_cm": 0.0,
+    "front_support_cm": null,
+    "rear_support_cm": null,
+    "max_front_kg": null,
+    "max_rear_kg": null,
+    "axle_count": 2,
+    "floor_limit_kg_m2": null,
+    "structures": [],
+    "note": ""
+   }
+  },
+  {
+   "key": "cargo_van",
+   "label": "Cargo van",
+   "note": "",
+   "native_units": "metric",
+   "truck": {
+    "preset": "cargo_van",
+    "verified": false,
+    "length_cm": 420.0,
+    "width_cm": 175.0,
+    "height_cm": 190.0,
+    "max_payload_kg": 1200.0,
+    "door_width_cm": 155.0,
+    "door_height_cm": 180.0,
+    "clearance_top_cm": 0.0,
+    "clearance_rear_cm": 0.0,
+    "front_support_cm": null,
+    "rear_support_cm": null,
+    "max_front_kg": null,
+    "max_rear_kg": null,
+    "axle_count": 2,
+    "floor_limit_kg_m2": null,
+    "structures": [],
+    "note": ""
+   }
+  },
+  {
+   "key": "container_20",
+   "label": "20 ft shipping container",
+   "note": "",
+   "native_units": "metric",
+   "truck": {
+    "preset": "container_20",
+    "verified": false,
+    "length_cm": 589.8,
+    "width_cm": 235.2,
+    "height_cm": 239.3,
+    "max_payload_kg": 28200.0,
+    "door_width_cm": 234.0,
+    "door_height_cm": 228.0,
+    "clearance_top_cm": 0.0,
+    "clearance_rear_cm": 0.0,
+    "front_support_cm": null,
+    "rear_support_cm": null,
+    "max_front_kg": null,
+    "max_rear_kg": null,
+    "axle_count": null,
+    "floor_limit_kg_m2": null,
+    "structures": [],
+    "note": ""
+   }
+  },
+  {
+   "key": "container_40",
+   "label": "40 ft shipping container",
+   "note": "",
+   "native_units": "metric",
+   "truck": {
+    "preset": "container_40",
+    "verified": false,
+    "length_cm": 1203.2,
+    "width_cm": 235.2,
+    "height_cm": 239.3,
+    "max_payload_kg": 26700.0,
+    "door_width_cm": 234.0,
+    "door_height_cm": 228.0,
+    "clearance_top_cm": 0.0,
+    "clearance_rear_cm": 0.0,
+    "front_support_cm": null,
+    "rear_support_cm": null,
+    "max_front_kg": null,
+    "max_rear_kg": null,
+    "axle_count": null,
+    "floor_limit_kg_m2": null,
+    "structures": [],
+    "note": ""
+   }
+  },
+  {
+   "key": "container_40hc",
+   "label": "40 ft high-cube container",
+   "note": "",
+   "native_units": "metric",
+   "truck": {
+    "preset": "container_40hc",
+    "verified": false,
+    "length_cm": 1203.2,
+    "width_cm": 235.2,
+    "height_cm": 269.8,
+    "max_payload_kg": 26500.0,
+    "door_width_cm": 234.0,
+    "door_height_cm": 258.5,
+    "clearance_top_cm": 0.0,
+    "clearance_rear_cm": 0.0,
+    "front_support_cm": null,
+    "rear_support_cm": null,
+    "max_front_kg": null,
+    "max_rear_kg": null,
+    "axle_count": null,
+    "floor_limit_kg_m2": null,
+    "structures": [],
+    "note": ""
+   }
+  },
+  {
+   "key": "eu_semi_136",
+   "label": "13.6 m European semi-trailer",
+   "note": "",
+   "native_units": "metric",
+   "truck": {
+    "preset": "eu_semi_136",
+    "verified": false,
+    "length_cm": 1360.0,
+    "width_cm": 245.0,
+    "height_cm": 270.0,
+    "max_payload_kg": 24000.0,
+    "door_width_cm": 245.0,
+    "door_height_cm": 265.0,
+    "clearance_top_cm": 0.0,
+    "clearance_rear_cm": 0.0,
+    "front_support_cm": 160.0,
+    "rear_support_cm": 930.0,
+    "max_front_kg": null,
+    "max_rear_kg": null,
+    "axle_count": 3,
+    "floor_limit_kg_m2": null,
+    "structures": [],
+    "note": ""
+   }
+  }
+ ],
+ "constants": {
+  "PROJECT_FORMAT": "warehousecube-project",
+  "PROJECT_VERSION": 2,
+  "PROJECT_EXTENSION": ".warehousecube",
+  "MAX_PROJECT_BYTES": 209715200,
+  "MAX_RECENT": 10,
+  "DEFAULT_PREFS": {
+   "units": {
+    "length": "in",
+    "weight": "lb"
+   },
+   "theme": "light",
+   "viewer": {}
+  },
+  "LENGTH_UNITS": [
+   "in",
+   "ft",
+   "cm",
+   "mm",
+   "m"
+  ],
+  "WEIGHT_UNITS": [
+   "lb",
+   "kg"
+  ],
+  "PRESET_ORDER": [
+   [
+    "dry_van_53",
+    "53 ft dry van"
+   ],
+   [
+    "dry_van_48",
+    "48 ft dry van"
+   ],
+   [
+    "pup_28",
+    "28 ft pup trailer"
+   ],
+   [
+    "straight_truck_26",
+    "26 ft box truck"
+   ],
+   [
+    "reefer_53",
+    "53 ft refrigerated trailer"
+   ],
+   [
+    "box_truck_16",
+    "16 ft box truck"
+   ],
+   [
+    "cargo_van",
+    "Cargo van"
+   ],
+   [
+    "container_20",
+    "20 ft shipping container"
+   ],
+   [
+    "container_40",
+    "40 ft shipping container"
+   ],
+   [
+    "container_40hc",
+    "40 ft high-cube container"
+   ],
+   [
+    "eu_semi_136",
+    "13.6 m European semi-trailer"
+   ]
+  ],
+  "app_version": "1.1.1",
+  "engine_version": "3.0.0"
+ }
+}

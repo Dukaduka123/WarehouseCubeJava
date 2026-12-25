@@ -50,6 +50,11 @@ public final class WindowHost implements Host {
 
     @Override
     public Promise<FileRef> pickFile(String accept) {
+        // development and scripted checks: the file named by this setting is "chosen" without a dialog (empty: nothing is chosen)
+        String scripted = System.getProperty("warehousecube.pick");
+        if (scripted != null) {
+            return Promise.resolved(loop, scripted.isEmpty() ? null : FileRef.of(java.nio.file.Path.of(scripted)));
+        }
         FileChooser chooser = new FileChooser();
         List<String> patterns = new ArrayList<>();
         if (accept != null) {

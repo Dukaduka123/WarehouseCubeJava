@@ -1,0 +1,192 @@
+[
+ {
+  "name": "api-truck-plan",
+  "file": "p01.warehousecube",
+  "full_same": true,
+  "plain": "p01.plain.json",
+  "plain_saved": "p01.plain.saved"
+ },
+ {
+  "name": "v1-small",
+  "file": "p02.warehousecube",
+  "full_same": true,
+  "plain": "p02.plain.json",
+  "plain_saved": "p02.plain.saved"
+ },
+ {
+  "name": "v1-small-indented-bom",
+  "file": "p03.warehousecube",
+  "full_same": true,
+  "plain": "p03.plain.json",
+  "plain_saved": "p03.plain.saved"
+ },
+ {
+  "name": "small-truck-plan",
+  "file": "p04.warehousecube",
+  "full_same": true,
+  "plain": "p04.plain.json",
+  "plain_saved": "p04.plain.saved"
+ },
+ {
+  "name": "small-two-trucks",
+  "file": "p05.warehousecube",
+  "full_same": true,
+  "plain": "p05.plain.json",
+  "plain_saved": "p05.plain.saved"
+ },
+ {
+  "name": "api-pallets-pending",
+  "file": "p06.warehousecube",
+  "full_same": true,
+  "plain": "p06.plain.json",
+  "plain_saved": "p06.plain.saved"
+ },
+ {
+  "name": "api-pallets-approved",
+  "file": "p07.warehousecube",
+  "full_same": true,
+  "plain": "p07.plain.json",
+  "plain_saved": "p07.plain.saved"
+ },
+ {
+  "name": "api-consolidation-proposed",
+  "file": "p08.warehousecube",
+  "full_same": true,
+  "plain": "p08.plain.json",
+  "plain_saved": "p08.plain.saved"
+ },
+ {
+  "name": "api-consolidation-approved-with-load",
+  "file": "p09.warehousecube",
+  "full_same": true,
+  "plain": "p09.plain.json",
+  "plain_saved": "p09.plain.saved"
+ },
+ {
+  "name": "edited-one-plan-moved",
+  "file": "p10.warehousecube",
+  "full_same": true,
+  "plain": "p10.plain.json",
+  "plain_saved": "p10.plain.saved"
+ },
+ {
+  "name": "edited-two-plans-moved",
+  "file": "p11.warehousecube",
+  "full_same": true,
+  "plain": "p11.plain.json",
+  "plain_saved": "p11.plain.saved"
+ },
+ {
+  "name": "edited-one-plan-unreadable",
+  "file": "p12.warehousecube",
+  "full_same": true,
+  "plain": "p12.plain.json",
+  "plain_saved": "p12.plain.saved"
+ },
+ {
+  "name": "edited-five-plans-unreadable",
+  "file": "p13.warehousecube",
+  "full_same": true,
+  "plain": "p13.plain.json",
+  "plain_saved": "p13.plain.saved"
+ },
+ {
+  "name": "edited-plans-refused-by-the-check",
+  "file": "p14.warehousecube",
+  "full_same": true,
+  "plain": "p14.plain.json",
+  "plain_saved": "p14.plain.saved"
+ },
+ {
+  "name": "edited-mixed-plans",
+  "file": "p15.warehousecube",
+  "full_same": true,
+  "plain": "p15.plain.json",
+  "plain_saved": "p15.plain.saved"
+ },
+ {
+  "name": "edited-flag-and-summary",
+  "file": "p16.warehousecube",
+  "full_same": true,
+  "plain": "p16.plain.json",
+  "plain_saved": "p16.plain.saved"
+ },
+ {
+  "name": "edited-units-removed",
+  "file": "p17.warehousecube",
+  "full_same": true,
+  "plain": "p17.plain.json",
+  "plain_saved": "p17.plain.saved"
+ },
+ {
+  "name": "edited-odd-summary",
+  "file": "p18.warehousecube",
+  "full_same": true,
+  "plain": "p18.plain.json",
+  "plain_saved": "p18.plain.saved"
+ },
+ {
+  "name": "edited-pallet-plan-moved",
+  "file": "p19.warehousecube",
+  "full_same": false,
+  "plain": "p19.plain.json",
+  "plain_saved": "p19.plain.saved",
+  "full": "p19.full.json",
+  "full_saved": "p19.full.saved"
+ },
+ {
+  "name": "edited-pending-pallet-plan-unreadable",
+  "file": "p20.warehousecube",
+  "full_same": false,
+  "plain": "p20.plain.json",
+  "plain_saved": "p20.plain.saved",
+  "full": "p20.full.json",
+  "full_saved": "p20.full.saved"
+ },
+ {
+  "name": "marked-both-pallet-plans-fail",
+  "file": "p21.warehousecube",
+  "full_same": false,
+  "plain": "p21.plain.json",
+  "plain_saved": "p21.plain.saved",
+  "full": "p21.full.json",
+  "full_saved": "p21.full.saved"
+ },
+ {
+  "name": "edited-pallets-contradict",
+  "file": "p22.warehousecube",
+  "full_same": false,
+  "plain": "p22.plain.json",
+  "plain_saved": "p22.plain.saved",
+  "full": "p22.full.json",
+  "full_saved": "p22.full.saved"
+ },
+ {
+  "name": "edited-consolidations-and-stacks",
+  "file": "p23.warehousecube",
+  "full_same": true,
+  "plain": "p23.plain.json",
+  "plain_saved": "p23.plain.saved"
+ },
+ {
+  "name": "sample Test case 1 - Home renovation, goal 1600 (stacking as in the file)",
+  "file": "p24.warehousecube",
+  "full_same": true,
+  "plain": "p24.plain.json",
+  "plain_saved": "p24.plain.saved"
+ },
+ {
+  "name": "sample Test case 2 - Flooring, 80 pallets, stacked",
+  "file": "p25.warehousecube",
+  "full_same": true,
+  "plain": "p25.plain.json",
+  "plain_saved": "p25.plain.saved"
+ },
+ {
+  "name": "sample Test case 3 - Mixed bathroom load, 1.3 trucks",
+  "file": "p26.warehousecube",
+  "full_same": true,
+  "plain": "p26.plain.json",
+  "plain_saved": "p26.plain.saved"
+ }
+]

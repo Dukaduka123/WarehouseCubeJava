@@ -1,0 +1,122 @@
+/* The freight table, the import dialog and the Freight section. Colours come from the theme's tokens. */
+
+/* ------------------------------------------------------------------ cells that are typed into */
+.text-field.cell-input, .dark .text-field.cell-input {
+    -in-border: transparent;
+    -in-bg: transparent;
+    -in-ring: transparent;
+    -fx-min-height: 28; -fx-pref-height: 28; -fx-max-height: 28;
+    -fx-padding: 0 6 0 6;
+    -fx-font-size: 12px;
+    -fx-background-radius: 3;
+    -fx-border-width: 2, 1;
+    -fx-border-insets: -2, 0;
+    -fx-border-radius: 6, 4;
+    -fx-prompt-text-fill: -color-muted-foreground;
+}
+.text-field.cell-input:hover { -in-border: -color-input; }
+.text-field.cell-input:focused, .dark .text-field.cell-input:focused { -in-border: -color-ring; -in-bg: -color-card; -in-ring: -color-ring-40; }
+.text-field.cell-input:invalid, .dark .text-field.cell-input:invalid { -in-border: -color-danger; -in-bg: -color-danger-5; }
+.text-field.cell-input:invalid:focused, .dark .text-field.cell-input:invalid:focused { -in-border: -color-ring; -in-bg: -color-card; -in-ring: -color-ring-40; }
+.text-field.cell-num { -fx-alignment: center-right; -fx-font-family: "Geist Tnum"; }
+.text-field.cell-unknown { -fx-prompt-text-fill: -color-warning-fg; }
+.text-field.cell-unknown:blank { -fx-font-style: italic; }
+
+.combo-box-base.cell-select, .dark .combo-box-base.cell-select {
+    -in-border: transparent;
+    -in-bg: transparent;
+    -fx-min-height: 28; -fx-pref-height: 28; -fx-max-height: 28;
+    -fx-font-size: 12px;
+}
+.combo-box-base.cell-select:hover { -in-border: -color-input; }
+.combo-box-base.cell-select:focus-visible, .combo-box-base.cell-select:showing { -in-border: -color-ring; }
+.combo-box-base.cell-select > .list-cell { -fx-padding: 0 0 0 4; -fx-font-size: 12px; }
+.combo-box-base.cell-select > .arrow-button { -fx-padding: 0 5 0 3; }
+
+.cell-remove {
+    -fx-background-color: transparent;
+    -fx-background-radius: 4;
+    -fx-background-insets: 0;
+    -fx-border-color: transparent;
+    -fx-border-width: 2;
+    -fx-border-radius: 6;
+    -fx-border-insets: -2;
+    -fx-padding: 4;
+    -fx-cursor: hand;
+    -color-current: -color-muted-foreground;
+}
+.cell-remove:hover { -fx-background-color: -color-muted; -color-current: -color-danger-fg; }
+.cell-remove:focus-visible { -fx-border-color: -color-ring; }
+
+/* ------------------------------------------------------------------ headers that sort */
+.sort-head {
+    -fx-background-color: transparent;
+    -fx-background-insets: 0;
+    -fx-background-radius: 0;
+    -fx-border-color: transparent;
+    -fx-border-width: 2;
+    -fx-border-insets: 0;
+    -fx-padding: 0 6 0 6;
+    -fx-font-size: 12px;
+    -fx-font-family: "Geist Medium";
+    -fx-text-fill: -color-current;
+    -fx-graphic-text-gap: 4;
+    -fx-cursor: hand;
+    -color-current: -color-muted-foreground;
+}
+.sort-head:hover, .sort-head.sorted { -color-current: -color-foreground; }
+.sort-head:focus-visible { -fx-border-color: -color-ring; }
+
+/* a pill that is a button */
+.pill-button {
+    -fx-background-color: transparent;
+    -fx-background-insets: 0;
+    -fx-padding: 0;
+    -fx-border-color: transparent;
+    -fx-border-width: 2;
+    -fx-border-insets: -2;
+    -fx-border-radius: 6;
+    -fx-cursor: hand;
+}
+.pill-button:focus-visible { -fx-border-color: -color-ring; }
+
+/* ------------------------------------------------------------------ import */
+.import-panel {
+    -fx-border-color: -color-border;
+    -fx-border-width: 1;
+    -fx-border-radius: 4.8;
+    -fx-background-radius: 4.8;
+}
+.import-panel-head {
+    -fx-padding: 8 12 8 12;
+    -fx-border-color: transparent transparent -color-border transparent;
+    -fx-border-width: 0 0 1 0;
+}
+.import-summary {
+    -fx-background-color: -color-card;
+    -fx-background-radius: 4.8;
+    -fx-border-color: -color-border;
+    -fx-border-width: 1;
+    -fx-border-radius: 4.8;
+    -fx-padding: 8 12 8 12;
+}
+.combo-box-base.map-select { -fx-min-height: 28; -fx-pref-height: 28; -fx-max-height: 28; -fx-font-size: 12px; }
+.combo-box-base.map-select > .list-cell { -fx-font-size: 12px; }
+.combo-box-base.needs-unit, .dark .combo-box-base.needs-unit { -in-border: -color-destructive; -in-ring: -color-warning-30; }
+.text-field.fix-input, .dark .text-field.fix-input {
+    -in-border: -color-danger;
+    -in-bg: -color-danger-5;
+    -in-ring: transparent;
+    -fx-min-height: 24; -fx-pref-height: 24; -fx-max-height: 24;
+    -fx-padding: 0 4 0 4;
+    -fx-font-size: 12px;
+    -fx-font-family: "Geist Tnum";
+    -fx-background-radius: 3;
+    -fx-border-width: 2, 1;
+    -fx-border-insets: -2, 0;
+    -fx-border-radius: 6, 4;
+}
+.text-field.fix-input:focused, .dark .text-field.fix-input:focused { -in-ring: -color-ring; }
+.import-option { -fx-label-padding: 0 0 0 6; }
+.import-option.text-xs { -fx-font-size: 12px; }
+.import-radio { -fx-label-padding: 0 0 0 4; -fx-font-size: 14px; }

@@ -127,12 +127,12 @@ public final class Models {
      * A total of floats. Every total in the engine is formed this way: the rounding error of each
      * addition is carried along and added back at the end, so a long total does not drift.
      */
-    static final class Sum {
+    public static final class Sum {
         private double total;
         private double carry;
         private boolean started;
 
-        void add(double x) {
+        public void add(double x) {
             if (!started) {
                 total = 0.0 + x;
                 started = true;
@@ -147,7 +147,7 @@ public final class Models {
             total = t;
         }
 
-        double value() {
+        public double value() {
             // the carry must not turn an infinite or overflowed total into "not a number"
             if (carry != 0.0 && !Double.isInfinite(carry) && !Double.isNaN(carry)) {
                 return total + carry;

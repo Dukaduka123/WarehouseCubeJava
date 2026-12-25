@@ -1,0 +1,98 @@
+/* Building blocks of the pallet sections. Colours come from the theme's tokens. */
+
+.wh-page { -fx-background-color: -color-background; }
+
+.scroll-pane.wh-side {
+    -fx-background-color: -color-card;
+    -fx-border-color: transparent -color-border transparent transparent;
+    -fx-border-width: 0 1 0 0;
+    -color-current: -color-card-foreground;
+}
+
+.wh-block {
+    -fx-padding: 12;
+    -fx-spacing: 8;
+    -fx-border-color: transparent transparent -color-border transparent;
+    -fx-border-width: 0 0 1 0;
+}
+.wh-block.wh-block-last { -fx-border-width: 0; }
+
+.wh-stat {
+    -fx-background-color: -color-card;
+    -fx-background-radius: 4.8;
+    -fx-border-color: -color-border;
+    -fx-border-width: 1;
+    -fx-border-radius: 4.8;
+    -fx-padding: 6 10 6 10;
+}
+.wh-stat-value { -fx-font-size: 16px; -fx-font-family: "Geist Tnum Medium"; }
+.wh-note { -fx-font-size: 11px; -fx-line-spacing: 1.1px; -color-current: -color-muted-foreground; }
+
+.wh-job {
+    -fx-background-color: -color-card;
+    -fx-background-radius: 4.8;
+    -fx-border-color: -color-border;
+    -fx-border-width: 1;
+    -fx-border-radius: 4.8;
+    -fx-padding: 8 10 8 10;
+    -fx-spacing: 8;
+}
+
+/* a segmented choice: two or more buttons in one bordered card */
+.wh-switch {
+    -fx-background-color: -color-card;
+    -fx-background-radius: 4.8;
+    -fx-border-color: -color-border;
+    -fx-border-width: 1;
+    -fx-border-radius: 4.8;
+    -fx-padding: 2;
+}
+.wh-switch > .button {
+    -fx-background-color: transparent;
+    -fx-background-radius: 4;
+    -fx-background-insets: 0;
+    -fx-border-color: transparent;
+    -fx-border-width: 2;
+    -fx-border-radius: 6;
+    -fx-border-insets: -2;
+    -fx-min-height: 28; -fx-pref-height: 28; -fx-max-height: 28;
+    -fx-padding: 0 10 0 10;
+    -fx-font-size: 14px;
+    -fx-font-family: "Geist Medium";
+    -fx-text-fill: -color-current;
+    -fx-cursor: hand;
+}
+.wh-switch > .button:hover { -fx-background-color: -color-muted; }
+.wh-switch > .button:pressed-on { -fx-background-color: -color-secondary; -color-current: -color-secondary-foreground; }
+.wh-switch > .button:focus-visible { -fx-border-color: -color-ring; }
+
+/* an input of a table row: 28 high */
+.text-field.wh-input-sm { -fx-min-height: 28; -fx-pref-height: 28; -fx-max-height: 28; -fx-padding: 2 9 2 9; }
+
+/* ------------------------------------------------------------------ long tables */
+.row-list {
+    -fx-border-color: -color-border;
+    -fx-border-width: 1;
+    -fx-border-radius: 4.8;
+    -fx-background-radius: 4.8;
+}
+.row-list-header-band {
+    -fx-background-color: -color-muted;
+    -fx-background-radius: 3.8 3.8 0 0;
+    -fx-border-color: transparent transparent -color-border transparent;
+    -fx-border-width: 0 0 1 0;
+}
+.row-list-header { -color-current: -color-muted-foreground; }
+.row-list .list-view { -fx-background-color: transparent; -fx-padding: 0; -fx-background-insets: 0; }
+.row-list .list-view:focused { -fx-background-color: transparent; }
+.row-list .list-cell.row-cell,
+.row-list .list-cell.row-cell:filled:hover,
+.row-list .list-cell.row-cell:filled:selected {
+    -fx-background-color: transparent;
+    -fx-padding: 0;
+}
+.grid-row.row-line {
+    -fx-border-color: transparent transparent -color-border transparent;
+    -fx-border-width: 0 0 1 0;
+}
+.grid-row.row-danger { -fx-background-color: -color-danger-5; }
