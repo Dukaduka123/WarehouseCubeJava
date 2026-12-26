@@ -142,6 +142,54 @@ breaks down as it does in the original: a `truck` or `settings` that is not a ma
 `plan.summary` when it is needed. `Storage` calls `recheck` only on records that have passed its
 own shape checks.
 
+## Airbags (`core.Airbags`)
+
+An addition of version 1.2.0 that the earlier application does not have; it reads a plan record
+and changes nothing, so it has no reference data.
+
+```java
+Map options(Map given)                       // {min_gap_cm, max_gap_cm}; defaults 10.0 and 45.0
+Map of(Map record, Map truck, Map options)   // truck null: record.plan.truck; options null: the defaults
+```
+
+`of` returns `bags` (each `id` A1…, `x`, `y`, `z`, `length`, `width`, `height` in cm: the box
+the inflated bag occupies; `gap_cm`; `across` "width" or "length"; `between`: two labels, or a
+label and "left wall" / "right wall" / "front wall"; `volume_m3`), `count`, `volume_m3`,
+`too_wide` (the same fields without `id`, for gaps wider than `max_gap_cm`),
+`too_wide_volume_m3` and `options`. Lengths are rounded to 0.01 cm, volumes to 0.0001 m³.
+`options` throws `IllegalArgumentException` with words for the user when a width is not a
+number greater than 0 or the largest is below the smallest.
+
+The rule, in the order the class applies it (its Javadoc has the detail):
+
+1. The placed units of `record.units` (`x`, `y`, `z`, `l`, `w`, `h`, already turned) are grouped
+   into columns: a unit above the floor whose middle lies over a column that begins lower joins
+   it. A column has the footprint of its bottom unit and reaches to its highest top; it is named
+   "A + B", or "A + N more" for more than two units.
+2. Faces: across the width every column against every column further right and against both
+   side walls (`y = 0`, `y = width_cm`); along the length every column against every column
+   further back and against the front wall (`x = 0`). Nothing faces the doors.
+3. The void between two faces: the stretch they share in the other horizontal direction, the
+   heights they share, the distance between them. Less than 30 cm (`MIN_FACE_CM`) shared along
+   or up: no gap.
+4. Whatever stands in the void (other columns, the truck's structures and keep-clear areas)
+   is cut out of the stretch; pieces of at least 30 cm remain as gaps. Structures are not walls:
+   the plan treats them as obstacles to placement, and so does this class.
+5. Gaps below `min_gap_cm` are dropped; up to `max_gap_cm` they are airbags; wider ones go to
+   `too_wide`.
+6. Order: `x`, then `y`, then `z`. A gap that shares space with one already kept is dropped
+   (airbags are kept before gaps that are too wide).
+
+`app.Api` method `wh_airbags`: `{project, which?: "pending" | "approved", min_gap_cm?,
+max_gap_cm?}` → `{ok, plan_id, which, airbags}`. Only `project.load.pending` and
+`project.load.plan` are read; without `which` the pending plan, else the approved one.
+Refusals: `There is no pallet loading plan yet. Plan the load first.`, `There is no pending
+pallet loading plan.` (or `approved`), `That plan is not known: ask for the pending or the
+approved plan.`, and the words of `options`. The Load Planner keeps the two widths for the
+session (the preferences keep only the keys they know and are shared with the earlier
+application). Tests: `AirbagsTest`, `ApiAirbagsTest`, `PlannerAirbagsTest`; in the window
+`com.warehousecube.app.AirbagCheck` (test sources).
+
 ## For the reference tests
 
 Package-private hooks, set by `LoadPlanCases.fix` and reset by `unfix`:

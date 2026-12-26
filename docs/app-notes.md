@@ -7,7 +7,7 @@ server.
 | Class | What it is |
 |---|---|
 | `Backend` | the one method the interface calls: `String call(String method, String paramsJson)` |
-| `Api` | the backend: 30 methods, every answer a JSON object with `ok` |
+| `Api` | the backend: 31 methods (the 30 of the earlier application and `wh_airbags`), every answer a JSON object with `ok` |
 | `Args` | reading the parts of a request (what is missing, what is of the wrong kind) |
 | `Jobs`, `Jobs.Job` | optimizations and pallet jobs in the background, with progress and cancellation |
 | `Desktop`, `FxDesktop` | the system's file dialogs, as the API sees them, and on the JavaFX window |
@@ -242,6 +242,9 @@ by pages, page sizes, pictures per page and text.
 
 Every optimization in the sessions has a time limit far above what it needs, so the searches end by
 themselves; the script refuses to record a plan whose search was cut short.
+
+`wh_airbags` (the airbags of a pallet loading plan, see `loadplan-notes.md`) is not in the
+sessions: the earlier application has no such method. `ApiAirbagsTest` covers it.
 
 Further tests: `ApiCancelTest` (a long Maximum Cube search stopped while it runs),
 `ApiLargeLoadTest` (10,000 units; other calls answer while the optimization runs), `SelfTestTest`,

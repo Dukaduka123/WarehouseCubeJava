@@ -92,6 +92,10 @@ public final class Labels {
     public static final String DECK_COLOR = "#b08a5a";
     public static final String UNVERIFIED = "#c2410c";
 
+    /** Colour and legend text of an airbag in the trailer: a colour no kind of pallet has; drawn see-through. */
+    public static final String AIRBAG_COLOR = "#d6409f";
+    public static final String AIRBAG_LABEL = "Airbag";
+
     /** Where a pallet goes, in the loader's words and units. {@code lengthUnit} is the unit lengths are shown in. */
     public static String positionText(Map<String, Object> unit, String lengthUnit) {
         Double x = Docs.num(unit, "x");

@@ -13,6 +13,7 @@ import com.warehousecube.ui.kit.Ui;
 import com.warehousecube.ui.kit.UnitField;
 import com.warehousecube.ui.lib.Docs;
 import com.warehousecube.ui.lib.Units;
+import com.warehousecube.ui.state.Api;
 import com.warehousecube.ui.state.AppState;
 import com.warehousecube.ui.state.Store;
 import java.util.ArrayList;
@@ -68,6 +69,8 @@ public final class PlannerScreen extends Page {
     private final UnitField maxGross;
     private final UnitField liftWeight;
     private final UnitField liftHeight;
+    private final UnitField airbagMin;
+    private final UnitField airbagMax;
     private final Btn planButton = new Btn("Plan the load", Lucide.ROUTE).size(Btn.Size.LG).iconSize(16).tid("plan-load");
 
     // ---- the plan
@@ -89,9 +92,18 @@ public final class PlannerScreen extends Page {
     private Block headBlock;
     private Block resultBlock;
     private Block leftOutBlock;
+    private Block airbagBlock;
     private Block unitsBlock;
     private Block versionsBlock;
     private String selected;
+
+    // ---- the airbags of the record on screen. The two widths are kept here, for the session: the preferences keep only what
+    // ---- they know, and the project file is not given anything new.
+    private Double airbagMinTyped;
+    private Double airbagMaxTyped;
+    private Object[] airbagAsked = {};
+    private Map<String, Object> airbagRecord;
+    private Map<String, Object> airbags;
 
     public PlannerScreen(Store store) {
         super("section-planner-page");
@@ -114,6 +126,11 @@ public final class PlannerScreen extends Page {
         liftWeight = new UnitField(store, "Equipment lifts up to", UnitField.Quantity.WEIGHT).min(0.0).onChange(v -> set(Docs.of("equipment_max_kg", v)));
         liftHeight = new UnitField(store, "Equipment lift height", UnitField.Quantity.LENGTH).min(0.0)
                 .onChange(v -> set(Docs.of("equipment_lift_height_cm", v)));
+
+        airbagMin = new UnitField(store, "Airbag from gap", UnitField.Quantity.LENGTH).required(true).testId("airbag-min-gap")
+                .onChange(v -> airbagRange(v, airbagMaxCm()));
+        airbagMax = new UnitField(store, "up to", UnitField.Quantity.LENGTH).required(true).testId("airbag-max-gap")
+                .onChange(v -> airbagRange(airbagMinCm(), v));
 
         getChildren().addAll(side(), Ui.grow(centre()));
         Watch.on(this, store, s -> new Object[] {s.wh(), Store.activeTruck(s), Docs.map(s.project(), "load"), Docs.map(s.project(), "pallet_settings"),
@@ -161,6 +178,60 @@ public final class PlannerScreen extends Page {
         store.whAct(PlannerModel.modeAction(m, reserveNow != null ? reserveNow : Vals.truthy(load, "reserve")), true);
     }
 
+    /** The smallest gap that gets an airbag: what the user typed, else the usual width in the unit of the project. */
+    private double airbagMinCm() {
+        return airbagMinTyped != null ? airbagMinTyped : PlannerModel.airbagMinGap(Store.lengthUnit(store.get()));
+    }
+
+    /** The widest gap one airbag fills: what the user typed, else the usual width in the unit of the project. */
+    private double airbagMaxCm() {
+        return airbagMaxTyped != null ? airbagMaxTyped : PlannerModel.airbagMaxGap(Store.lengthUnit(store.get()));
+    }
+
+    /** The two widths between which a gap gets an airbag were changed: taken when they are a range, and the airbags worked out anew. */
+    private void airbagRange(Double min, Double max) {
+        boolean usable = PlannerModel.airbagRange(min, max);
+        airbagMax.error(min != null && max != null && min > 0 && max > 0 && max < min ? "Smaller than the first width" : null);
+        if (!usable || (min == airbagMinCm() && max == airbagMaxCm())) {
+            return;
+        }
+        airbagMinTyped = min;
+        airbagMaxTyped = max;
+        render();
+    }
+
+    /**
+     * Ask the backend for the airbags of the record on screen, once for a record and a pair of widths. The answer for a record
+     * that is no longer the one on screen, or for widths that were changed meanwhile, is dropped.
+     */
+    private void askAirbags(Map<String, Object> record, boolean pending) {
+        double min = airbagMinCm();
+        double max = airbagMaxCm();
+        if (airbagAsked.length == 3 && airbagAsked[0] == record && airbagAsked[1].equals(min) && airbagAsked[2].equals(max)) {
+            return;
+        }
+        Object[] asked = {record, min, max};
+        airbagAsked = asked;
+        store.api().call("wh_airbags", Docs.of("project", Docs.of("load", Docs.of(pending ? "pending" : "plan", record)),
+                "which", pending ? "pending" : "approved", "min_gap_cm", min, "max_gap_cm", max))
+                .thenRun(answer -> {
+                    if (airbagAsked == asked) {
+                        airbagRecord = record;
+                        airbags = Docs.map(answer, "airbags");
+                        render();
+                    }
+                })
+                .rescue(e -> {
+                    if (airbagAsked == asked) {
+                        airbagRecord = null;
+                        airbags = null;
+                        store.toasts().error("The airbags could not be worked out", Api.errorText(e));
+                        render();
+                    }
+                    return null;
+                });
+    }
+
     private Map<String, Object> settings() {
         return Docs.map(store.get().project(), "pallet_settings");
     }
@@ -195,11 +266,14 @@ public final class PlannerScreen extends Page {
 
         Block type = new Block("Pallet type", new CardGrid(8, 2, length, width, deck, maxHeight, tare, maxGross, liftWeight, liftHeight));
 
+        Block bags = new Block("Airbags", new CardGrid(8, 2, airbagMin, airbagMax), Ui.wrapped("A gap in the plan between these two widths gets an "
+                + "airbag. Wider gaps are listed for blocking or bracing.", "text-xs text-muted-foreground"));
+
         planButton.setMaxWidth(Double.MAX_VALUE);
         planButton.onClick(() -> store.startWhJob("load_plan"));
         Block plan = new Block(planButton, new JobProgress(store), new SafetyNote()).noBorder();
         setFocusTraversable(false);
-        return new Side(truckBlock, planning, stacking, volume, type, plan);
+        return new Side(truckBlock, planning, stacking, volume, bags, type, plan);
     }
 
     private void commitGoal() {
@@ -323,6 +397,10 @@ public final class PlannerScreen extends Page {
         field(liftWeight, Docs.num(settings, "equipment_max_kg"), busy);
         field(liftHeight, Docs.num(settings, "equipment_lift_height_cm"), busy);
 
+        // ---- the airbag widths: the usual ones of the unit until the user types others
+        airbagMin.value(airbagMinCm());
+        airbagMax.value(airbagMaxCm());
+
         Map<String, Object> approved = Docs.map(load, "plan");
         Map<String, Object> pending = Docs.map(load, "pending");
         planButton.text(PlannerModel.planButton(approved != null || pending != null));
@@ -360,6 +438,9 @@ public final class PlannerScreen extends Page {
         if (record == null) {
             recordPanel = null;
             recordId = null;
+            airbagAsked = new Object[] {};
+            airbagRecord = null;
+            airbags = null;
             if (memo.changed("slot", (Object) null)) {
                 slot.getChildren().setAll(new Empty("No pallet loading plan yet")
                         .words("Choose a planning mode and press Plan the load. The trailer is planned from the pallets, by the same engine and under "
@@ -375,6 +456,7 @@ public final class PlannerScreen extends Page {
             memo.changed("slot", id);
             slot.getChildren().setAll(recordPanel);
         }
+        askAirbags(record, record == pending);
         record(record, record == pending, busy, lengthUnit, weightUnit, Docs.maps(load, "versions"));
     }
 
@@ -403,9 +485,10 @@ public final class PlannerScreen extends Page {
         headBlock = new Block();
         resultBlock = new Block("Result");
         leftOutBlock = new Block("Left out, and why");
+        airbagBlock = new Block("Airbags").tid("plan-airbag-block");
         unitsBlock = new Block("Pallets in loading order");
         versionsBlock = new Block("Version history").noBorder();
-        VBox column = new VBox(headBlock, resultBlock, leftOutBlock, unitsBlock, versionsBlock);
+        VBox column = new VBox(headBlock, resultBlock, airbagBlock, leftOutBlock, unitsBlock, versionsBlock);
         column.setFillWidth(true);
         ScrollPane aside = new ScrollPane(column);
         aside.getStyleClass().add("wh-aside");
@@ -425,7 +508,9 @@ public final class PlannerScreen extends Page {
         Map<String, Object> m = Docs.map(record, "metrics");
         Map<String, Object> plan = Docs.map(record, "plan");
         boolean valid = Vals.truthy(plan, "valid");
-        trailer.record(record).selected(selected);
+        // the airbags that were worked out for this plan (a plan keeps its id while the project around it changes); for another plan, none until its own arrive
+        Map<String, Object> bags = airbagRecord != null && Vals.str(airbagRecord, "id").equals(Vals.str(record, "id")) && PlannerModel.hasAirbags(airbags) ? airbags : null;
+        trailer.record(record).airbags(bags == null ? null : Docs.maps(bags, "bags")).selected(selected);
         Data.set(Tid.find(recordPanel, "plan-panel"), "pending", String.valueOf(pending));
 
         // ---- what it is, and the decision
@@ -470,9 +555,14 @@ public final class PlannerScreen extends Page {
         }
 
         // ---- the result
-        if (memo.changed("result", record, lengthUnit, weightUnit)) {
+        if (memo.changed("result", record, lengthUnit, weightUnit, bags)) {
             CardGrid grid = new CardGrid(8, 2);
-            for (PlannerModel.Figure f : PlannerModel.figures(record, lengthUnit, weightUnit)) {
+            List<PlannerModel.Figure> figures = new ArrayList<>(PlannerModel.figures(record, lengthUnit, weightUnit));
+            if (bags != null) {
+                // after the first row of tiles, so that it is seen without scrolling
+                figures.add(Math.min(2, figures.size()), PlannerModel.airbagFigure(bags, lengthUnit));
+            }
+            for (PlannerModel.Figure f : figures) {
                 Stat stat = WhStyles.wrapping(new Stat(f.label(), f.value()).note(f.note()).tone(f.tone()));
                 if (f.tid() != null) {
                     stat.tid(f.tid());
@@ -496,6 +586,39 @@ public final class PlannerScreen extends Page {
                 nodes.add(Ui.wrapped(n, "text-xs text-muted-foreground"));
             }
             resultBlock.content(nodes.toArray(new Node[0]));
+        }
+
+        // ---- the airbags: gaps one bag does not fill, the bags one by one, and what the list is and is not
+        WhStyles.vis(airbagBlock, bags != null);
+        if (bags != null && memo.changed("airbags", bags, lengthUnit)) {
+            List<Node> nodes = new ArrayList<>();
+            String tooWide = PlannerModel.airbagTooWide(bags, lengthUnit);
+            if (tooWide != null) {
+                nodes.add(Tid.set(Ui.wrapped(tooWide, "text-sm text-warning-fg"), "plan-airbags-too-wide"));
+            }
+            VBox list = new VBox();
+            list.getStyleClass().add("wh-rows");
+            Tid.set(list, "plan-airbag-list");
+            for (Map<String, Object> bag : Docs.maps(bags, "bags")) {
+                Label id = Ui.text(Vals.str(bag, "id"), "tnum text-sm text-muted-foreground");
+                Ui.fixed(id, 32, -1);
+                VBox words = new VBox(Ui.wrapped(PlannerModel.airbagWhere(bag), "text-sm font-medium"),
+                        Ui.wrapped(PlannerModel.airbagLine(bag, lengthUnit), "text-xs text-muted-foreground"));
+                words.setMinWidth(0);
+                HBox row = new HBox(8, id, Ui.grow(words));
+                row.setAlignment(Pos.TOP_LEFT);
+                row.setPadding(new Insets(6, 10, 6, 10));
+                row.getStyleClass().add("wh-rows-item");
+                Tid.set(row, "plan-airbag");
+                Data.set(row, "airbag", Vals.str(bag, "id"));
+                list.getChildren().add(row);
+            }
+            if (!list.getChildren().isEmpty()) {
+                Ui.pseudo(list.getChildren().get(list.getChildren().size() - 1), "last", true);
+                nodes.add(list);
+            }
+            nodes.add(Tid.set(Ui.wrapped(PlannerModel.AIRBAG_NOTE, "text-xs text-muted-foreground"), "plan-airbag-note"));
+            airbagBlock.content(nodes.toArray(new Node[0]));
         }
 
         // ---- what was left out

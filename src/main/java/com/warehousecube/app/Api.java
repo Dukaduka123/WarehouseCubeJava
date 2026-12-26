@@ -1,5 +1,6 @@
 package com.warehousecube.app;
 
+import com.warehousecube.core.Airbags;
 import com.warehousecube.core.LoadPlan;
 import com.warehousecube.core.Palletize;
 import com.warehousecube.core.Planner;
@@ -171,6 +172,7 @@ public final class Api implements Backend {
             case "wh_apply": return whApply(p);
             case "wh_import": return whImport(p);
             case "wh_job_start": return whJobStart(p);
+            case "wh_airbags": return whAirbags(p);
             case "export_pallets_xlsx": return exportPalletsXlsx(p);
             case "print_pallets": return printPallets(p);
             case "project_save": return projectSave(p);
@@ -699,6 +701,46 @@ public final class Api implements Backend {
         request.put("request", Py.truthy(p.get("request")) ? p.get("request") : new LinkedHashMap<String, Object>());
         Map<String, Object> out = ok();
         out.put("job_id", jobs.start(request).id);
+        return out;
+    }
+
+    /**
+     * The airbags of a pallet loading plan of the project: where the plan leaves gaps that one
+     * airbag fills, how much space those bags take up, and the gaps that are too wide for one.
+     * {@code which} is "pending" (the new plan that waits for a decision) or "approved"; without
+     * it the plan the Load Planner shows first: the pending one, else the approved one.
+     * {@code min_gap_cm} and {@code max_gap_cm} are optional. Nothing is changed or stored.
+     */
+    private Map<String, Object> whAirbags(Map<String, Object> p) {
+        Map<String, Object> project = Args.project(p.get("project"));
+        Map<String, Object> load = Args.recordOrEmpty(project.get("load"), "get");
+        Object which = p.get("which");
+        if (which != null && !"pending".equals(which) && !"approved".equals(which)) {
+            throw new Planner.PlanError("That plan is not known: ask for the pending or the approved plan.");
+        }
+        Map<String, Object> pending = Args.record(load.get("pending"), "get");
+        Map<String, Object> approved = Args.record(load.get("plan"), "get");
+        Map<String, Object> record = "pending".equals(which) ? pending : "approved".equals(which) ? approved : pending != null ? pending : approved;
+        if (record == null) {
+            throw new Planner.PlanError(which == null ? "There is no pallet loading plan yet. Plan the load first."
+                    : "There is no " + which + " pallet loading plan.");
+        }
+        Map<String, Object> options = new LinkedHashMap<>();
+        for (String k : List.of("min_gap_cm", "max_gap_cm")) {
+            if (p.get(k) != null) {
+                options.put(k, p.get(k));
+            }
+        }
+        Map<String, Object> airbags;
+        try {
+            airbags = Airbags.of(record, null, options);
+        } catch (IllegalArgumentException e) {
+            throw new Planner.PlanError(e.getMessage());
+        }
+        Map<String, Object> out = ok();
+        out.put("plan_id", record.get("id"));
+        out.put("which", record == pending ? "pending" : "approved");
+        out.put("airbags", airbags);
         return out;
     }
 

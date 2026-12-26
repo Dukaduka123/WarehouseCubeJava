@@ -34,7 +34,7 @@ Contents:
 
 1. [Feature by feature](#1-feature-by-feature)
 2. [Known differences](#2-known-differences)
-   - [Deliberate difference](#deliberate-difference)
+   - [Deliberate differences](#deliberate-differences)
    - [Technical differences](#technical-differences)
    - [Limits and unverified items](#limits-and-unverified-items)
 3. [Inconsistencies of the earlier application](#3-inconsistencies-of-the-earlier-application)
@@ -169,9 +169,9 @@ The build was not ported; it was made anew for Java. Its parts correspond as fol
 Every difference that the notes of the parts report is listed here, with its source. Nothing is
 left out on the grounds that it is small.
 
-### Deliberate difference
+### Deliberate differences
 
-There is one.
+There are two: one changed rule (D1) and one function the earlier application does not have (D2).
 
 **D1. In Consolidation, *Approve* is enabled for a plan that stacks whole pallets.**
 In the earlier application the *Approve* button was disabled whenever a plan moved no box, and a
@@ -181,6 +181,18 @@ the confirmation dialog for stacks exists (feature checklist, section 8). Here a
 plan can be approved when it passed its checks and has steps to carry out
 (`ConsolidationModel.approveDisabled`), so a stacking plan can be approved, ticked off and
 confirmed. Source: `ui-guide.md`, "Pallet workflow screens".
+
+**D2. Airbags in the Load Planner (from version 1.2.0).**
+The earlier application has nothing of the kind. Where a pallet loading plan leaves a gap of at
+least 10 cm (4 in) and at most 45 cm (18 in) between neighbouring freight, or between freight
+and a side wall or the front wall, the Load Planner shows an airbag in it: a tile with their
+number and the space they take up in total, a list with one row per bag, their boxes in the 3D
+view with a legend entry, and a line for gaps too wide for one bag. The two widths can be
+changed for the session. It is an addition only: `core.Airbags` works on the positions of a
+stored plan and changes nothing; `app.Api` has one more method, `wh_airbags` (31 instead of 30);
+plans, project files, preferences, every other method, the printed pages and the workbooks are
+as before, so a project still opens in the earlier application and the recorded sessions still
+replay unchanged. Source: `loadplan-notes.md`, "Airbags"; `user-guide.md`, section 7.
 
 ### Technical differences
 

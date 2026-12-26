@@ -183,6 +183,27 @@ public final class PalletScene {
         return new Trailer(byStep, outline, parts);
     }
 
+    /**
+     * The airbags of a plan (the {@code bags} of the backend's answer) as boxes for the viewer. They belong to no step of the
+     * loading sequence and to no freight line: step 0, so that they are there whatever part of the sequence is shown, and line -1.
+     */
+    public static List<Map<String, Object>> airbagParts(List<Map<String, Object>> bags) {
+        List<Map<String, Object>> parts = new ArrayList<>();
+        for (int i = 0; i < bags.size(); i++) {
+            Map<String, Object> b = bags.get(i);
+            Map<String, Object> part = blankPlacement(0, -1, i + 1, box(Vals.num(b, "x"), Vals.num(b, "y"), Vals.num(b, "z"),
+                    Vals.num(b, "length"), Vals.num(b, "width"), Vals.num(b, "height")));
+            part.put("flags", Docs.listOf("airbag"));
+            parts.add(part);
+        }
+        return parts;
+    }
+
+    /** Is this part an airbag. */
+    public static boolean isAirbag(Map<String, Object> placement) {
+        return Docs.list(placement, "flags").contains("airbag");
+    }
+
     private static boolean isDeck(Map<String, Object> placement) {
         return Docs.list(placement, "flags").contains("deck");
     }
@@ -194,6 +215,11 @@ public final class PalletScene {
      * entries of their own.
      */
     public static ViewerPaint paint(Map<String, Object> record, Map<String, String> kinds, Trailer scene) {
+        return paint(record, kinds, scene, false);
+    }
+
+    /** The same; with {@code airbags} the legend also names the airbags, which are drawn see-through in a colour of their own. */
+    public static ViewerPaint paint(Map<String, Object> record, Map<String, String> kinds, Trailer scene, boolean airbags) {
         Map<Long, Map<String, Object>> byStep = scene.byStep();
         Set<String> present = new HashSet<>();
         boolean unverified = false;
@@ -218,8 +244,14 @@ public final class PalletScene {
         if (decks) {
             legend.add(new ViewerPaint.Entry("Pallet (deck)", Labels.DECK_COLOR));
         }
+        if (airbags) {
+            legend.add(new ViewerPaint.Entry(Labels.AIRBAG_LABEL, Labels.AIRBAG_COLOR, true));
+        }
         Map<String, String> now = kinds == null ? Map.of() : Map.copyOf(kinds);
         return new ViewerPaint("Pallet status", p -> {
+            if (isAirbag(p)) {
+                return Labels.AIRBAG_COLOR;
+            }
             if (isDeck(p)) {
                 return Labels.DECK_COLOR;
             }
@@ -228,7 +260,7 @@ public final class PalletScene {
                 return Labels.UNVERIFIED;
             }
             return Labels.KIND_COLOR.get(kindOf(u, now));
-        }, p -> Boolean.TRUE.equals(Labels.KIND_GLASS.get(kindOf(byStep.get(step(p)), now))), legend);
+        }, p -> isAirbag(p) || Boolean.TRUE.equals(Labels.KIND_GLASS.get(kindOf(byStep.get(step(p)), now))), legend);
     }
 
     private static String kindOf(Map<String, Object> unit, Map<String, String> kinds) {

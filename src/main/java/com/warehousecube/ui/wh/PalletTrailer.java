@@ -5,6 +5,7 @@ import com.warehousecube.ui.lib.Docs;
 import com.warehousecube.ui.state.Store;
 import com.warehousecube.ui.viewer.TrailerViewer;
 import com.warehousecube.ui.viewer.ViewerPaint;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -31,6 +32,9 @@ public class PalletTrailer extends StackPane {
     private PalletScene.Trailer scene = new PalletScene.Trailer(Map.of(), Map.of(), List.of());
     private Object[] paintKey = {};
     private ViewerPaint paint;
+    private List<Map<String, Object>> airbags = List.of();
+    private Object[] partsKey = {};
+    private List<Map<String, Object>> parts = List.of();
 
     public PalletTrailer(Store store) {
         viewer = new TrailerViewer(store).label("3D view of the trailer with pallets").inspector(false);
@@ -55,6 +59,19 @@ public class PalletTrailer extends StackPane {
     public PalletTrailer record(Map<String, Object> value) {
         if (record != value) {
             record = value;
+            apply();
+        }
+        return this;
+    }
+
+    /**
+     * The airbags drawn with the plan (the {@code bags} of the backend's answer for this record): boxes of their own in the
+     * airbag colour, named in the legend. Null or empty: none.
+     */
+    public PalletTrailer airbags(List<Map<String, Object>> value) {
+        List<Map<String, Object>> next = value == null || value.isEmpty() ? List.of() : value;
+        if (airbags != next) {
+            airbags = next;
             apply();
         }
         return this;
@@ -106,12 +123,22 @@ public class PalletTrailer extends StackPane {
             scene = PalletScene.trailer(record, pallets, deckHeight);
             paintKey = new Object[] {};
         }
-        if (paintKey.length != 2 || paintKey[0] != scene || !Objects.equals(paintKey[1], kinds)) {
-            paintKey = new Object[] {scene, kinds == null ? null : Map.copyOf(kinds)};
-            paint = PalletScene.paint(record, kinds, scene);
+        boolean bags = !airbags.isEmpty();
+        if (paintKey.length != 3 || paintKey[0] != scene || !Objects.equals(paintKey[1], kinds) || !Objects.equals(paintKey[2], bags)) {
+            paintKey = new Object[] {scene, kinds == null ? null : Map.copyOf(kinds), bags};
+            paint = PalletScene.paint(record, kinds, scene, bags);
         }
-        viewer.truck(Docs.map(plan, "truck")).lines(Docs.maps(plan, "lines")).placements(scene.parts());
-        viewer.upTo(upTo != null ? upTo : Docs.maps(plan, "placements").size());
+        if (partsKey.length != 2 || partsKey[0] != scene || partsKey[1] != airbags) {
+            partsKey = new Object[] {scene, airbags};
+            parts = scene.parts();
+            if (bags) {
+                parts = new ArrayList<>(scene.parts());
+                parts.addAll(PalletScene.airbagParts(airbags));
+            }
+        }
+        viewer.truck(Docs.map(plan, "truck")).lines(Docs.maps(plan, "lines")).placements(parts);
+        // without airbags the count is the plan's own; with them it also covers their boxes, so that the whole picture counts as shown
+        viewer.upTo(upTo != null ? upTo : Docs.maps(plan, "placements").size() + (bags ? airbags.size() : 0));
         viewer.current(current);
         viewer.paint(paint);
         viewer.selected(PalletScene.stepOf(record, selected));

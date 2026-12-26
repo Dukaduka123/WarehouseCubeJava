@@ -690,6 +690,16 @@ One rule is deliberate: a consolidation plan can be approved
 when it passed its checks and has steps to carry out (`ConsolidationModel.approveDisabled`),
 so a plan that stacks whole pallets, which moves no box, can be approved too.
 
+Airbags in the Load Planner: `PlannerScreen` asks the backend (`wh_airbags`) for the plan on
+screen whenever the plan or one of the two widths (`airbag-min-gap`, `airbag-max-gap`) is another
+one, and shows the answer as the tile `plan-airbags`, the block `plan-airbag-block` (line
+`plan-airbags-too-wide`, list `plan-airbag-list` with rows `plan-airbag`, sentence
+`plan-airbag-note`) and, through `PalletTrailer.airbags(bags)`, as boxes in the trailer view
+(`PalletScene.airbagParts`: step 0, line -1, flag `airbag`; colour `Labels.AIRBAG_COLOR`,
+see-through, legend entry `Labels.AIRBAG_LABEL`). Gaps too wide for one bag are listed in
+words and not drawn. The words are `PlannerModel.airbag…`. `com.warehousecube.app.AirbagCheck`
+(test sources) checks all of it in the complete application.
+
 Looking at them: `com.warehousecube.ui.wh.WhCheck` (test sources) drives the whole pallet
 workflow against the development server, from the import of a manifest to the results, and
 writes pictures `wh-<screen>[-tag]-<theme>.png`; properties `whcheck.theme` (light, dark) and
