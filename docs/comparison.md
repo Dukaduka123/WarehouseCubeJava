@@ -19,6 +19,12 @@ How to read it:
   results of running them are recorded in [verification.md](verification.md).
 - **Not verified** means: the notes report no check, or no result, for that point. It does not
   mean that a fault is known.
+- Where this document says "not verified" for a result of the automated tests, the scripted
+  interface checks, the side-by-side runs of both programs or the installed program, read
+  [verification.md](verification.md): it records the runs made after this document was drawn
+  up (the whole test suite, all five interface checks on the program's own backend, 24 datasets
+  through both programs, 10,000 units, unusable input, installing and starting the installed
+  program) and lists what remains unverified.
 
 Sources: `docs/app-notes.md`, `core-notes.md`, `engine-notes.md`, `exports-notes.md`,
 `importer-notes.md`, `loadplan-notes.md`, `palletize-notes.md`, `storage-notes.md`,

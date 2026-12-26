@@ -406,8 +406,17 @@ No other file of the program was changed. `pom.xml` was not changed.
 
 ## 10. Not verified
 
-- **The packaged application** (installer, `.exe`, its start-up, file associations, the folder it
-  keeps its settings in). Everything here ran from the compiled classes.
+- **The packaged application beyond what follows.** The build script (`scripts\build.ps1`) ran
+  the whole test suite (2,462 tests, none failed or skipped) and built the three release files.
+  The program folder and the single-file `WarehouseCube.exe` each passed the self-test with
+  their own Java runtime, and the single-file executable opened its window and completed an
+  optimization (`--window-test`). `WarehouseCube-Setup.exe` was installed silently for the
+  current user: it created the program folder, the desktop shortcut, the Start Menu entry and
+  the `.warehousecube` association, and the installed program passed the self-test and the
+  window test. Not done: the installer's own pages, opening a `.warehousecube` file by
+  double-click, updating from a lower version (installing the same version again is refused by
+  Windows Installer with code 1638), uninstalling, and a computer without any Java installed.
+  Sections 1 to 9 ran from the compiled classes.
 - **The system's file dialogs** (Open, Save As, choosing a folder) and **printing** to a printer
   or from a browser. Files were given to the application by dropping them and by its own state;
   printable pages were compared as text, not printed.
