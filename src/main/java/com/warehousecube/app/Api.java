@@ -299,13 +299,17 @@ public final class Api implements Backend {
     /** A path named in a request. */
     private static Path pathOf(Object path) {
         if (!(path instanceof String)) {
-            throw new Args.BadRequest("expected str, bytes or os.PathLike object, not " + Args.kind(path));
+            throw new Args.BadRequest("argument should be a str or an os.PathLike object where __fspath__ returns a str, not '"
+                    + Args.kind(path) + "'");
         }
-        try {
-            return Path.of((String) path);
-        } catch (InvalidPathException e) {
-            throw new UncheckedIOException(new IOException(e.getReason()));
-        }
+        return Path.of((String) path);
+    }
+
+    private static final String BAD_NAME = "The filename, directory name, or volume label syntax is incorrect";
+
+    private static Planner.PlanError notSaved(String reason) {
+        return new Planner.PlanError("The file could not be saved: " + reason + ". Check that it is not open in "
+                + "another program and that you may write to that folder.");
     }
 
     /** The reason of a failed write, in the system's words where it gave any. */
@@ -317,8 +321,9 @@ public final class Api implements Backend {
             }
             return r;
         }
-        if (e instanceof AccessDeniedException) {
-            return "Permission denied";
+        if (e instanceof AccessDeniedException a) {
+            // refused while the finished file was moved into place, or before anything was written
+            return a.getOtherFile() != null ? "Access is denied" : "Permission denied";
         }
         if (e instanceof NoSuchFileException) {
             return "The system cannot find the path specified";
@@ -341,7 +346,11 @@ public final class Api implements Backend {
         String filename = safeName(name) + extension;
         Path target;
         if (Py.truthy(path)) {
-            target = pathOf(path);
+            try {
+                target = pathOf(path);
+            } catch (InvalidPathException e) {
+                throw notSaved(BAD_NAME);
+            }
         } else if (desktop && window != null) {
             String chosen = dialog("SAVE", filename, List.of(kind + " (*" + extension + ")", "All files (*.*)"));
             if (chosen == null) {
@@ -368,9 +377,10 @@ public final class Api implements Backend {
         }
         try {
             Storage.writeAtomic(target, data);
+        } catch (InvalidPathException e) {
+            throw notSaved(BAD_NAME);
         } catch (IOException e) {
-            throw new Planner.PlanError("The file could not be saved: " + reason(e) + ". Check that it is not open in "
-                    + "another program and that you may write to that folder.");
+            throw notSaved(reason(e));
         }
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("ok", true);
@@ -721,7 +731,7 @@ public final class Api implements Backend {
     // ----------------------------------------------------------------------- files
 
     private Map<String, Object> projectSave(Map<String, Object> p) {
-        Map<String, Object> project = Args.recordOrEmpty(p.get("project"), "get");
+        Map<String, Object> project = Args.spread(p.get("project"));
         byte[] data = Storage.projectBytes(project);
         Map<String, Object> out = save(data, Py.truthy(project.get("name")) ? project.get("name") : "Untitled load",
                 "WarehouseCube project", Storage.PROJECT_EXTENSION, p.get("path"));
@@ -764,7 +774,7 @@ public final class Api implements Backend {
             file = pathOf(path);
             tooLarge = Files.size(file) > Storage.MAX_PROJECT_BYTES;
             data = tooLarge ? null : Files.readAllBytes(file);
-        } catch (IOException | UncheckedIOException | SecurityException e) {
+        } catch (IOException | UncheckedIOException | SecurityException | InvalidPathException e) {
             Storage.removeRecent(Py.str(path));
             throw new Storage.ProjectError("The project file could not be found or read. It may have been moved or "
                     + "deleted.");
@@ -788,7 +798,7 @@ public final class Api implements Backend {
 
     /** The project of a report: cleaned and with every plan checked again, whatever the interface sent. */
     private Map<String, Object> reportProject(Map<String, Object> p) {
-        Map<String, Object> raw = new LinkedHashMap<>(Args.recordOrEmpty(p.get("project"), "keys"));
+        Map<String, Object> raw = new LinkedHashMap<>(Args.spread(p.get("project")));
         raw.put("format", Storage.PROJECT_FORMAT);
         raw.put("version", Storage.PROJECT_VERSION);
         return Storage.cleanProject(raw, true).project();

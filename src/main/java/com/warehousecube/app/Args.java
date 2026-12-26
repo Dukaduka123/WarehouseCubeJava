@@ -133,7 +133,7 @@ final class Args {
 
     /**
      * The project of a request about pallets: nothing counts as an empty project, a record is
-     * itself, and anything else cannot take the parts a project is given.
+     * itself, and anything else is not one.
      */
     static Map<String, Object> project(Object v) {
         if (!Py.truthy(v)) {
@@ -142,10 +142,21 @@ final class Args {
         if (v instanceof Map<?, ?>) {
             return Py.map(v);
         }
-        if (v instanceof List<?>) {
-            throw new BadRequest("list indices must be integers or slices, not str");
+        throw new WrongKind(v, "get");
+    }
+
+    /**
+     * A record whose entries are taken over into a new one: nothing counts as an empty record,
+     * and anything else that is not a record cannot be handled.
+     */
+    static Map<String, Object> spread(Object v) {
+        if (!Py.truthy(v)) {
+            return new LinkedHashMap<>();
         }
-        throw new BadRequest("'" + kind(v) + "' object does not support item assignment");
+        if (v instanceof Map<?, ?>) {
+            return Py.map(v);
+        }
+        throw new BadRequest("'" + kind(v) + "' object is not a mapping");
     }
 
     /** The entry of a record that must be there. */

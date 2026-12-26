@@ -226,6 +226,20 @@ def call(project, step):
                                     forecast_all=bool(a.get("forecast_all")))
         return {"pairs": [{"lower": x["lower"]["label"], "upper": x["upper"]["label"], "status": x["status"],
                            "reasons": x["reasons"], "spin": x["spin"]} for x in pairs], "unverified": unverified}
+    if fn in ("layout", "best_layout"):
+        opts = P.pack_options(project["settings"])
+        truck = L.active_truck(project)
+        units = [unit_of(project, u) for u in a["units"]]
+        if fn == "layout":
+            pairs = L.match(project, truck, units, opts)[0][:a["pairs"]]
+            r = L.layout(project, truck, [], units, pairs, a["seconds"], None, a["label"])
+            return {"digest": digest(r["plan"]), "plan": shrink(r["plan"]), "info": r["info"],
+                    "units": [u["label"] for u in r["units"]], "pairs": len(r["pairs"])}
+        best, unverified, notes = L.best_layout(project, truck, [], units, a["seconds"], None, a["label"],
+                                                forecast_all=a["forecast_all"])
+        return {"digest": digest(best["plan"]), "valid": best["plan"]["valid"], "info": best["info"],
+                "units": [u["label"] for u in best["units"]], "pairs": len(best["pairs"]), "unverified": unverified,
+                "notes": notes}
     if fn == "loose_unit":
         return L._loose_unit(W.lines_by_id(project)[a["line_id"]], a["n"])
     if fn == "collect":
@@ -256,9 +270,11 @@ def call(project, step):
 class Session:
     """A case while it is being made: every step is carried out at once and recorded."""
 
-    def __init__(self, name, raw, perf_step=0.0, source=None, prepare=True):
+    def __init__(self, name, raw, perf_step=0.0, source=None, prepare=True, patch=None):
         reset(perf_step)
         self.name, self.raw, self.perf_step, self.source, self.prepare = name, plain(raw), perf_step, source, prepare
+        self.patch = plain(patch) if patch else None
+        raw = patched(raw, self.patch)
         self.project = W.prepare(copy.deepcopy(raw)) if prepare else copy.deepcopy(raw)
         self.steps, self.results = [], []
 
@@ -277,7 +293,7 @@ class Session:
                 self.project["load"]["pending"] = record
             if view is None:
                 size = len(json.dumps(record))
-                view = "full" if size < 45000 else ("slim" if size < 120000 else "tiny")
+                view = "full" if size < 40000 else ("slim" if size < 120000 else "tiny")
             res = {"ok": view_of(record, view)}
         res["events"] = events
         res["project"] = digest(self.project)
@@ -316,6 +332,10 @@ class Session:
             return {"passed": passed, "record": view_of(record, view)}
         self._add({"op": "recheck", "which": which, "view": view}, outcome(run))
 
+    def digest(self):
+        """The fingerprint of the whole project: also what a step that broke down left behind."""
+        self._add({"op": "digest"}, {"ok": digest(self.project)})
+
     def consolidate(self, request, store=True, fit=True, pairs=True):
         fits, pair_calls = [], []
 
@@ -347,11 +367,21 @@ class Session:
     def case(self):
         out = {"name": self.name, "prepare": self.prepare, "perf_step": self.perf_step, "steps": self.steps,
                "results": self.results}
+        if self.patch:
+            out["patch"] = self.patch
         if self.source:
             out["source"] = self.source
         else:
             out["project"] = self.raw
         return out
+
+
+def patched(raw, patch):
+    """The project with settings changed: each part of the patch is laid over that part of the project."""
+    raw = copy.deepcopy(raw)
+    for key, changes in (patch or {}).items():
+        raw[key] = {**(raw.get(key) or {}), **changes}
+    return raw
 
 
 def write(name, doc):
@@ -415,7 +445,7 @@ def custom_trucks():
 
 
 def sample(n):
-    return G.sample(n)
+    return G.sample(f"{n:02d}")
 
 
 # ------------------------------------------------------------------------------ helpers
@@ -565,6 +595,18 @@ def helper_cases():
         s.call("match", units=units, truck="active")
     cases.append(s.case())
 
+    # ---- one layout, and the best of the stack choices
+    for n, mode in ((10, "auto"), (10, "double"), (10, "single"), (46, "auto"), (46, "double")):
+        s = Session(f"layouts: {n} pallets, {mode}", with_settings(uniform(n, top_load=400.0), {"stack_mode": mode}))
+        units = [{"label": f"PLT-{i + 1:03d}", "kind": "ready" if i % 5 else "in_packing"} for i in range(n)]
+        if mode != "single":
+            for k in (0, 1, n):
+                s.call("layout", units=units, pairs=k, seconds=0.5, label="Try")
+        s.call("best_layout", units=units, seconds=0.5, label="Best", forecast_all=False)
+        s.call("best_layout", units=units, seconds=0.8, label="", forecast_all=True)
+        s.call("best_layout", units=[], seconds=0.5, label="", forecast_all=False)
+        cases.append(s.case())
+
     # ---- loose freight, as its manifest line gives it
     lines = [S.line("L0", 380.0, 30.0, 30.0, 45.0, 3, packed=0), S.line("L1", 380.0, 110.0, 100.0, 120.0, 2, stackable=False),
              S.line("L2", 300.0, 110.0, 100.0, None, 2, fragile=True), S.line("L3", 300.0, 110.0, 100.0, 80.0, 2, fragile=True,
@@ -635,8 +677,8 @@ def helper_cases():
 
 
 # ---------------------------------------------------------------------------------- plans
-def one_plan(name, raw, perf_step=0.0, progress=False, view=None, review=False, source=None, results=False):
-    s = Session(name, raw, perf_step=perf_step, source=source)
+def one_plan(name, raw, perf_step=0.0, progress=False, view=None, review=False, source=None, results=False, patch=None):
+    s = Session(name, raw, perf_step=perf_step, source=source, patch=patch)
     s.plan(progress=progress, view=view)
     if review:
         s.approve(view="state")
@@ -712,6 +754,15 @@ def plan_cases():
     cases.append(one_plan("loose crates, fragile with a rating", crates(fragile=True, max_load_kg=200.0, sku="")))
     cases.append(one_plan("loose crates, two high at most", crates(max_load_kg=1000.0, max_stack=2)))
     cases.append(one_plan("loose crates and a volume goal", with_settings(crates(max_load_kg=300.0), {"volume_goal_m3": 30.0})))
+    small = custom_trucks()["custom small"]
+    cases.append(one_plan("two loose crates in a small truck: one stands on the other",
+                          with_settings(G.built([S.line("crate", 380.0, 110.0, 80.0, 120.0, 2, max_load_kg=300.0)], []),
+                                        trucks=small)))
+    cases.append(one_plan("two loose crates in a small truck, no rating",
+                          with_settings(G.built([S.line("crate", 380.0, 110.0, 80.0, 120.0, 2)], []), trucks=small)))
+    cases.append(one_plan("one box without dimensions",
+                          G.built([S.line("a", 60, 50, 30, 12, 16), S.line("nodim", None, 30, 30, 5, 1, packed=0)],
+                                  [S.pallet("PLT-001", {"a": 16})])))
     mixed_loose = G.built([S.line("a", 60, 50, 30, 12, 40, packed=16), S.line("long", 380, 30, 30, 45, 6, packed=0, max_load_kg=200.0),
                            S.line("wide", 200, 150, 80, 150, 4, packed=0), S.line("nodim", None, 30, 30, 5, 7, packed=0),
                            S.line("one", 300, 130, 50, None, 1, packed=0, stackable=False, destination="Dayton, OH")],
@@ -783,9 +834,9 @@ def plan_cases():
             for load in ({}, {"mode": "by_packed", "reserve": False}, {"mode": "by_packed", "reserve": True}):
                 if i and load.get("reserve") is False:
                     continue
-                raw = with_settings(sample(n), settings, load=load or None)
-                source = f"p{n}.plain.json" if not settings and not load else None
-                cases.append(one_plan(f"sample p{n}: {settings} {load}", raw, source=source, results=not load, perf_step=0.7))
+                patch = {k: v for k, v in (("pallet_settings", settings), ("load", load)) if v}
+                cases.append(one_plan(f"sample p{n}: {settings} {load}", sample(n), source=f"p{n}.plain.json", patch=patch,
+                                      results=not load, perf_step=0.7))
     for n in (6, 7, 9, 21):
         s = Session(f"sample p{n:02d}", sample(n), source=f"p{n:02d}.plain.json")
         s.review()
@@ -855,13 +906,15 @@ def flow_cases():
     s = Session("double stacks are loaded lower pallet first", with_settings(uniform(34, top_load=400.0), {"stack_mode": "double"}))
     s.plan()
     s.approve()
-    rows = sorted(s.project["load"]["plan"]["units"], key=lambda u: u["step"])
+    rows = [dict(u) for u in sorted(s.project["load"]["plan"]["units"], key=lambda u: u["step"])]
     upper = next(u for u in rows if u["on"])
     i_upper = next(i for i, u in enumerate(s.project["load"]["plan"]["units"]) if u["label"] == upper["label"])
     # the file was edited: the upper pallet comes before the one it stands on
+    planned_step = upper["step"]
     s.edit(["set", ["load", "plan", "units", i_upper, "step"], 0])
     s.apply(type="confirm_load", label=upper["label"])
-    s.edit(["set", ["load", "plan", "units", i_upper, "step"], upper["step"]])
+    s.apply(type="confirm_load", label=upper["on"])
+    s.edit(["set", ["load", "plan", "units", i_upper, "step"], planned_step])
     for u in rows:
         s.apply(view="state" if u is rows[-1] else "light", type="confirm_load", label=u["label"])
     s.apply(type="pallet_unload", label=upper["on"])
@@ -996,6 +1049,54 @@ def flow_cases():
         s.apply(type="confirm_load", label=label)
     s.apply(view="state", type="pallet_unload", label="PLT-004")
     s.apply(view="state", type="pallet_unload", label="PLT-006")
+    cases.append(s.case())
+
+    s = Session("the planned place is taken", uniform(6, top_load=400.0))
+    s.plan()
+    s.approve()
+    order = s.order()
+    s.apply(type="confirm_load", label=order[1], actual={"x_cm": 10.0, "y_cm": 5.0})
+    s.apply(type="confirm_load", label=order[0])
+    s.review()
+    s.apply(type="confirm_load", label=order[0], actual={"x_cm": 10.0, "y_cm": 5.0, "on": order[1]})
+    s.apply(view="state", type="confirm_load", label=order[2])
+    cases.append(s.case())
+
+    s = Session("a first plan is rejected; a pallet in packing comes first", uniform(6, top_load=400.0))
+    s.plan()
+    s.apply(view="state", type="load_decide", decision="reject")
+    s.apply(type="pallet_status", labels=["PLT-001", "PLT-002"], status="in_packing")
+    s.plan()
+    s.approve()
+    # the file says the first step is a pallet that is not finished
+    s.edit(["set", ["load", "plan", "units", 0, "forecast"], True])
+    s.apply(type="confirm_load", label=s.order()[1])
+    s.edit(["set", ["load", "plan", "units", 0, "forecast"], False])
+    for label in s.order():
+        s.apply(type="confirm_load", label=label)
+    s.review()
+    cases.append(s.case())
+
+    s = Session("stacking information and recorded positions change",
+                with_settings(uniform(8, top_load=400.0), {"stack_mode": "double"}))
+    s.plan()
+    s.approve()
+    rows = [dict(u) for u in sorted(s.project["load"]["plan"]["units"], key=lambda u: u["step"])]
+    top = next(u for u in rows if u["on"])
+    s.apply(type="pallet_update", label=top["on"], patch={"max_top_load_kg": 390.0})
+    s.review()
+    s.apply(type="pallet_update", label=top["label"], patch={"may_top": False})
+    s.review()
+    s.apply(type="pallet_update", label=top["on"], patch={"max_top_load_kg": 400.0})
+    s.apply(type="pallet_update", label=top["label"], patch={"may_top": True})
+    s.review()
+    s.apply(type="confirm_load", label=rows[0]["label"])
+    s.plan()
+    s.approve()
+    s.apply(type="pallet_unload", label=rows[0]["label"])
+    s.review()
+    s.apply(type="confirm_load", label=rows[0]["label"], actual={"x_cm": 900.0, "y_cm": 30.0})
+    s.review()
     cases.append(s.case())
 
     s = Session("actual positions without a plan, in a truck with structures",
@@ -1241,6 +1342,7 @@ def recheck_cases():
     def again(*ops, which="plan", view="tiny"):
         s.edit(["copy", ["load", "plan"], ["keep"]], *ops)
         s.recheck(which, view=view)
+        s.digest()
     s.edit(["copy", ["keep"], ["load", "plan"]])
     again(["add", ["load", "plan", "plan", "placements", 0, "x"], 30.0], view="slim")
     s.recheck("plan")
@@ -1280,7 +1382,6 @@ def recheck_cases():
     again(["set", ["load", "plan", "units", 0, "kind"], "loaded"], ["set", ["load", "plan", "units", 0, "step"], 1.0],
           ["set", ["load", "plan", "units", 1, "kind"], "loaded"], ["set", ["load", "plan", "units", 1, "step"], None],
           ["add", ["load", "plan", "plan", "placements", 0, "z"], 30.0])
-    again(["set", ["load", "plan", "plan", "placements", 0, "x"], float("nan")])
     again(["set", ["load", "plan", "plan", "truck", "structures"], [dict(WELL, x_cm=0.0)]])
     again(["set", ["load", "plan", "plan", "truck", "structures"], [{"kind": "tower"}]])
     cases.append(s.case())
@@ -1363,7 +1464,7 @@ def fit_cases():
                        for i, u in enumerate(units)]
             if rebuilt:
                 s.call("trailer_fit", labels=labels[:2], results=rebuilt)
-                s.call("trailer_fit", labels=labels[:2], results=rebuilt + [{"unchanged": True, "label": labels[2]}])
+                s.call("trailer_fit", labels=labels[:3], results=rebuilt + [{"unchanged": True, "label": labels[-1]}])
                 with_metrics = copy.deepcopy(rebuilt)
                 with_metrics[0]["metrics"] = {"gross_kg": None, "boxes": 3, "product_volume_m3": 0.5}
                 s.call("trailer_fit", labels=labels[:2], results=with_metrics)

@@ -178,6 +178,9 @@ final class PalletDetail extends VBox {
         showCurrent.setOnAction(e -> show("current"));
         showProposed.setOnAction(e -> show("proposed"));
         kindLabel.setMinWidth(0);
+        kindLabel.setWrapText(true);
+        toolbar.widthProperty().addListener((o, was, now) -> fitKind());
+        kindLabel.textProperty().addListener((o, was, now) -> fitKind());
         Ui.fixed(slider, 128, -1);
         slider.onChange(v -> {
             buildStep = (int) Math.round(v);
@@ -391,6 +394,16 @@ final class PalletDetail extends VBox {
         this.pallet = pallet;
         this.others = others;
         render();
+    }
+
+    /** The words above the arrangement take lines of their own when the toolbar is narrower than they are. */
+    private void fitKind() {
+        kindLabel.setPrefSize(Region.USE_COMPUTED_SIZE, Region.USE_COMPUTED_SIZE);
+        double room = toolbar.getWidth() - toolbar.snappedLeftInset() - toolbar.snappedRightInset();
+        if (room > 0 && kindLabel.prefWidth(-1) > room) {
+            kindLabel.setPrefWidth(room);
+            kindLabel.setPrefHeight(kindLabel.prefHeight(room));
+        }
     }
 
     private void render() {

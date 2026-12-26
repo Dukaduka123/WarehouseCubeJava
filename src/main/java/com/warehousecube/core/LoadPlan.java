@@ -12,6 +12,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.NoSuchElementException;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.DoubleSupplier;
@@ -2681,9 +2682,7 @@ public final class LoadPlan {
         Map<String, Object> fresh;
         try {
             fresh = Planner.checkPlan(plan);
-        } catch (IndexOutOfBoundsException | ArithmeticException e) {
-            throw e;
-        } catch (RuntimeException e) {
+        } catch (Planner.PlanError | Values.Refused | NoSuchElementException e) {
             plan.put("valid", false);
             return false;
         }
@@ -2713,8 +2712,9 @@ public final class LoadPlan {
             plan.put("validation", validation);
             plan.put("warnings", fresh.get("warnings"));
             String statement = "This layout did NOT pass the independent checks and must not be used.";
+            Map<String, Object> summary = Py.map(need(plan, "summary"));
+            summary.put("result_statement", statement);
             record.put("statement", statement);
-            Py.map(need(plan, "summary")).put("result_statement", statement);
             return false;
         }
         return true;

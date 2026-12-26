@@ -20,7 +20,7 @@ class ApiSessionsTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"basics", "nowhere", "freight", "import", "optimize", "multi", "project", "desktop", "pallets",
-            "manifest"})
+            "manifest", "cancel"})
     void session(String name) {
         new ApiReplay(name).run();
     }

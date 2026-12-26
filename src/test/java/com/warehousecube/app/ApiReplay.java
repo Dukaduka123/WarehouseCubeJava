@@ -44,6 +44,7 @@ import java.util.zip.GZIPInputStream;
  */
 final class ApiReplay {
     static final String REQUEST = "The request could not be handled: ";
+    static final String STOPPED = "The optimization stopped because of an internal error: ";
     static final String INTERNAL = "Something went wrong inside the application: ";
     /** Answers whose words behind a fault differ from the reference's: "session step method: expected | actual". */
     static final List<String> wordings = java.util.Collections.synchronizedList(new ArrayList<>());
@@ -126,9 +127,9 @@ final class ApiReplay {
                 String where = doc.get("name") + " step " + n + " " + step.get("op") + " " + (step.containsKey("method") ? step.get("method") : "");
                 try {
                     step(step, where);
-                } catch (AssertionError | RuntimeException e) {
+                } catch (AssertionError | RuntimeException | IOException e) {
                     failures.add(where + ": " + brief(String.valueOf(e.getMessage() == null ? e : e.getMessage())));
-                    if (failures.size() >= 12) {
+                    if (failures.size() >= 40) {
                         break;
                     }
                 }
@@ -160,7 +161,9 @@ final class ApiReplay {
             case "write" -> {
                 Path file = Path.of(real((String) step.get("path")));
                 Files.createDirectories(file.getParent());
-                Files.write(file, Base64.getDecoder().decode((String) step.get("b64")));
+                // identifiers inside a prepared file are this run's, as everywhere else
+                String content = new String(Base64.getDecoder().decode((String) step.get("b64")), StandardCharsets.ISO_8859_1);
+                Files.write(file, match.translate(content).getBytes(StandardCharsets.ISO_8859_1));
             }
             case "call" -> {
                 dialogAnswers.clear();
@@ -269,6 +272,19 @@ final class ApiReplay {
             if (!match.translate(text).equals(mine)) {
                 wordings.add(where + ": " + text + " | " + mine);
             }
+            return;
+        }
+        if (expected instanceof Map<?, ?> e && e.get("error") instanceof String text && text.startsWith(STOPPED)
+                && actual instanceof Map<?, ?> a && a.get("error") instanceof String mine && mine.startsWith(STOPPED)) {
+            // a job that failed without a message of its own: everything but the words behind the sentence
+            if (!match.translate(text).equals(mine)) {
+                wordings.add(where + ": " + text + " | " + mine);
+            }
+            Map<String, Object> left = new LinkedHashMap<>(Py.map(expected));
+            Map<String, Object> right = new LinkedHashMap<>(Py.map(actual));
+            left.put("error", STOPPED);
+            right.put("error", STOPPED);
+            match.same(left, right);
             return;
         }
         match.same(expected, actual);

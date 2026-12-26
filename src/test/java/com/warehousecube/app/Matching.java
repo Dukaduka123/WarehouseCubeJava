@@ -14,7 +14,8 @@ import java.util.regex.Pattern;
  * Compares a document of this program with a recorded one of the reference, every number
  * exactly, leaving out only what differs from run to run: random identifiers are matched one to
  * one where they first appear (the same recorded identifier stands for the same identifier ever
- * after), time stamps and run times are skipped, the work folder is written {@code <WORK>}.
+ * after), time stamps and run times are skipped (the
+ * seconds a search took, also where a sentence names them), the work folder is written {@code <WORK>}.
  */
 final class Matching {
     private static final Pattern ID = Pattern.compile("(?<![0-9A-Za-z])(?:f|p|job|imp|con|c|lp|t)-[0-9a-f]{8,12}(?![0-9a-f])");
@@ -22,10 +23,13 @@ final class Matching {
             "(?<![0-9A-Za-z])(?:f|p|job|imp|con|c|lp|t)-[0-9a-f]{8,12}(?![0-9a-f])|(?<![0-9a-f])(?:[0-9a-f]{40}|[0-9a-f]{16})(?![0-9a-f])");
     private static final Pattern TIME = Pattern.compile("\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\+00:00");
     private static final Pattern SECONDS = Pattern.compile("\\(\\d+\\.\\d s");
+    private static final Pattern FOUND_IN = Pattern.compile("found in \\d+\\.\\d s");
     static final String[] IGNORED = {"elapsed_s", "runtime_s"};
 
 
     final Map<String, String> ids = new LinkedHashMap<>();
+    /** This run's identifiers that already stand for a recorded one: two recorded identifiers never share one. */
+    private final java.util.Set<String> taken = new java.util.HashSet<>();
     private final Pattern idPattern;
     private final Path work;
 
@@ -90,8 +94,9 @@ final class Matching {
             // an identifier keeps its kind: "p-..." never stands for "f-..."
             String kindE = theirs.get(i).contains("-") ? theirs.get(i).substring(0, theirs.get(i).indexOf('-')) : "";
             String kindA = mine.get(i).contains("-") ? mine.get(i).substring(0, mine.get(i).indexOf('-')) : "";
-            if (kindE.equals(kindA) && theirs.get(i).length() == mine.get(i).length()) {
-                ids.putIfAbsent(theirs.get(i), mine.get(i));
+            if (kindE.equals(kindA) && theirs.get(i).length() == mine.get(i).length() && !ids.containsKey(theirs.get(i))
+                    && taken.add(mine.get(i))) {
+                ids.put(theirs.get(i), mine.get(i));
             }
         }
     }
@@ -117,8 +122,8 @@ final class Matching {
             for (Map.Entry<String, Object> e : Py.map(v).entrySet()) {
                 String key = recorded ? translate(e.getKey()) : e.getKey();
                 Object value = settle(e.getValue(), recorded);
-                if ("result_statement".equals(key) && value instanceof String s) {
-                    value = SECONDS.matcher(s).replaceAll("(T s");
+                if (value instanceof String s && ("result_statement".equals(key) || "statement".equals(key) || "message".equals(key))) {
+                    value = FOUND_IN.matcher(SECONDS.matcher(s).replaceAll("(T s")).replaceAll("found in T s");
                 }
                 out.put(key, value);
             }

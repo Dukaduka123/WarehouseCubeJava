@@ -146,7 +146,7 @@ public final class Jobs {
             if (!Planner.truckProblems(truck).isEmpty() || keepLines.isEmpty() || !allPlannable) {
                 throw new Planner.PlanError("That plan cannot be re-optimized. Optimize the load again.");
             }
-            Map<String, Object> merged = new LinkedHashMap<>(Args.recordOrEmpty(plan.get("settings"), "keys"));
+            Map<String, Object> merged = new LinkedHashMap<>(Args.spread(plan.get("settings")));
             merged.put("mode", settings.get("mode"));
             merged.put("time_limit_s", settings.get("time_limit_s"));
             keep = new LinkedHashMap<>();

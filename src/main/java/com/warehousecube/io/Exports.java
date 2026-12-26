@@ -144,7 +144,7 @@ public final class Exports {
         if (v instanceof Map<?, ?> m) {
             return new ArrayList<>(m.keySet());
         }
-        throw new ClassCastException("not a list: " + Values.repr(v));
+        throw new Values.Refused("not a list: " + Values.repr(v));
     }
 
     /** Texts joined with a separator; anything that is not text cannot be joined. */
@@ -670,6 +670,12 @@ public final class Exports {
      */
     static byte[] imageBytes(Object dataUrl) {
         if (!Py.truthy(dataUrl)) {
+            return null;
+        }
+        if (dataUrl instanceof Number || dataUrl instanceof Boolean) {
+            throw new Values.Refused("a picture was expected, not " + Values.repr(dataUrl));
+        }
+        if ((dataUrl instanceof List<?> l && !l.contains(",")) || (dataUrl instanceof Map<?, ?> m && !m.containsKey(","))) {
             return null;
         }
         String url = (String) dataUrl;

@@ -24,7 +24,8 @@ stands for the base64 text of that file at the moment of the call.
 
 What differs from run to run and is therefore not compared literally by the replay: random
 identifiers (lines, plans, jobs, imports, consolidations, saved trucks) are matched one to one as
-they first appear; time stamps and run times are skipped. Sessions marked ``random_ids`` get the
+they first appear; time stamps and run times are skipped (also the seconds named in the sentence about
+a search). Sessions marked ``random_ids`` get the
 identifiers of their freight from an import, so fingerprints that cover them are matched the same
 way; in every other session fingerprints must be equal.
 
@@ -229,7 +230,7 @@ class Session:
 def describe_file(path: Path) -> dict:
     data = path.read_bytes()
     ext = path.suffix.lower()
-    if ext == ".warehousecube":
+    if ext == ".warehousecube" or data[:10] == b'{"format":':
         return {"kind": "json", "doc": json.loads(data.decode("utf-8")), "ascii": all(b < 128 for b in data)}
     if ext == ".csv":
         return {"kind": "text", "b64": base64.b64encode(data).decode()}
@@ -504,7 +505,7 @@ def s_freight() -> None:
     s.call("input_hash")
     s.call("input_hash", truck=None, lines=None, settings=None)
     s.call("input_hash", trucks=None, truck=t)
-    s.call("input_hash", trucks=[None], lines=[None])
+    s.call("input_hash", trucks=[None], lines=[])
     s.call("input_hash", trucks=[t], lines=lines, settings={"mode": "warp"})
     s.call("input_hash", trucks=[t], lines=lines, settings={"objective": "prettiest"})
     s.call("input_hash", trucks=[t], lines=lines, settings={"planning": "fleet"})
@@ -1216,6 +1217,25 @@ def s_manifest() -> None:
     s.close()
 
 
+def s_cancel() -> None:
+    """Jobs that are stopped at once: before the search has a plan, by the next job, and a pallet job."""
+    s = Session("cancel")
+    big = {"trucks": [M.truck()], "lines": M.realistic(3000), "settings": {"mode": "max_cube", "time_limit_s": 1500}}
+    a = s.call("optimize_start", **big)
+    s.call("job_cancel", job_id=a["job_id"])
+    s.call("job_status", job_id=a["job_id"])
+    s.call("job_cancel", job_id=a["job_id"])
+    b = s.call("optimize_start", **big)
+    c = s.call("optimize_start", **big)              # a new optimization replaces the one that runs
+    s.call("job_status", job_id=b["job_id"])
+    s.call("job_cancel", job_id=c["job_id"])
+    for kind in ("load_plan", "consolidate"):
+        d = s.call("wh_job_start", kind=kind, project=wh_project(), request={"all": True, "strategy": "min_pallets"})
+        s.call("job_cancel", job_id=d["job_id"])
+        s.call("job_status", job_id=d["job_id"])
+    s.close()
+
+
 # ------------------------------------------------------------------- the job runner by itself
 def jobs_outcome(fn):
     try:
@@ -1311,7 +1331,7 @@ def s_jobs() -> None:
 
 
 SESSIONS = {"basics": s_basics, "import": s_import, "freight": s_freight, "optimize": s_optimize, "multi": s_multi,
-            "project": s_project, "desktop": s_desktop, "pallets": s_pallets, "manifest": s_manifest, "jobs": s_jobs}
+            "project": s_project, "desktop": s_desktop, "pallets": s_pallets, "manifest": s_manifest, "cancel": s_cancel, "jobs": s_jobs}
 
 
 def main() -> None:

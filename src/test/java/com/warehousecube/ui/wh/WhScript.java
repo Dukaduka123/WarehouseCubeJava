@@ -305,7 +305,11 @@ final class WhScript {
         act("export", () -> {
             check("all labels", printed().contains("PLT-001") && printed().contains("PLT-900"));
             click("export-pallets");
-        }, () -> called("export_pallets_xlsx") && toastContaining("workbook"));
+        }, () -> called("export_pallets_xlsx") && toast("Pallet workbook saved"));
+        act("the workbook of the pallets", () -> {
+            say("workbook: " + exported());
+            check("a workbook came from the backend", exported().startsWith("xlsx "));
+        }, () -> true);
     }
 
     // ------------------------------------------------------------------ Consolidation
@@ -798,10 +802,10 @@ final class WhScript {
             clearCalls();
             type("loading-scan", NAMES[1]);
             enter("loading-scan");
-        }, () -> called("wh_apply") && idle() && store().get().whError() != null);
+        }, () -> called("wh_apply") && idle() && toastContaining("comes first"));
         act("out of order is refused", () -> {
-            say("refusal: " + store().get().whError());
-            check("comes first", store().get().whError().contains("comes first") && textOfScene().contains("comes first"));
+            say("refusal: " + lastToast());
+            check("comes first", lastToast().contains("comes first") && lastAction().contains("\"label\":\"" + NAMES[1] + "\""));
             check("nothing loaded", text("loading-progress").startsWith("0 of "));
             check("the scanned pallet is shown", text("loading-label").equals(NAMES[1]) && text("loading-shown").startsWith("Step 2 of "));
             type("loading-scan", lower(NAMES[0]));
@@ -847,8 +851,9 @@ final class WhScript {
             say("after the exception: " + text("loading-panel") + " | review: " + (shown("loading-review") ? text("loading-review") : "none"));
             check("it cannot be loaded now", shown("next-not-ready") && disabled("confirm-loaded") && !shown("record-elsewhere")
                     && text("next-not-ready").startsWith(NAMES[3] + " is not ready"));
-            check("the step says so", "waiting".equals(Data.get(rows("loading-step").get(COUNTS[3]), "state")));
-            store().whAct(Docs.of("type", "pallet_exception", "label", NAMES[3], "reason", null), true);
+            check("the step says so", text(rows("loading-step").get(COUNTS[3])).contains("Not ready"));
+            check("the plan asks for review", shown("loading-review") && text("loading-review").contains("The plan needs review before loading goes on"));
+            store().whAct(Docs.of("type", "pallet_exception", "label", NAMES[3], "clear", true), true);
         }, () -> idle() && palletNamed(NAMES[3]).get("exception") == null && !shown("next-not-ready"));
         act("somewhere else", () -> {
             NAMES[2] = text("loading-label");
@@ -900,14 +905,23 @@ final class WhScript {
             check("a loaded pallet is locked", shown("pallet-unload") && !shown("pallet-delete") && !shown("optimize-pallet"));
             store().setSection("loading");
         }, () -> shown("loading-steps") && shown("undo-last"));
-        act("a mistake", () -> click("undo-last"), () -> shown("confirm-dialog"));
+        act("a mistake", () -> {
+            Map<String, Object> last = LoadingModel.lastLoaded(pallets());
+            NAMES[1] = Docs.str(last, "label");
+            check("the last loaded pallet is named", text("undo-last").equals("Record that " + NAMES[1] + " was unloaded"));
+            check("everything is loaded", !shown("loading-complete") || text("loading-complete").contains("Every planned pallet is confirmed loaded"));
+            say("complete: " + (shown("loading-complete") ? text("loading-complete") : "not yet"));
+            click("undo-last");
+        }, () -> shown("confirm-dialog"));
         act("unloaded", () -> {
-            check("the question", text("confirm-dialog").contains("taken off the trailer?") && text("confirm-dialog").contains("Yes, it was unloaded"));
+            check("the question", text("confirm-dialog").contains("Was " + NAMES[1] + " taken off the trailer?")
+                    && text("confirm-dialog").contains("Yes, it was unloaded"));
             clearCalls();
             click("confirm-ok");
-        }, () -> idle() && called("wh_apply") && text("loading-progress").startsWith("2 of "));
+        }, () -> idle() && called("wh_apply") && palletNamed(NAMES[1]).get("loaded") == null);
         act("print the sequence", () -> {
-            check("an unload action", lastAction().contains("\"type\":\"pallet_unload\""));
+            say("after unloading: " + text("loading-progress") + " | " + text("loading-panel"));
+            check("an unload action", lastAction().contains("\"type\":\"pallet_unload\"") && lastAction().contains("\"label\":\"" + NAMES[1] + "\""));
             clearCalls();
             click(button(find("section-loading-page"), "Print"), "print");
         }, () -> lastParams("print_pallets").contains("\"what\":\"loading\""));
@@ -937,8 +951,8 @@ final class WhScript {
             click("results-export");
         }, () -> called("export_pallets_xlsx") && idle());
         act("the workbook", () -> {
-            say("export: " + lastToast());
-            check("a workbook was written", lower(lastToast()).contains(".xlsx"));
+            say("export: " + exported() + " | " + lastToast());
+            check("a workbook was written", exported().startsWith("xlsx ") && lastToast().startsWith("Pallet workbook saved"));
         }, () -> true);
     }
 

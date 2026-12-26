@@ -59,6 +59,19 @@ public final class Planner {
         }
     }
 
+    /**
+     * Something that is not a record stands where a record is read. This is a fault in what was
+     * handed in that no reader of stored documents makes up for: it is never taken for a value
+     * that is merely unusable.
+     */
+    public static class NotARecord extends ClassCastException {
+        private static final long serialVersionUID = 1L;
+
+        public NotARecord(String message) {
+            super(message);
+        }
+    }
+
     /** Called during a search with {@code {"stage", "fraction", "plan"}}. */
     @FunctionalInterface
     public interface Progress {
@@ -187,7 +200,7 @@ public final class Planner {
         if (v instanceof Map<?, ?>) {
             return Py.map(v);
         }
-        throw new ClassCastException(Values.repr(v) + " is not a map");
+        throw new NotARecord(Values.repr(v) + " is not a map");
     }
 
     /** The items of a value that is gone through one by one: a list, the keys of a map, the characters of text. */
@@ -206,7 +219,7 @@ public final class Planner {
             s.toString().codePoints().forEach(c -> out.add(new String(Character.toChars(c))));
             return out;
         }
-        throw new ClassCastException(Values.repr(v) + " is not a list");
+        throw new Values.Refused(Values.repr(v) + " is not a list");
     }
 
     private static Map<String, Object> merged(Map<String, Object> defaults, Map<String, Object> raw) {
@@ -567,7 +580,7 @@ public final class Planner {
         if (container instanceof CharSequence s) {
             return s.toString().contains(a);
         }
-        throw new ClassCastException(Values.repr(container) + " is not a list");
+        throw new Values.Refused(Values.repr(container) + " is not a list");
     }
 
     /**

@@ -157,6 +157,8 @@ public final class LoadingScreen extends Page {
             }
         });
         HBox.setHgrow(slider, Priority.ALWAYS);
+        slider.setMaxWidth(Double.MAX_VALUE);
+        slider.setMinWidth(0);
         shownLabel.setAlignment(Pos.CENTER_RIGHT);
         Ui.fixed(shownLabel, 144, -1);
         follow.onClick(() -> setAt(null));

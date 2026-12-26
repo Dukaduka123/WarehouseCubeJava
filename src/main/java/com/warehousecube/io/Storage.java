@@ -296,7 +296,7 @@ public final class Storage {
             s.codePoints().forEach(c -> out.add(new String(Character.toChars(c))));
             return out;
         }
-        throw new ClassCastException("a list was expected, not " + Values.repr(v));
+        throw new Values.Refused("a list was expected, not " + Values.repr(v));
     }
 
     /** Is the value one of the texts? Lists and objects cannot be looked up at all. */
@@ -716,6 +716,8 @@ public final class Storage {
                     }
                     invalid += Py.truthy(fresh.get("valid")) ? 0 : 1;
                     plans.add(fresh);
+                } catch (Planner.NotARecord e) {
+                    throw e;                                    // not a plan at all: a fault, not a plan to leave out
                 } catch (IllegalArgumentException | Values.Refused | ClassCastException | NoSuchElementException e) {
                     dropped += 1;                               // a value of the wrong kind, or one that is missing
                 }

@@ -63,6 +63,7 @@ public final class WhCheck {
 
     private static final List<Step> STEPS = new ArrayList<>();
     private static final List<String> PRINTS = java.util.Collections.synchronizedList(new ArrayList<>());
+    private static final List<String> EXPORTS = java.util.Collections.synchronizedList(new ArrayList<>());
     private static int failures;
     private static int checks;
     private static MainApp app;
@@ -90,6 +91,12 @@ public final class WhCheck {
                 // the page the backend writes is kept and read here; no browser window is opened to print it
                 PRINTS.add(real.call(method, params));
                 throw new IllegalStateException("The check keeps the printout and does not print it");
+            }
+            if ("export_pallets_xlsx".equals(method)) {
+                // the workbook is fetched and looked at here; the window is not asked to save it, which would open a file dialog
+                String answer = real.call(method, params);
+                EXPORTS.add(fetched(answer));
+                return answer.replace("\"download\"", "\"download_kept\"");
             }
             return real.call(method, params);
         };
@@ -129,6 +136,9 @@ public final class WhCheck {
         }
         Step step = STEPS.get(at);
         try {
+            // what was built a moment ago is laid out first, so that everything on screen can be found
+            scene.getRoot().applyCss();
+            scene.getRoot().layout();
             step.action().run();
         } catch (Throwable t) {
             failures++;
@@ -474,6 +484,31 @@ public final class WhCheck {
         return all.isEmpty() ? "" : all.get(all.size() - 1).title() + " | " + all.get(all.size() - 1).description();
     }
 
+    /** What the backend offers for download in an answer: "xlsx" and its size when it is a workbook, else what was wrong. */
+    private static String fetched(String answer) {
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("\"download\"\\s*:\\s*\"([^\"]+)\"").matcher(answer);
+        if (!m.find()) {
+            return "no download in " + answer;
+        }
+        String address = (m.group(1).startsWith("http") ? m.group(1) : DevMain.base() + m.group(1)).replace(" ", "%20");
+        try {
+            java.net.http.HttpResponse<byte[]> got = java.net.http.HttpClient.newHttpClient().send(
+                    java.net.http.HttpRequest.newBuilder(java.net.URI.create(address)).GET().build(), java.net.http.HttpResponse.BodyHandlers.ofByteArray());
+            byte[] bytes = got.body();
+            boolean zip = bytes.length > 4 && bytes[0] == 'P' && bytes[1] == 'K';
+            return got.statusCode() == 200 && zip && address.endsWith(".xlsx") ? "xlsx " + bytes.length : "status " + got.statusCode() + " for " + address;
+        } catch (Exception e) {
+            return "failed: " + e;
+        }
+    }
+
+    /** The last workbook the backend wrote: "xlsx" and its size in bytes, or what went wrong; empty when none was asked for. */
+    static String exported() {
+        synchronized (EXPORTS) {
+            return EXPORTS.isEmpty() ? "" : EXPORTS.get(EXPORTS.size() - 1);
+        }
+    }
+
     /** The last page the backend wrote for printing, as its answer; empty when none was asked for. */
     static String printed() {
         synchronized (PRINTS) {
@@ -485,11 +520,12 @@ public final class WhCheck {
         return PRINTS.size();
     }
 
-    /** Take the notices off the screen, so that a picture shows the screen itself. */
+    /** Take the notices off the screen and the keyboard out of the fields, so that a picture shows the screen itself. */
     static void quiet() {
         for (com.warehousecube.ui.state.Toasts.Toast t : store.toasts().history()) {
             store.toasts().dismiss(t.id());
         }
+        scene.getRoot().requestFocus();
     }
 
     static void clearCalls() {
