@@ -1,0 +1,854 @@
+# WarehouseCube user guide
+
+How to use every part of the program. Words in *italics* are the texts of buttons, fields and
+messages as they appear on screen.
+
+> **Planning aid.** It does not replace approved cargo securement procedures, equipment operating
+> requirements or warehouse safety policies. A plan that fits is not thereby safe.
+
+Contents:
+
+1. [The window](#1-the-window)
+2. [Projects, recent files, units, themes](#2-projects-recent-files-units-themes)
+3. [Truck section](#3-truck-section)
+   - [3.1 Trucks](#31-trucks)
+   - [3.2 Freight: importing](#32-freight-importing)
+   - [3.3 Freight: the table](#33-freight-the-table)
+   - [3.4 Optimizing](#34-optimizing)
+   - [3.5 Several trucks](#35-several-trucks)
+   - [3.6 The 3D view](#36-the-3d-view)
+   - [3.7 Results](#37-results)
+   - [3.8 Loading instructions](#38-loading-instructions)
+   - [3.9 Adjusting a plan by hand](#39-adjusting-a-plan-by-hand)
+   - [3.10 Exports and printing](#310-exports-and-printing)
+4. [Freight section: packing status](#4-freight-section-packing-status)
+5. [Pallets section](#5-pallets-section)
+6. [Consolidation section](#6-consolidation-section)
+7. [Load Planner section](#7-load-planner-section)
+8. [Loading Mode section](#8-loading-mode-section)
+9. [Results section](#9-results-section)
+10. [Keyboard shortcuts](#10-keyboard-shortcuts)
+11. [Limits](#11-limits)
+
+---
+
+## 1. The window
+
+From top to bottom:
+
+- **The top bar**: the project name, the saved / unsaved indicator, *New*, *Open*, the
+  recent-projects menu, *Save*, *Save As*, the units button and the theme button.
+- **The row of sections**: *Truck*, *Freight*, *Pallets*, *Consolidation*, *Load Planner*,
+  *Loading Mode*, *Results*. The current one is underlined. Badges show the number of pallets,
+  the number of open consolidation plans, and *new plan* or *review* on the Load Planner.
+- **The page** of the current section.
+
+There is no menu bar: every command is a button, a popover or a drop-down menu. Pointing at a
+button shows what it does. Messages appear at the bottom of the window for a few seconds. A
+question that needs an answer appears as a dialog with *Cancel* and a button that names the
+action.
+
+The program starts in the Truck section with an empty project named *Untitled load*.
+
+Two kinds of work exist side by side:
+
+- **Box by box** (Truck section): the freight list is planned unit by unit into one or more
+  trucks.
+- **By pallet** (Freight to Results): the freight is followed from packing onto pallets, the
+  pallets are consolidated, the trailer is planned from the pallets and loaded pallet by pallet.
+
+Both work on the same project and the same freight list.
+
+## 2. Projects, recent files, units, themes
+
+### Project name
+
+Click the name in the top bar (*Project name (click to rename)*), type, and press Enter or click
+elsewhere. Escape restores the old name. An empty name becomes *Untitled load*.
+
+### New, open, save
+
+| Button | What it does |
+|---|---|
+| *New* | Starts a new, empty project. The display units stay as they are. |
+| *Open* (Ctrl+O) | Opens a `.warehousecube` project file. |
+| The arrow beside *Open* | *Recent projects*: the last ten saved projects with name, path and date. A file that is no longer there is shown as *File not found* and cannot be chosen; the small x removes an entry from the list. |
+| *Save* (Ctrl+S) | Saves to the project's file, or asks for a name the first time. Drawn as the main button while there are unsaved changes. |
+| *Save As* (Ctrl+Shift+S) | Saves under another name. |
+
+The indicator beside the name reads *● Unsaved changes* or *Saved*; pointing at it shows the file
+path, or *Not saved to a file yet*. The window title starts with ● while there are unsaved
+changes.
+
+- *New* and *Open* ask *Discard unsaved changes?* when the project has changes (*Discard
+  changes*).
+- Closing the window with unsaved changes asks *This load has changes that are not saved. Close
+  without saving?* Only *Yes* closes.
+- *New* and *Open* are refused while an optimization runs: *Cancel the running optimization
+  first.*
+- Saving, exporting or printing while a plan is invalid asks first (*This plan is INVALID*); the
+  plan stays marked as invalid in the file.
+- A project file can also be dropped on the window, or handed to the program at start (see
+  [installation](installation.md#opening-warehousecube-files)).
+
+When a project is opened, its stored plans are checked again; anything the program has to tell
+you about the file appears as a message.
+
+### Units
+
+The units button in the top bar shows the current units (for example *in · lb*). Its popover
+says: *How sizes and weights are shown and typed. Switching never changes the data.*
+
+- *Imperial in · lb* and *Metric cm · kg* switch both at once.
+- *Length*: Inches (in), Feet (ft), Centimeters (cm), Meters (m), Millimeters (mm).
+- *Weight*: Pounds (lb), Kilograms (kg).
+
+Units belong to the project and are remembered for new projects. Volumes are shown in cubic feet
+with inches or feet, otherwise in cubic metres. Number fields accept a decimal point or a decimal
+comma and thousands separators (`1,5`, `1.5`, `1.234,5`, `1,234.5`).
+
+### Theme
+
+The sun / moon button at the right of the top bar switches between the light and the dark theme.
+Its tooltip also shows the program's version. The choice is remembered.
+
+### Dropping files on the window
+
+Drag a file over the window (*Drop the file to import it*) and let go: a `.warehousecube` file
+is opened as a project; an `.xlsx`, `.xls` or `.csv` file opens the import dialog. Any other
+file is refused with *"<name>" is not a file this application reads.*
+
+---
+
+## 3. Truck section
+
+The page has three parts: the left panel with three numbered steps (*Truck*, *Freight*,
+*Optimize*) and the optimize button at its foot; the 3D view in the middle; the results panel on
+the right. The narrow rails between them hide and show the side panels (*Hide the truck and
+freight panel*, *Hide the results panel*). A step's number turns into a green check mark when the
+step is done.
+
+### 3.1 Trucks
+
+**Adding a truck**
+
+1. Click *Add truck* in step 1.
+2. In the dialog *Add a truck*, pick a card:
+   - under *Standard equipment*, one of the presets: 53 ft dry van, 48 ft dry van, 28 ft pup
+     trailer, 26 ft box truck, 53 ft refrigerated trailer, 16 ft box truck, Cargo van, 20 ft
+     shipping container, 40 ft shipping container, 40 ft high-cube container, 13.6 m European
+     semi-trailer;
+   - under *Your saved trucks*, a truck you saved earlier;
+   - or *Custom truck: enter my own dimensions*, which opens the editor.
+3. The truck is added, named after the card, and selected.
+
+Presets are *Typical preset dimensions — verify against your equipment. Real trailers differ by
+make, year and options.* Measure your equipment, correct the numbers in the editor and switch on
+*Verified dimensions*. Until then the truck, its plans and its reports carry the notice.
+
+**The truck list**
+
+Each truck is a row; click it to use it. The … menu of a row offers:
+
+| Entry | Effect |
+|---|---|
+| *Edit dimensions…* | Opens the editor |
+| *Rename* | Turns the name into a field: Enter commits, Escape cancels |
+| *Duplicate* | Adds a copy (*name 2*, *name 3*, …) and selects it |
+| *Load earlier* / *Load later* | With more than one truck: changes the order in which trucks are filled |
+| *Remove* | Removes the truck at once, without a question |
+
+Below the list, the summary of the selected truck: *Inside L × W × H*, *Payload*, *Door W × H*,
+*Usable volume*, *Built in*, the *Verified dimensions* switch and *Edit truck*. A truck that
+cannot be used shows a red notice, *This truck cannot be used yet*, with the reasons.
+
+**The truck editor**
+
+| Part | Fields |
+|---|---|
+| Top | *Name*; *Verified dimensions (measured on this equipment)* |
+| *Loading space* | *Inside length*, *Inside width*, *Inside height* (required); *Maximum payload* (empty: not limited); *Door opening width*, *Door opening height* (empty: as the inside); *Keep free under the roof*; *Keep free at the doors* |
+| *Axles and supports* | Optional, *used to estimate how the weight is shared between the front and the rear*: *Front support (kingpin / front axle) from front wall*, *Rear axle group from front wall*, *Number of axles*, *Maximum weight on the front support*, *Maximum weight on the rear axles*, *Floor load limit* |
+| *Built into the body* | Structures: *Freight is never placed inside these.* |
+| Bottom | *Note* |
+
+Structures: add one with the button for its kind (Wheel well, Refrigeration unit, Support beam,
+Shelf, Raised floor, Other obstruction, Area to keep clear). Each has a *Kind*, a *Name
+(optional)*, its position (*From front wall*, *From left wall*, *Above floor*) and its *Length*,
+*Width* and *Height*. Except for an area to keep clear, the switch *Freight may stand on it*
+allows freight on top, with *It carries at most* and *It is part of the floor*.
+
+The truck is checked as you type; problems appear under their fields and the usable volume is
+shown at the foot. *Add truck* / *Save changes* are available once the truck has no problem and
+its name is valid. *Save for future use* stores the truck so that it appears under *Your saved
+trucks* in every project.
+
+### 3.2 Freight: importing
+
+**The file**
+
+Excel workbooks (`.xlsx`, `.xlsm`, `.xls`) and text files (`.csv`, also semicolon or tab
+separated). One row per kind of freight, column names in the first row. Only **Length**,
+**Width** and **Height** are required.
+
+| Column | Meaning | Example |
+|---|---|---|
+| SKU | Item identifier | `PAL-4840` |
+| Product description | Text | `Mixed goods on a pallet` |
+| Quantity | Units of this row (1 if the column is missing) | `12` |
+| **Length**, **Width**, **Height** | Size of one unit | `48`, `40`, `50` |
+| Weight | Weight of one unit. Leave empty if unknown | `950` |
+| Stackable | May other freight stand on it: yes / no | `yes` |
+| Max stacking weight | Weight one unit can carry on top | `1000` |
+| Max stacking layers | Highest stack in units, counting the bottom one | `2` |
+| Upright only | Keep this side up: yes / no | `yes` |
+| Allowed rotations | `any`, `upright` (may turn on the floor), `fixed` (do not turn) | `upright` |
+| Fragile | Carries nothing unless a stacking weight is given: yes / no | `no` |
+| Floor only | Must stand on the truck floor: yes / no | `no` |
+| Destination, Delivery stop | Text; stop 1 is the first delivery | `Chicago, IL`, `2` |
+| Priority | Higher numbers load first when not everything fits | `1` |
+| Order number | Text; used by "keep orders together" | `SO-10021` |
+| Product category | Text; used for stacking rules and colours | `Grocery` |
+| Freight type | `carton`, `pallet`, `crate`, `long`, `appliance`, `furniture`, `irregular` | `pallet` |
+| Handling restrictions | Text shown in the loading instructions | `Keep upright` |
+
+Optional columns for packing and pallets:
+
+| Column | Meaning | Example |
+|---|---|---|
+| Order line | Line of the order; rows with the same order number and line are one record | `2` |
+| Quantity packed | Boxes packed; on a row with a pallet label, the boxes on that pallet | `12` |
+| Quantity remaining | Alternative to quantity packed: boxes not packed yet | `6` |
+| Packing status | `Packed` or `In Packing`, when no quantity is given | `Packed` |
+| Pallet label | The pallet the boxes of this row stand on. Empty: on no pallet | `PLT-014` |
+| Pallet barcode | If it differs from the label | `00123456789012345678` |
+| Pallet status | `complete` or `open` | `complete` |
+
+A line spread over three pallets is three rows with the same order number and order line, each
+with its pallet label and the number of boxes on that pallet. The SKU is never used to tell
+pallets or boxes apart: two pallets of one SKU are two pallets.
+
+A size may also stand in one column (`W 33 x D 24 x H 34.5 in`, `48 x 40 x 50`).
+
+No file yet? In step 2, *Download template:* *Excel* or *CSV* saves an empty list with four
+invented example rows, in imperial or metric units according to the display units.
+
+**Importing**
+
+1. In step 2 click *Import Excel* (later: *Import another Excel file*), or drop the file anywhere
+   in the window.
+2. The import dialog reads the file. With more than one sheet, choose the *Sheet*.
+3. Choose the units when they are asked for: *Unit of the size columns* and *Unit of the weight
+   column*. *The file does not say its units. They are never guessed: choose them.* A unit named
+   in a header (`Length (in)`, `weight_kg`) is read from there. All size columns of a file must be
+   in one unit.
+4. Check *Columns*: *Which column of the file holds what. Suggested from the headers.* Change a
+   choice where the suggestion is wrong. Required fields are marked `*`.
+5. Read the preview. Every row has a status: *OK*, *Check* (a warning) or *Error*, and the column
+   *What to check* says why. The bar above counts the records, units, volume, known weight, and
+   how many rows are valid, have errors, need attention, have no weight or are duplicates.
+   *Show only rows with problems* narrows the list.
+6. Correct errors in place: a cell with an error is a field. Type the right value and press Enter;
+   the preview is worked out again. The file itself is not changed.
+7. If the project already has freight, choose *Replace* or *Add to it / update*.
+8. If rows still have errors, either correct them or tick *Import valid rows only*.
+9. Click *Import N records*.
+
+Nothing reaches the project before step 9, and *Cancel* leaves the project as it was.
+
+What the import does not do: it never guesses a unit, and it never fills in a missing value. A
+row without a dimension is an error. A missing weight (or a weight of 0) stays *unknown*: that
+freight is planned by size only, the plan is labelled *geometry-only*, and no payload,
+stacking-weight or balance figure is claimed for it.
+
+When the file has pallet labels or packed quantities, the import also creates or updates the
+pallets and the packing status (sections 4 and 5). *Replace* is refused while pallets of the
+project are recorded as loaded.
+
+### 3.3 Freight: the table
+
+*View / edit freight* in step 2 (or *Enter freight by hand* when there is none) opens the
+dialog *Freight*.
+
+- **Edit**: click a cell, type, and press Enter or click elsewhere. Escape restores the value. A
+  value that cannot be used is marked and not stored.
+- **Columns**: SKU, Description, Qty, Length, Width, Height, Weight (empty: unknown), Type,
+  Rotation (*Any way*, *This side up*, *Do not turn*), Stackable, Floor only, Fragile, Max stack,
+  Max load, Priority, Stop, Destination, Order, Category. Click a header to sort; click again to
+  reverse, a third time to switch sorting off.
+- **Find**: the search field (*Search SKU, description, order…*) and the filter (*All freight*,
+  *Needs attention*, *Has an error*, *Missing weight*, *Not stackable*, *Fragile*, *Floor only*).
+- *Add row* appends an empty record. The bin at the end of a row removes it at once.
+- *Import another file* opens the import again. *Clear all* removes every record after a
+  question.
+
+A record with an error is tinted red and cannot be planned; the icon at the start of the row
+lists what is wrong. Some values come only from an import and are not editable here: the allowed
+"up" sides, the maximum stacking height, the handling text, the order line and the packed
+quantity.
+
+*Changing the freight makes the current plan outdated: optimize again afterwards.*
+
+### 3.4 Optimizing
+
+In step 3:
+
+1. Choose the search mode.
+
+   | Mode | What it does | Target time |
+   |---|---|---|
+   | *Quick* | The most promising loading strategies only | about 2 s |
+   | *Balanced* | Every strategy of the objective; the best valid plan is kept | about 10 s |
+   | *Maximum Cube* | Every strategy, then those of the other objectives, then repeated runs with the freight in different orders | about 60 s |
+
+   The time is *a target, not a guarantee: the first loading strategy always runs to the end*.
+
+2. Choose *One truck* or *Several trucks* (section 3.5).
+3. If needed, open *Advanced settings*:
+
+   | Setting | Meaning |
+   |---|---|
+   | *Time limit per truck (seconds)* | Replaces the mode's target time |
+   | *Objective* | What counts as the best plan. *Maximum cube (volume)* is the default; the others are Balanced overall, Maximum item count, Maximum priority, Minimum trailer length, Balanced weight, Delivery stop order, Most complete orders and Fastest loading (estimate) |
+   | *Minimum support under each unit* | Share of a unit's base that must rest on something, 50 to 100 % |
+   | *Support must be under the middle* | A unit must be centred over what supports it |
+   | *Every unit needs a clear path from the doors* | The loading-access rule |
+   | *Reach limit over freight* | How far a loader reaches over freight that is already in |
+   | *Weight guard (times heavier than what is below)* | A unit weighs at most this many times each unit it rests on. Empty: off |
+   | *Keep orders together* | The freight of one order number is kept together |
+   | *Load in delivery stop order* | The load follows the delivery stops of the freight (stop 1 is the first delivery) |
+   | *Stacking rules by category* | *Add rule*: one category *must not stand on* / *may stand on* another |
+
+4. Click *Optimize Load*.
+
+If the button is not available, the line under it says why, for example *Add a truck first
+(step 1).*, *Import or enter freight first (step 2).* or *The truck has a problem: fix it in
+step 1.*
+
+While the search runs, the window stays usable. The panel shows *Optimizing…*, the percentage,
+the current stage and *Best so far: X% cube, N of M units*. *Cancel* stops the search and keeps
+the best checked plan found so far.
+
+When the project has pallets with boxes on them, the main button reads *Plan the Load by Pallet*
+and opens the Load Planner (section 7). Box-by-box planning is still there as *Plan box by box
+instead (ignores the pallets)*.
+
+**Outdated plans.** When trucks, freight or settings change after a plan was made, the plan is
+marked: a banner *Freight or truck changed — re-optimize.* with *Optimize again*, the stamp
+*OUTDATED PLAN* over the dimmed 3D view, and the pill *Outdated* in the results.
+
+### 3.5 Several trucks
+
+With *Several trucks*, *the trucks of step 1 are filled in the order listed, each with what the
+earlier ones left.* Change the order with *Load earlier* / *Load later* in a truck's menu.
+
+*Add trucks automatically until everything is loaded* repeats one truck type: choose it under
+*Truck type to add* and set *Max trucks*.
+
+Each load becomes a plan of its own. With two or more plans, tabs above the 3D view (*Truck 1*,
+*Truck 2*, …) switch between them, and the results panel adds the block *All trucks*: *Trailer
+loads required*, *Overall cube utilization*, *Units not loaded on any truck* and a row per load.
+
+*Trailer loads are not fleet size: one truck can make several of these trips. This counts the
+loads needed, not how many vehicles to send.*
+
+With *One truck* (the default), as much freight as possible goes on one truck and what does not
+fit is listed with the reason. Trucks are never added on their own.
+
+### 3.6 The 3D view
+
+The view draws exactly the coordinates that were checked.
+
+| Action | Mouse |
+|---|---|
+| Turn | Drag |
+| Move | Right-drag, or Ctrl-drag / Shift-drag |
+| Zoom | Wheel, or drag with the middle button |
+| Select a unit | Click it; click beside the load to clear |
+| Name a unit | Point at it: *Step N · SKU #unit* appears at the bottom right |
+
+Buttons above the view:
+
+- Views: *3D*, *Top*, *Side*, *Front*, *Rear*, and *Reset camera*.
+- *Colour by*: SKU, Category, Destination, Weight, Loading sequence, Freight type. The seven
+  classes with the most loaded volume have their own colour; the rest share *Other*.
+- See-through or solid walls; SKU labels on the freight.
+- *Layer by layer*: a slider that shows the load from the floor up to a height.
+- Display options: *Outlines*, *Measurements*, *Free space at the doors*, *Outline freight still
+  to load*; the walls one by one (*Left wall*, *Right wall*, *Front wall*, *Rear doors*, *Roof*,
+  *Floor*); *True proportions (no perspective)*.
+
+The legend at the bottom left lists the colours; click an entry to hide or show its units.
+Selecting a unit opens its details card: loading step, SKU, size as placed, weight, orientation,
+distances from the walls and the floor, what it rests on, how much of its base is supported, the
+weight on top, whether its path from the doors is clear, and its freight data.
+
+All display choices are remembered.
+
+Below the view, with a plan, a three-way switch chooses *View*, *Loading instructions* or
+*Adjust manually*. In *View*, the slider and the transport buttons show the load as it grows:
+*Loaded N of M*.
+
+### 3.7 Results
+
+The right panel, *Results · Truck N*:
+
+| Block | Content |
+|---|---|
+| Summary | *Cube utilization* with the loaded and the usable volume. With known weights and a payload limit, *Weight utilization*. Otherwise *Geometry-only plan — weights not verified*, or the loaded weight without a limit |
+| *Load* | *Units loaded* N of M, *Units not loaded*, *Loaded volume*, *Loaded weight* |
+| *Remaining capacity* | *Volume*, *Payload*, *Length at the doors*, *Load length* |
+| *Weight distribution* | *Front / rear* and *Left / right*; estimates of the weight on the front support and on the rear axles when the truck has those positions. Only when the weights are known |
+| *How it was found* | The result statement, *Runtime*, *Strategy*, *Strategies tried* |
+| *Validation* | *Passed* or *INVALID*, one row per check (*Pass*, *Fail (N)*, *Not applicable*), and the violations |
+| *Warnings* | Most severe first: *Problem*, *Warning*, *Note* |
+| *Freight not loaded* | A table: SKU, Description, Qty left, Size, Weight, Why. Or *Everything is loaded* |
+| *All trucks* | With several plans (section 3.5) |
+| *Adjust* | *Adjust manually* / *Finish adjusting* |
+| *Export* | Section 3.10 |
+
+Every imported unit is either on a truck or in the table of freight not loaded.
+
+A plan that fails a check is shown as **INVALID**: *This plan did not pass the checks. Do not
+load from it.*
+
+### 3.8 Loading instructions
+
+Switch to *Loading instructions* under the 3D view. The view shows the load up to the current
+step, with the unit being loaded in yellow. The panel shows *Step N of M*, the product, and the
+instruction in three lines: what to load, where to place it (distances from the front wall and
+the side wall), and its size as placed. Below: handling notes, SKU, weight, *Size as placed
+(L × W × H)* and orientation.
+
+Move with the buttons (*First step*, *Previous step*, Play / Pause, *Next step*, *Last step*),
+the slider, or the keyboard (section 10). The speed list sets the playback speed from 0.5× to
+10×. *Print* prints the instructions of this plan.
+
+*Viewing instructions only · nothing is recorded as loaded*: stepping through a box-by-box plan
+records nothing. (Recording what is loaded is done by pallet, in Loading Mode.)
+
+### 3.9 Adjusting a plan by hand
+
+Switch to *Adjust manually* (under the 3D view, or in the results panel).
+
+1. Click a unit in the 3D view.
+2. Change it:
+   - type its position: *From front wall*, *From left wall*, *Above floor*;
+   - or use the six move buttons (toward the front wall, the doors, the left wall, the right
+     wall, up, down); *Step* sets how far one press moves;
+   - choose another orientation from the list (only those the freight allows);
+   - *Lock position* / *Unlock*;
+   - *Remove from plan*: the unit moves to the freight not loaded.
+3. Every change is checked at once. The pill reads *Valid* or *INVALID · N violations*, and the
+   violations are listed: *This arrangement breaks the loading rules*.
+
+*Undo* (Ctrl+Z) and *Redo* (Ctrl+Y) go through up to 100 states. *Lock all* and *Unlock all* act
+on every unit.
+
+*Re-optimize the rest* keeps the locked units in place and plans everything else again. Lock at
+least one unit first. If an unlocked unit carries a locked one, the program asks to lock it too.
+
+Adjustment is by coordinates and buttons, not by dragging in the 3D view. An adjusted plan is
+marked *adjusted by hand*. Changing trucks, freight or settings leaves adjust mode.
+
+### 3.10 Exports and printing
+
+In the results panel, under *Export*:
+
+| Button | Result |
+|---|---|
+| *PDF report* | A report in letter landscape with the figures of each load, the picture of the trailer and the loading steps |
+| *Excel report* | A workbook with the sheets *Optimization summary*, *Truck information*, *Loaded freight*, *Unplaced freight*, *Loading sequence*, *Placement coordinates*, *Validation warnings* |
+| *CSV assignment* | One row per unit of freight: where it is, or why it was not loaded |
+| *PNG image* | The picture of the plan on screen |
+| *Print instructions* | The loading instructions of all plans, opened in the system's web browser with its print dialog |
+| *Save project* | The same as *Save* |
+
+Each file export asks where to save. Reports use the display units. Every report carries the
+notice: *Planning aid. This report is not a certification of cargo securement, road safety or
+legal axle weights. The result is the best valid plan found within the search limits, not a
+proven optimum.*
+
+Exporting an invalid or an outdated plan asks for confirmation, and the export stays marked.
+
+---
+
+## 4. Freight section: packing status
+
+The Freight section shows how much of the manifest is packed. It does not change sizes, weights
+or handling rules; those are edited in the Truck section.
+
+With no freight: *Import a manifest* (the same import as in section 3.2) or *Enter freight by
+hand*.
+
+**Totals** at the top: *Boxes on the manifest*, *Packed*, *In Packing*, *On pallets*, *Packed, on
+no pallet*, *Orders*. If the counts contradict each other, a red notice says *The freight count
+does not add up*.
+
+**The list** can be shown by *Order lines* or by *Orders*, filtered by status (*All statuses*,
+*In Packing*, *Packed*) and searched (*Search order, SKU, destination*).
+
+To record packing:
+
+- **One line**: type the number of packed boxes in the *Packed* column and press Enter. It cannot
+  be lower than the number of boxes already on pallets.
+- **Several lines or orders**: tick the rows (or the box in the header for all), then *Mark
+  Packed* or *Mark In Packing*.
+
+*A line is Packed when all its boxes are packed.*
+
+At most 400 rows are shown at a time; search or filter to narrow the list. The buttons act on
+every selected row.
+
+---
+
+## 5. Pallets section
+
+*A pallet is identified by its own label. A SKU never identifies a box or a pallet.*
+
+### The list (left)
+
+- **New pallet**: type a label (or leave it empty to have one generated) and click *New*.
+- **Find**: *Scan or type a pallet label, SKU or order*. Scanning a label and pressing Enter
+  selects that pallet. The filter offers *All pallets*, *In Packing*, *Packed*, *Loaded*, *With an
+  exception*, *Emptied by a consolidation*.
+- **Several pallets at once**: tick them, then *Mark Packed* or *In Packing*.
+- *Labels* prints the labels of the ticked pallets, or of all. *Excel* saves the pallet workbook.
+
+Status pills: packing is *Packed* or *In Packing*; loading is *Not Ready*, *Ready to Load*,
+*Assigned*, *Loaded* or *Exception*.
+
+**Simulated picking** is *for trying the planner without real pallet data: puts the boxes that
+are on no pallet on random, partly filled pallets labelled SIM-. Recorded pallets are never
+changed.* Set a *Seed*, click *Simulate*; *Remove* takes the simulated pallets away again.
+Simulated pallets are marked *SIMULATED* everywhere.
+
+### One pallet (right)
+
+Click a pallet. Its page shows:
+
+- The label (click it to rename), the status pills, *Mixed SKU* / *Single SKU*.
+- *Mark Packed (complete)* or *Reopen (In Packing)*.
+- A 3D view of the pallet, with a *Build step* slider that shows the boxes in building order. The
+  caption says what the picture is: *Confirmed arrangement*, *Estimated arrangement — nobody
+  recorded how this pallet is built*, or *Proposed arrangement (not applied)*.
+- The facts: *Outline* with its source (*measured*, *from the confirmed arrangement*, *ESTIMATE,
+  not measured*), *Boxes*, *Box weight*, *Pallet (tare)*, *Gross weight*, *Carries on top*,
+  *Stack*, *Destination*, *Orders*, *Source*.
+- *Contents*: the boxes on the pallet by line.
+
+**Putting boxes on a pallet**: choose a line under *Add boxes of…*, type the number of boxes,
+click *Add*. The list shows for each line how many boxes are not on a pallet.
+
+**Moving boxes**: *Move…* in a row of *Contents*: the number of boxes and where to (*Off the
+pallet*, or to another pallet), then *Move*.
+
+**Measured size, weight and stacking**: open this block and enter what was measured: *Measured
+length*, *Measured width*, *Measured height (with pallet)*, *Weighed gross weight*, *Can carry on
+top* (*Enter it to allow a verified double stack*), *Stacking* (*By its contents* / *Nothing on
+top*) and *May stand on another pallet*. Until a size is measured it is an estimate and is
+labelled so. The weight of the pallet itself is not assumed: until the tare is entered (in the
+Load Planner, *Pallet weight (tare)*), gross weights are *not known*.
+
+**Optimize Pallet** proposes a better arrangement of this pallet's boxes. The card compares *Now*
+and *Proposed* (loaded height, space used, layers, top surface covered, gross weight) and lists
+the build steps. *A heuristic result, not a proven optimum. Nothing is recorded as rearranged
+until you confirm that the pallet was physically rebuilt this way.* After rebuilding the pallet,
+click *Confirm: rebuilt this way*; otherwise *Reject*.
+
+**Exceptions**: *Report an exception…*, choose the reason (Freight is damaged, Freight is
+missing, On hold, Other problem) and *Mark*. A pallet with an exception is left out of
+consolidation and of loading plans until *Clear the exception*.
+
+**Stacks**: a pallet that stands on another or carries another says so under *Stack*. *Unstack*
+records that the two were taken apart.
+
+**Deleting**: the bin asks *Delete pallet <label>?* Its boxes stay on the manifest as packed
+boxes on no pallet.
+
+**Loaded pallets** cannot be edited. *Record unloading* records that the pallet was taken off the
+trailer.
+
+---
+
+## 6. Consolidation section
+
+Consolidation combines partly filled pallets. The result is always a proposal first; the pallet
+records change only when a person confirms that the work was done.
+
+### Making a proposal
+
+1. Under *Pallets to consolidate*, tick the pallets, or click *All eligible (N)*. With more than
+   one destination, a filter narrows the list. Loaded pallets and pallets with an exception
+   cannot be chosen; the list says why a pallet is not eligible.
+2. Under *How*, choose the strategy:
+
+   | Strategy | What it does |
+   |---|---|
+   | *Stack Whole Pallets* (default) | Complete pallets are set on top of each other and banded together. No box is moved by hand. Only pairs that pass the stacking checks are proposed |
+   | *Balanced* | Weighs pallet count, handling work and how the result loads into the selected truck |
+   | *Minimum Pallets* | The fewest pallets the checks allow |
+   | *Maximum Pallet Utilization* | The densest pallets: the least empty space inside each pallet's outline |
+   | *Minimum Handling* | Empties whole pallets onto others and moves as few boxes as possible |
+   | *Best Trailer Fit* | Tries each result in the selected truck and keeps the one that loads the most freight, even when that means more, shorter pallets that can be double stacked |
+
+3. Optional: *Target number of pallets*; *Allow different destinations on one pallet* (off by
+   default: pallets with different destinations are not combined); *Keep orders on separate
+   pallets*.
+4. Click *Consolidate N pallets*. At least two pallets must be chosen. The calculation runs in
+   the background and can be cancelled: *Cancelled. Nothing was changed.*
+
+### Reading the proposal
+
+The plan is marked *Proposed — nothing changed*. It shows:
+
+- the statement of what was found;
+- for box-moving plans: *Pallets A → B* and *Boxes to transfer*, with an assumed time by hand;
+  for stacking plans: *Floor positions A → B* and *Boxes moved by hand 0*;
+- *Tallest pallet*, *Gross weight* (*weights known* or *NOT validated*);
+- *In the selected truck (forecast)*: how the pallets load as they are and after the
+  consolidation;
+- the list *Transfers* ("Transfer 6 boxes of A-100 from PLT-001 to PLT-004") or *Stacks to build*
+  ("Set PLT-002 on top of PLT-001 and band them together"), with *UNVERIFIED* where a stack could
+  not be verified;
+- *Resulting pallets*: click a row for its contents and a 3D view of how it is built;
+- *What was compared*, when several approaches were tried.
+
+To change a proposal, change the pallets, the strategy or the target on the left and consolidate
+again: the new proposal replaces the old one.
+
+### Approving and carrying out
+
+1. *Approve* the proposal, or *Reject* it. *Nothing is moved by approving.* (For stacks: *Nothing
+   is stacked by approving.*) A plan that failed its checks cannot be approved.
+2. *Transfer list* prints the list for the floor.
+3. Do the work. Tick each transfer or stack as it is done (*Tick all* ticks every row).
+4. When every row is ticked, click *Confirm transfers carried out* or *Confirm stacks built* and
+   answer the question. *Confirm only when the boxes physically stand on the pallets named* (for
+   stacks: when each upper pallet physically stands on the pallet named and the two are banded
+   together).
+
+Only then do the records change: boxes move, emptied pallets become empty, new pallets appear,
+stacks are recorded. Emptied pallets keep their labels in the records, as empty, so every box can
+be traced. After a confirmed box-moving plan, *Labels* prints the labels of the resulting
+pallets.
+
+A stack that was built is planned as one column in the trailer whatever the stacking mode, and
+is loaded as one move. It can be taken apart again with *Unstack* in the Pallets section.
+
+To rearrange the boxes of a single pallet, use *Optimize Pallet* in the Pallets section.
+
+---
+
+## 7. Load Planner section
+
+The Load Planner plans the trailer from pallets, *by the same engine and under the same checks as
+a box-by-box plan*. It uses the truck selected in the Truck section.
+
+### Settings (left)
+
+**Truck.** The selected truck. Without one: *No truck yet. Add one in the Truck section.*
+
+**Planning mode.**
+
+| Mode | What is planned |
+|---|---|
+| *Plan by Truck* | *The whole manifest. Pallets that are not ready get a reserved, forecast position.* Pallets still in packing and boxes not yet on a pallet get forecast positions, drawn and listed differently, which are not loading instructions |
+| *Plan by Packed Status* | *Only pallets confirmed as Packed. Nothing in packing is planned.* |
+
+**Reserve.** In *Plan by Packed Status*, the check box *Reserve Space for Incoming Freight*:
+*Ready pallets load first; the rest of the manifest is fitted behind them as a forecast.*
+
+**Stacking.**
+
+| Setting | Meaning |
+|---|---|
+| *Single Stack Only* | Every pallet stands on the trailer floor |
+| *Double Stack Allowed* | Pallets are stacked two high wherever the stacking checks allow it |
+| *Automatic Stack Selection* | Stacks only as many pallets as are needed to load the freight, and keeps the rest on the floor |
+| *Stack only pallets of one destination* | Both pallets of a stack go to the same destination |
+| *Allow unverified stacks* | *Stacks without known weights or load-bearing information. They are marked UNVERIFIED and are not a validated arrangement.* |
+| *Clearance above a stack* | Space kept free above a stack |
+
+A pallet goes on another only when the lower one's load-bearing capacity is known and the
+height, footprint, level top, weight order and destination checks pass. Without that information
+no stack is made, unless unverified stacks are allowed. A partial top layer can carry a pallet
+when it covers at least 45 % of the deck and leaves no strip wider than 25 cm unsupported; how
+much it carries still comes from the entered capacity or the boxes' ratings.
+
+**Volume goal.** *Volume goal for a truck*: the freight volume (boxes only) a truck is meant to
+carry, in cubic feet or cubic metres. *The plan is compared with this figure. It does not limit
+what is loaded. Plan again after changing it.* Leave it empty for no goal.
+
+**Pallet type.** One standard pallet for the project: *Length*, *Width*, *Pallet height (deck)*,
+*Max loaded height*, *Pallet weight (tare)* (*Not entered: gross weights are unknown*), *Max gross
+weight*, *Equipment lifts up to*, *Equipment lift height*.
+
+Then click *Plan the load* (later: *Replan the load*). The calculation runs in the background
+and can be cancelled.
+
+### What goes into a plan
+
+- The pallets as they are recorded.
+- An *approved* consolidation that is not carried out yet is planned as the load will be after
+  the transfers; those pallets are forecasts and cannot be confirmed as loaded until the transfers
+  are confirmed. A consolidation that is only proposed changes nothing.
+- A stack that was built and banded is one column.
+- Freight that fits on no pallet of the project's pallet type is placed as loose freight on the
+  trailer floor, by its own size and its own stacking rules. Loose pieces may stand on other
+  loose pieces, never on or under a pallet.
+- Pallets with an exception are left out.
+
+### Reading and approving the plan
+
+The trailer is drawn with every pallet as its deck with its boxes on it, coloured by status;
+forecasts are see-through. Click a pallet to select it in the list, and the other way round.
+
+The plan panel shows:
+
+- *New plan — not approved* or *Approved plan, version N*; *Passed the checks* or *FAILED the
+  checks*; the statement.
+- *Result*: *Pallets with a position*, *Double stacks*, *Ready to load now*, *Floor used*,
+  *Volume goal* (planned volume, share of the goal, *goal reached* or how much is short, and how
+  many truckloads all the freight is at that goal), *Volume used (boxes only)*, *Volume used
+  (pallet outlines)*, *Volume free*, *Trailer volume (usable)*, *Weight*, *Balance front / rear*.
+- The list of checks: ✓ passed, – passed but not verified, ✗ failed.
+- *Left out, and why*.
+- *Pallets in loading order*, each with its position in words.
+- *Version history*.
+
+For a new plan: optionally type a *Reason for this version (optional)*, then *Approve this plan*
+or *Reject*. A plan that failed its checks cannot be approved. For the approved plan: *Go to
+Loading Mode* and *Print the steps*.
+
+### Review and replanning
+
+When freight, pallets or the truck change after approval, the plan is marked: *The approved plan
+needs review*, with the reasons. *Replan — loaded pallets stay where they are* makes a new plan
+around what is already on the trailer. The new plan is shown beside the approved one (*New plan
+(not approved)* / *Approved plan, version N*) with what would change, and becomes the next
+version when approved.
+
+---
+
+## 8. Loading Mode section
+
+Loading Mode follows the approved pallet plan one move at a time. Without one: *No approved
+loading plan*, with *Go to the Load Planner*.
+
+**Left**: *Loading sequence · version N*, the progress (*K of N moves confirmed loaded*) and the
+steps. A stack that was built and banded before loading is one step, shown as *lower + upper*.
+Each step is *loaded*, *Next* or *Not ready*.
+
+**Middle**: the trailer as loaded so far. Below it, *Empty truck*, *Previous step*, a slider,
+*Next step* and *The whole plan* look at any step of the sequence; *As loaded now* returns to the
+present state. Looking at a step confirms nothing.
+
+**Right**: the step to do: the label in large type, the position (from the front wall, from the
+left wall, on the floor or on top of which pallet), whether to turn the pallet a quarter, its
+outline, gross weight, number of boxes and destination.
+
+### Confirming a pallet
+
+Load the pallet where the plan says, then confirm it in one of two ways:
+
+- scan or type its label in *Scan or type the pallet label* and press Enter (or *Confirm*). The
+  barcode works as well; capitals do not matter;
+- or click the large button *<label> is loaded as shown*.
+
+*Confirm only when the pallet physically stands at the position shown. Nothing is marked as
+loaded automatically.* A pallet out of turn is refused with the reason. For a banded stack either
+label confirms both pallets.
+
+When the next position is for freight that is not ready: *The next position is for freight that
+is still in packing or not built yet. Do not load anything into it. Wait for it, or switch to
+Plan by Packed Status and replan with what is ready.*
+
+### When things go differently
+
+| Situation | What to do |
+|---|---|
+| The pallet was put somewhere else | *Record the actual position…*: enter *From the front wall*, *From the left wall*, whether it is *Turned a quarter*, and whether it stands *On the floor* or on top of a loaded pallet. The position is stored as the pallet's real place; the plan then needs review and a replan around it |
+| The pallet cannot be loaded | *Cannot load it: report an exception*: the pallet is put on hold and left out of the plan, which then needs review |
+| A pallet was confirmed by mistake, or taken off again | *Record that <label> was unloaded* |
+| The plan needs review | Loading does not go on: *Replan in the Load Planner* |
+
+When every planned pallet is confirmed: *Every planned pallet is confirmed loaded. Check the
+securement of the load before the doors are closed.*
+
+*Print* prints the loading steps.
+
+---
+
+## 9. Results section
+
+One page of figures for the pallet workflow.
+
+- The accounting line: *Every box is accounted for: N on the manifest = N on pallets + N packed
+  on no pallet + N still in packing.* Or, in red, *The freight count does not add up*.
+- *Packing and pallets (as recorded)*: *Boxes*, *Packed*, *In Packing*, *Pallets*, *Pallets
+  loaded*, *Exceptions*. A warning appears when simulated pallets are among them.
+- *Consolidation*: *Pallets eliminated (confirmed)*, *Pallets that would be eliminated
+  (proposed)*, *Boxes still to transfer*.
+- *Trailer, planned from pallets*: the statement and a table with three columns:
+
+  | Column | Meaning |
+  |---|---|
+  | *Actual* | What is confirmed loaded |
+  | *Loadable now* | Loaded plus ready pallets |
+  | *Forecast final* | With the freight that is not ready yet |
+
+  and the rows *Boxes*, *Product volume* (boxes only, each counted once), *Product cube
+  utilization* (product volume ÷ usable trailer volume) and *Pallet outline cube utilization*
+  (includes the pallets themselves and the air inside their outlines).
+- Further figures: *Pallets with a position*, *Confirmed loaded*, *Reserved positions*, *Double
+  stacks*, *Floor positions*, *Length left at the doors*, *Weight*, *Front / rear*, *Left /
+  right*.
+- *Pallets without a position*, with the reason for each.
+
+*Export to Excel* saves the pallet workbook: *Summary*, *Pallets*, *Pallet contents*, *Freight
+status*, *Box to pallet*; with an approved plan also *Pallet loading sequence*, *Pallets not
+loaded* and *Plan versions*; and *Consolidation transfers* and *Activity*. *Print the loading
+steps* prints the steps of the approved plan.
+
+Results of box-by-box plans are in the Truck section.
+
+---
+
+## 10. Keyboard shortcuts
+
+| Keys | Where | Action |
+|---|---|---|
+| Ctrl+S | Everywhere | Save the project |
+| Ctrl+Shift+S | Everywhere | Save as |
+| Ctrl+O | Everywhere | Open a project |
+| Ctrl+Z | Truck section, adjusting | Undo |
+| Ctrl+Y or Ctrl+Shift+Z | Truck section, adjusting | Redo |
+| → or ↓ | Truck section, loading instructions | Next step |
+| ← or ↑ | Truck section, loading instructions | Previous step |
+| Home / End | Truck section, loading instructions | First / last step |
+| Space | Truck section, loading instructions | Play / pause |
+| Enter | A field | Commit what was typed |
+| Escape | A field | Restore the old value |
+| Escape | A dialog | Close it without changing anything |
+| Enter | Pallet search, Loading Mode scan field | Select / confirm the scanned label |
+
+The shortcuts of the Truck section do not act while a dialog is open or while you are typing in
+a field. The camera of the 3D view is moved with the mouse only.
+
+## 11. Limits
+
+| What | Limit |
+|---|---|
+| Import file | 60 MB; 20,000 rows per sheet; the preview shows the first 2,000 rows (all rows are imported) |
+| Freight | A dimension up to 3,000 cm, a unit weight up to 100,000 kg, 100,000 units per line, 50,000 units per optimization |
+| Optimization | Time limit 0.2 to 1,800 s; 1 to 200 trucks (20 by default); supported share 50 to 100 % |
+| Project | 200 MiB file; 10 recent projects |
+| Pallets | 2,000 per project; label up to 64 characters; 30 plan versions; stacks two high |
+| Freight section | 400 rows shown at a time |
+| Barcodes on printed labels | Labels of 1 to 32 characters out of digits, capital letters, `- . $ / + %` and the blank get a Code 39 barcode; other labels are printed without one and typed in Loading Mode |
+
+Results are heuristic: the best valid plan found within the search limits, not a proven optimum.
+Freight is planned as rectangular boxes; irregular freight by its outer box. See also the
+[known limitations](../README.md#known-limitations) and the
+[safety notice](../README.md#safety-notice).
