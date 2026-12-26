@@ -693,12 +693,17 @@ so a plan that stacks whole pallets, which moves no box, can be approved too.
 Airbags in the Load Planner: `PlannerScreen` asks the backend (`wh_airbags`) for the plan on
 screen whenever the plan or one of the two widths (`airbag-min-gap`, `airbag-max-gap`) is another
 one, and shows the answer as the tile `plan-airbags`, the block `plan-airbag-block` (line
-`plan-airbags-too-wide`, list `plan-airbag-list` with rows `plan-airbag`, sentence
-`plan-airbag-note`) and, through `PalletTrailer.airbags(bags)`, as boxes in the trailer view
-(`PalletScene.airbagParts`: step 0, line -1, flag `airbag`; colour `Labels.AIRBAG_COLOR`,
-see-through, legend entry `Labels.AIRBAG_LABEL`). Gaps too wide for one bag are listed in
-words and not drawn. The words are `PlannerModel.airbag…`. `com.warehousecube.app.AirbagCheck`
-(test sources) checks all of it in the complete application.
+`plan-airbags-large` for gaps with more than three bags side by side, list `plan-airbag-list`
+with rows `plan-airbag`, sentence `plan-airbag-note`) and, through
+`PalletTrailer.airbags(bags)`, as boxes in the trailer view (`PalletScene.airbagParts`: step 0,
+line -1, flag `airbag`; colour `Labels.AIRBAG_COLOR`, solid, legend entry
+`Labels.AIRBAG_LABEL`). Two small entries of `TrailerViewer` serve them and change nothing
+while they are not used: `extras(which, name)` names placements that are no units, which the
+count under the view (`viewer-count`) then lists apart ("150 of 150 units shown · 14 airbags ·
+…"), and `marks(tags)` adds text labels of the caller that are shown while the labels are on
+(`PalletScene.airbagMarks`: the number of every bag on top of it). The words are
+`PlannerModel.airbag…`. `com.warehousecube.app.AirbagCheck` (test sources) checks all of it in
+the complete application, plans the load again and writes pictures in 3D and from above.
 
 Looking at them: `com.warehousecube.ui.wh.WhCheck` (test sources) drives the whole pallet
 workflow against the development server, from the import of a manifest to the results, and

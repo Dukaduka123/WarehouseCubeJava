@@ -3,6 +3,7 @@ package com.warehousecube.ui.wh;
 import com.warehousecube.ui.kit.Ui;
 import com.warehousecube.ui.lib.Docs;
 import com.warehousecube.ui.state.Store;
+import com.warehousecube.ui.viewer.SceneData.SceneTag;
 import com.warehousecube.ui.viewer.TrailerViewer;
 import com.warehousecube.ui.viewer.ViewerPaint;
 import java.util.ArrayList;
@@ -10,6 +11,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 import javafx.scene.layout.StackPane;
 
 /**
@@ -35,6 +37,8 @@ public class PalletTrailer extends StackPane {
     private List<Map<String, Object>> airbags = List.of();
     private Object[] partsKey = {};
     private List<Map<String, Object>> parts = List.of();
+    private List<SceneTag> marks = List.of();
+    private static final Predicate<Map<String, Object>> AIRBAG = PalletScene::isAirbag;
 
     public PalletTrailer(Store store) {
         viewer = new TrailerViewer(store).label("3D view of the trailer with pallets").inspector(false);
@@ -65,8 +69,8 @@ public class PalletTrailer extends StackPane {
     }
 
     /**
-     * The airbags drawn with the plan (the {@code bags} of the backend's answer for this record): boxes of their own in the
-     * airbag colour, named in the legend. Null or empty: none.
+     * The airbags drawn with the plan (the {@code bags} of the backend's answer for this record): solid boxes of their own in
+     * the airbag colour, named in the legend, counted apart from the units and numbered while the labels are on. Null or empty: none.
      */
     public PalletTrailer airbags(List<Map<String, Object>> value) {
         List<Map<String, Object>> next = value == null || value.isEmpty() ? List.of() : value;
@@ -131,12 +135,16 @@ public class PalletTrailer extends StackPane {
         if (partsKey.length != 2 || partsKey[0] != scene || partsKey[1] != airbags) {
             partsKey = new Object[] {scene, airbags};
             parts = scene.parts();
+            marks = List.of();
             if (bags) {
                 parts = new ArrayList<>(scene.parts());
                 parts.addAll(PalletScene.airbagParts(airbags));
+                marks = PalletScene.airbagMarks(airbags);
             }
         }
         viewer.truck(Docs.map(plan, "truck")).lines(Docs.maps(plan, "lines")).placements(parts);
+        // airbags are no units of the load: counted apart under the view, and numbered while the labels are on
+        viewer.extras(bags ? AIRBAG : null, "airbag").marks(marks);
         // without airbags the count is the plan's own; with them it also covers their boxes, so that the whole picture counts as shown
         viewer.upTo(upTo != null ? upTo : Docs.maps(plan, "placements").size() + (bags ? airbags.size() : 0));
         viewer.current(current);

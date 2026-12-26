@@ -152,13 +152,15 @@ Map options(Map given)                       // {min_gap_cm, max_gap_cm}; defaul
 Map of(Map record, Map truck, Map options)   // truck null: record.plan.truck; options null: the defaults
 ```
 
-`of` returns `bags` (each `id` A1…, `x`, `y`, `z`, `length`, `width`, `height` in cm: the box
-the inflated bag occupies; `gap_cm`; `across` "width" or "length"; `between`: two labels, or a
-label and "left wall" / "right wall" / "front wall"; `volume_m3`), `count`, `volume_m3`,
-`too_wide` (the same fields without `id`, for gaps wider than `max_gap_cm`),
-`too_wide_volume_m3` and `options`. Lengths are rounded to 0.01 cm, volumes to 0.0001 m³.
-`options` throws `IllegalArgumentException` with words for the user when a width is not a
-number greater than 0 or the largest is below the smallest.
+`of` returns `bags` (each `id` A1…; `void`: the id of its void; `of`: how many bags stand side
+by side in that void; `x`, `y`, `z`, `length`, `width`, `height` in cm: the box the inflated bag
+occupies; `gap_cm`: the width of the whole void the bags press across; `across` "width" or
+"length"; `between`: two labels, or a label and "left wall" / "right wall" / "front wall" /
+"empty floor"; `volume_m3`), `count`, `volume_m3` (the sum of the boxes), `voids` (each `id`
+V1…, `x`, `y`, `z`, `length`, `width`, `height`, `gap_cm`, `across`, `side_by_side`, `bags`,
+`volume_m3`) and `options`. Lengths are rounded to 0.01 cm, volumes to 0.0001 m³. `options`
+throws `IllegalArgumentException` with words for the user when a width is not a number greater
+than 0 or the largest is below the smallest.
 
 The rule, in the order the class applies it (its Javadoc has the detail):
 
@@ -166,19 +168,27 @@ The rule, in the order the class applies it (its Javadoc has the detail):
    into columns: a unit above the floor whose middle lies over a column that begins lower joins
    it. A column has the footprint of its bottom unit and reaches to its highest top; it is named
    "A + B", or "A + N more" for more than two units.
-2. Faces: across the width every column against every column further right and against both
-   side walls (`y = 0`, `y = width_cm`); along the length every column against every column
-   further back and against the front wall (`x = 0`). Nothing faces the doors.
-3. The void between two faces: the stretch they share in the other horizontal direction, the
-   heights they share, the distance between them. Less than 30 cm (`MIN_FACE_CM`) shared along
-   or up: no gap.
-4. Whatever stands in the void (other columns, the truck's structures and keep-clear areas)
-   is cut out of the stretch; pieces of at least 30 cm remain as gaps. Structures are not walls:
-   the plan treats them as obstacles to placement, and so does this class.
-5. Gaps below `min_gap_cm` are dropped; up to `max_gap_cm` they are airbags; wider ones go to
-   `too_wide`.
-6. Order: `x`, then `y`, then `z`. A gap that shares space with one already kept is dropped
-   (airbags are kept before gaps that are too wide).
+2. The floor plan: from the front wall to the rear end of the rear-most column, between the side
+   walls (`width_cm`), less the footprints of the columns and of the truck's structures and
+   keep-clear areas that stand on the floor. Behind the rear-most column is free length, no gap.
+3. Voids: on the grid of the lines where a footprint begins or ends, the largest empty rectangle
+   whose smaller side is at least `min_gap_cm` and whose larger side is at least 30 cm
+   (`MIN_FACE_CM`) is taken out, again and again, until none is left. Voids share no floor with
+   each other or with freight; what stays uncovered is narrower than `min_gap_cm`.
+4. The bags of a void press across its smaller side. A void that reaches the rear end of the
+   load has nothing behind it, so its bags go across the width, and it must be at least 30 cm
+   long.
+5. `side_by_side = ceil(gap / max_gap_cm)` bags of equal thickness fill the gap. `max_gap_cm`
+   is the thickness one bag fills, not a limit for a gap.
+6. Along the void the bags are divided where the columns at the two pressing sides begin and
+   end (pieces under 30 cm go with their neighbour; at the rear end of the load a short end
+   without a column is left out).
+7. Height: the lowest column directly at the two pressing sides of the piece (closer than
+   `min_gap_cm`, at least 30 cm high); failing that the lowest at those sides of the whole void,
+   then the lowest anywhere around it. A void with nothing around it gets no bag. A unit higher
+   up in a stack that reaches over the void ends the bag below it; under 30 cm the bag is left
+   out.
+8. Order: voids by `x`, then `y`; bags numbered through the voids, along a void and then across.
 
 `app.Api` method `wh_airbags`: `{project, which?: "pending" | "approved", min_gap_cm?,
 max_gap_cm?}` → `{ok, plan_id, which, airbags}`. Only `project.load.pending` and

@@ -1,6 +1,7 @@
 package com.warehousecube.ui.wh;
 
 import com.warehousecube.ui.lib.Docs;
+import com.warehousecube.ui.viewer.SceneData.SceneTag;
 import com.warehousecube.ui.viewer.ViewerPaint;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -199,6 +200,16 @@ public final class PalletScene {
         return parts;
     }
 
+    /** The number of every airbag as a text label on top of it, in its middle. */
+    public static List<SceneTag> airbagMarks(List<Map<String, Object>> bags) {
+        List<SceneTag> marks = new ArrayList<>();
+        for (Map<String, Object> b : bags) {
+            marks.add(new SceneTag("airbag-" + Docs.str(b, "id"), Vals.num(b, "x") + Vals.num(b, "length") / 2, Vals.num(b, "y") + Vals.num(b, "width") / 2,
+                    Vals.num(b, "z") + Vals.num(b, "height"), Docs.str(b, "id"), false));
+        }
+        return marks;
+    }
+
     /** Is this part an airbag. */
     public static boolean isAirbag(Map<String, Object> placement) {
         return Docs.list(placement, "flags").contains("airbag");
@@ -218,7 +229,7 @@ public final class PalletScene {
         return paint(record, kinds, scene, false);
     }
 
-    /** The same; with {@code airbags} the legend also names the airbags, which are drawn see-through in a colour of their own. */
+    /** The same; with {@code airbags} the legend also names the airbags, which are drawn solid in a colour of their own. */
     public static ViewerPaint paint(Map<String, Object> record, Map<String, String> kinds, Trailer scene, boolean airbags) {
         Map<Long, Map<String, Object>> byStep = scene.byStep();
         Set<String> present = new HashSet<>();
@@ -245,7 +256,7 @@ public final class PalletScene {
             legend.add(new ViewerPaint.Entry("Pallet (deck)", Labels.DECK_COLOR));
         }
         if (airbags) {
-            legend.add(new ViewerPaint.Entry(Labels.AIRBAG_LABEL, Labels.AIRBAG_COLOR, true));
+            legend.add(new ViewerPaint.Entry(Labels.AIRBAG_LABEL, Labels.AIRBAG_COLOR));
         }
         Map<String, String> now = kinds == null ? Map.of() : Map.copyOf(kinds);
         return new ViewerPaint("Pallet status", p -> {
@@ -260,7 +271,7 @@ public final class PalletScene {
                 return Labels.UNVERIFIED;
             }
             return Labels.KIND_COLOR.get(kindOf(u, now));
-        }, p -> isAirbag(p) || Boolean.TRUE.equals(Labels.KIND_GLASS.get(kindOf(byStep.get(step(p)), now))), legend);
+        }, p -> !isAirbag(p) && Boolean.TRUE.equals(Labels.KIND_GLASS.get(kindOf(byStep.get(step(p)), now))), legend);
     }
 
     private static String kindOf(Map<String, Object> unit, Map<String, String> kinds) {

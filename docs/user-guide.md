@@ -680,9 +680,10 @@ much it carries still comes from the entered capacity or the boxes' ratings.
 carry, in cubic feet or cubic metres. *The plan is compared with this figure. It does not limit
 what is loaded. Plan again after changing it.* Leave it empty for no goal.
 
-**Airbags.** *Airbag from gap* and *up to*: a gap in the plan between these two widths gets an
-airbag (4 in and 18 in, or 10 cm and 45 cm, until you type others). The two widths are kept
-while the program is open; they are not part of the project file.
+**Airbags.** *Airbag from gap* and *up to*: a gap in the plan at least this wide gets airbags;
+each airbag fills up to the second value (4 in and 18 in, or 10 cm and 45 cm, until you type
+others). The two widths are kept while the program is open; they are not part of the project
+file.
 
 **Pallet type.** One standard pallet for the project: *Length*, *Width*, *Pallet height (deck)*,
 *Max loaded height*, *Pallet weight (tare)* (*Not entered: gross weights are unknown*), *Max gross
@@ -728,25 +729,33 @@ Loading Mode* and *Print the steps*.
 
 ### Airbags
 
-Where a plan leaves a big gap between two neighbouring pallets (or pieces of loose freight), or
-between freight and a side wall or the front wall, the Load Planner shows an airbag (an
-inflatable dunnage bag) in it:
+Where a plan leaves empty floor inside the load (between two neighbouring pallets or pieces of
+loose freight, between freight and a side wall or the front wall, or a hole in the middle of the
+load), the Load Planner fills it with airbags (inflatable dunnage bags):
 
 - The tile *Airbags* in *Result*: how many, and the space they take up in total, in cubic feet
-  or cubic metres.
+  or cubic metres, and in how many gaps they stand.
 - The block *Airbags*: one row per bag with its number (A1, A2, … from the front to the back,
-  from the left to the right), what it stands between, the width of the gap, the size of the
-  space it fills (length × thickness × height) and its volume.
-- In the 3D view the airbags are see-through boxes in a colour of their own, named *Airbag* in
-  the legend.
+  from the left to the right), what it stands between, the width of the gap and how many bags
+  share it side by side, the size of the space the bag fills (length × width × height) and its
+  volume.
+- In the trailer view the airbags are solid boxes in a bright colour of their own, named
+  *Airbag* in the legend. With the labels switched on every bag carries its number. The line
+  under the view counts them apart from the units: *150 of 150 units shown · 14 airbags*.
 
-A gap counts from *Airbag from gap* on and gets one airbag *up to* the second width. Wider gaps
-get none: *N gaps are wider than one airbag fills (18 in): block or brace them.* A gap is
-measured across the trailer or along it, over the stretch where two faces look at each other
-and as high as the lower of the two; faces that share less than 30 cm (12 in) hold no bag. A
-stack counts as one column, so a void beside it gets one bag. The free length behind the load,
-towards the doors, and the space above the freight are not gaps. Built-in structures of the
-truck are not walls for this: no airbag is put against one, and no gap is measured through one.
+The program looks at the floor from the front wall to the rear end of the rear-most freight.
+Every empty rectangle of it that is at least *Airbag from gap* wide (and at least 30 cm, 12 in,
+long) is a gap. The airbags of a gap press across its smaller side, across the trailer or along
+it. One airbag fills *up to* the second width; a wider gap gets several of equal thickness side
+by side (a gap of 30 in with 18 in per airbag: two of 15 in), so a big hole is filled
+completely. When a gap takes more than three, the block says so: *N large gaps need more than
+three airbags each: consider blocking or bracing as well.* A long gap is divided where its
+neighbours change, and every bag is as high as the lowest freight standing directly beside it.
+A stack counts as one column; where a piece higher up in a stack reaches out over a gap, the bag
+ends below it. Beside the last freight of the load, where nothing stands behind, the bags go
+across the trailer. The free length behind the load, towards the doors, and the space above
+the freight are not gaps, and floor narrower than *Airbag from gap* is left as it is. Built-in
+structures of the truck are not walls for this: their floor is simply not empty.
 
 *Airbag positions are a planning suggestion from the plan's geometry. Follow your approved
 securement procedure.* The plan itself, the project file, Loading Mode, the printed steps and

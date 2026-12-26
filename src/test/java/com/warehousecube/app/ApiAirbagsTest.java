@@ -85,9 +85,11 @@ class ApiAirbagsTest {
         assertEquals(Boolean.TRUE, answer.get("ok"), String.valueOf(answer));
         Map<String, Object> airbags = Py.map(answer.get("airbags"));
         assertEquals(Py.dict("min_gap_cm", 20.0, "max_gap_cm", 22.5), airbags.get("options"));
-        assertEquals(0L, airbags.get("count"), "15 cm at the wall is below the range and 25 cm between the pallets above it");
-        assertEquals(1, Py.list(airbags.get("too_wide")).size());
-        assertEquals(0.45, airbags.get("too_wide_volume_m3"));
+        assertEquals(2L, airbags.get("count"), "15 cm at the wall is below the range; the 25 cm between the pallets take two bags of 12.5 cm");
+        assertEquals(1, Py.list(airbags.get("voids")).size());
+        assertEquals(2L, Py.maps(airbags.get("voids")).get(0).get("side_by_side"));
+        assertEquals(12.5, Py.maps(airbags.get("bags")).get(0).get("width"));
+        assertEquals(0.45, airbags.get("volume_m3"));
     }
 
     private void refused(String words, Object... params) {

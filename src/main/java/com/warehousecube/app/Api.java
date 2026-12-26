@@ -705,8 +705,8 @@ public final class Api implements Backend {
     }
 
     /**
-     * The airbags of a pallet loading plan of the project: where the plan leaves gaps that one
-     * airbag fills, how much space those bags take up, and the gaps that are too wide for one.
+     * The airbags of a pallet loading plan of the project: the empty floor inside the load
+     * that is wide enough for airbags, the bags that fill it, and how much space they take up.
      * {@code which} is "pending" (the new plan that waits for a decision) or "approved"; without
      * it the plan the Load Planner shows first: the pending one, else the approved one.
      * {@code min_gap_cm} and {@code max_gap_cm} are optional. Nothing is changed or stored.

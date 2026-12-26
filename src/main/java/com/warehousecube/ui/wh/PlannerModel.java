@@ -243,7 +243,7 @@ public final class PlannerModel {
         return Units.isImperial(lengthUnit) ? 4 * 2.54 : 10.0;
     }
 
-    /** The widest gap one airbag fills until the user says otherwise (cm): 18 in, or 45 cm. */
+    /** The thickness one airbag fills until the user says otherwise (cm): 18 in, or 45 cm. A wider gap gets several side by side. */
     public static double airbagMaxGap(String lengthUnit) {
         return Units.isImperial(lengthUnit) ? 18 * 2.54 : 45.0;
     }
@@ -251,9 +251,12 @@ public final class PlannerModel {
     /** Said under the list of airbags: the positions are a suggestion, not a securement plan. */
     public static final String AIRBAG_NOTE = "Airbag positions are a planning suggestion from the plan's geometry. Follow your approved securement procedure.";
 
-    /** Has the plan anything to say about airbags: bags to place, or gaps too wide for one. */
+    /** Words under the two fields. */
+    public static final String AIRBAG_HELP = "A gap in the plan at least this wide gets airbags; each airbag fills up to the second value.";
+
+    /** Has the plan airbags to show. */
     public static boolean hasAirbags(Map<String, Object> airbags) {
-        return airbags != null && (Vals.num(airbags, "count") > 0 || !Docs.list(airbags, "too_wide").isEmpty());
+        return airbags != null && Vals.num(airbags, "count") > 0;
     }
 
     /** Are these two widths a usable range: both greater than zero, the second not below the first. */
@@ -278,19 +281,19 @@ public final class PlannerModel {
     public static Figure airbagFigure(Map<String, Object> airbags, String lengthUnit) {
         Map<String, Object> options = Docs.map(airbags, "options");
         return new Figure("Airbags", Vals.text(airbags.get("count")) + " · " + airbagVolume(Docs.num(airbags, "volume_m3"), lengthUnit),
-                "space the airbags take up in total · one in every gap of " + Units.formatLength(Docs.num(options, "min_gap_cm"), lengthUnit, false, null)
-                        + " to " + Units.formatLength(Docs.num(options, "max_gap_cm"), lengthUnit), null, "plan-airbags");
+                "space the airbags take up in total · " + Format.plural(Docs.list(airbags, "voids").size(), "gap") + " of "
+                        + Units.formatLength(Docs.num(options, "min_gap_cm"), lengthUnit) + " or more, up to "
+                        + Units.formatLength(Docs.num(options, "max_gap_cm"), lengthUnit) + " per airbag", null, "plan-airbags");
     }
 
-    /** The line about gaps one airbag does not fill; null when there are none. */
-    public static String airbagTooWide(Map<String, Object> airbags, String lengthUnit) {
-        int n = Docs.list(airbags, "too_wide").size();
+    /** The line about gaps so wide that more than three airbags stand side by side in them; null when there are none. */
+    public static String airbagLarge(Map<String, Object> airbags) {
+        int n = Docs.filter(Docs.maps(airbags, "voids"), v -> Vals.num(v, "side_by_side") > 3).size();
         if (n == 0) {
             return null;
         }
-        String limit = Units.formatLength(Docs.num(Docs.map(airbags, "options"), "max_gap_cm"), lengthUnit);
-        return n == 1 ? "1 gap is wider than one airbag fills (" + limit + "): block or brace it."
-                : Format.count(n) + " gaps are wider than one airbag fills (" + limit + "): block or brace them.";
+        return n == 1 ? "1 large gap needs more than three airbags: consider blocking or bracing as well."
+                : Format.count(n) + " large gaps need more than three airbags each: consider blocking or bracing as well.";
     }
 
     /** Where an airbag goes: "Between PLT-001 and PLT-002", "Between the left wall and PLT-001". */
@@ -303,9 +306,11 @@ public final class PlannerModel {
         return sides.size() == 2 ? "Between " + sides.get(0) + " and " + sides.get(1) : "";
     }
 
-    /** The gap an airbag fills, its size and its volume, in one line. */
+    /** The gap an airbag stands in (and how many share it side by side), its size and its volume, in one line. */
     public static String airbagLine(Map<String, Object> bag, String lengthUnit) {
+        double of = Vals.num(bag, "of");
         return "Gap " + Units.formatLength(Docs.num(bag, "gap_cm"), lengthUnit) + " " + ("length".equals(bag.get("across")) ? "along the length" : "across the width")
+                + (of > 1 ? ", " + Format.count(of) + " airbags side by side" : "")
                 + " · " + Units.formatDims(Docs.num(bag, "length"), Docs.num(bag, "width"), Docs.num(bag, "height"), lengthUnit)
                 + " · " + airbagVolume(Docs.num(bag, "volume_m3"), lengthUnit);
     }

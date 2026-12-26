@@ -33,6 +33,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.LongFunction;
+import java.util.function.Predicate;
 import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.collections.ListChangeListener;
@@ -130,6 +131,11 @@ public class TrailerViewer extends Region {
     private Object[] schemeKey = {};
     private Drawing.State state;
     private List<SceneTag> tags = List.of();
+    private List<SceneTag> marks = List.of();
+    private Predicate<Map<String, Object>> extra;
+    private String extraName = "";
+    private int extraTotal;
+    private int extraShown;
     private Map<String, Object> selectedBox;
     private boolean dirty;
     private boolean syncing;
@@ -354,6 +360,29 @@ public class TrailerViewer extends Region {
     /** Called with the step of the unit the user clicked, or with null when a click met none or the details were closed. */
     public TrailerViewer onSelect(Consumer<Long> listener) {
         onSelect = listener == null ? step -> { } : listener;
+        return this;
+    }
+
+    /**
+     * Placements that are drawn but are no units of the load (dunnage, for one): they are left out of the count under the
+     * view, which names them after it ("· 11 airbags"). {@code which} null: every placement is a unit.
+     */
+    public TrailerViewer extras(Predicate<Map<String, Object>> which, String one) {
+        if (extra != which) {
+            extra = which;
+            extraName = one == null ? "" : one;
+            changed();
+        }
+        return this;
+    }
+
+    /** Text labels of the caller's at points of the trailer, shown while the user has the labels on. */
+    public TrailerViewer marks(List<SceneTag> value) {
+        List<SceneTag> next = value == null ? List.of() : value;
+        if (marks != next) {
+            marks = next;
+            changed();
+        }
         return this;
     }
 
@@ -596,6 +625,16 @@ public class TrailerViewer extends Region {
 
         Map<String, Object> currentBox = boxOf(current);
         selectedBox = boxOf(selected);
+        extraTotal = 0;
+        extraShown = 0;
+        if (extra != null) {
+            for (int i = 0; i < placements.size(); i++) {
+                if (extra.test(placements.get(i))) {
+                    extraTotal++;
+                    extraShown += state.shown()[i] ? 1 : 0;
+                }
+            }
+        }
         boolean showFree = Docs.bool(opts, "freeSpace") && loadLength != null && !placements.isEmpty() && upTo >= placements.size();
         boolean measurements = Docs.bool(opts, "measurements");
         Map<String, Object> measured = measurements ? (selectedBox != null ? selectedBox : currentBox) : null;
@@ -610,6 +649,9 @@ public class TrailerViewer extends Region {
             }
             if (measured != null) {
                 next.addAll(SceneData.boxTags(measured, lengthUnit));
+            }
+            if (Docs.bool(opts, "labels")) {
+                next.addAll(marks);
             }
         }
         setTags(next);
@@ -996,8 +1038,9 @@ public class TrailerViewer extends Region {
         } else {
             hoverBox.setVisible(false);
             countLabel.setVisible(!placements.isEmpty());
-            countLabel.setText(Format.count(state == null ? 0 : state.shownCount()) + " of " + Format.count(placements.size())
-                    + " units shown · drag to turn, scroll to zoom, right-drag to move");
+            countLabel.setText(Format.count((state == null ? 0 : state.shownCount()) - extraShown) + " of " + Format.count(placements.size() - extraTotal)
+                    + " units shown" + (extraTotal > 0 ? " · " + Format.plural(extraTotal, extraName) : "")
+                    + " · drag to turn, scroll to zoom, right-drag to move");
         }
         requestLayout();
     }

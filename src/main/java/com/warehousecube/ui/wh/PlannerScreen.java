@@ -183,7 +183,7 @@ public final class PlannerScreen extends Page {
         return airbagMinTyped != null ? airbagMinTyped : PlannerModel.airbagMinGap(Store.lengthUnit(store.get()));
     }
 
-    /** The widest gap one airbag fills: what the user typed, else the usual width in the unit of the project. */
+    /** The thickness one airbag fills: what the user typed, else the usual width in the unit of the project. */
     private double airbagMaxCm() {
         return airbagMaxTyped != null ? airbagMaxTyped : PlannerModel.airbagMaxGap(Store.lengthUnit(store.get()));
     }
@@ -266,8 +266,7 @@ public final class PlannerScreen extends Page {
 
         Block type = new Block("Pallet type", new CardGrid(8, 2, length, width, deck, maxHeight, tare, maxGross, liftWeight, liftHeight));
 
-        Block bags = new Block("Airbags", new CardGrid(8, 2, airbagMin, airbagMax), Ui.wrapped("A gap in the plan between these two widths gets an "
-                + "airbag. Wider gaps are listed for blocking or bracing.", "text-xs text-muted-foreground"));
+        Block bags = new Block("Airbags", new CardGrid(8, 2, airbagMin, airbagMax), Ui.wrapped(PlannerModel.AIRBAG_HELP, "text-xs text-muted-foreground"));
 
         planButton.setMaxWidth(Double.MAX_VALUE);
         planButton.onClick(() -> store.startWhJob("load_plan"));
@@ -588,13 +587,13 @@ public final class PlannerScreen extends Page {
             resultBlock.content(nodes.toArray(new Node[0]));
         }
 
-        // ---- the airbags: gaps one bag does not fill, the bags one by one, and what the list is and is not
+        // ---- the airbags: gaps that take many bags, the bags one by one, and what the list is and is not
         WhStyles.vis(airbagBlock, bags != null);
         if (bags != null && memo.changed("airbags", bags, lengthUnit)) {
             List<Node> nodes = new ArrayList<>();
-            String tooWide = PlannerModel.airbagTooWide(bags, lengthUnit);
-            if (tooWide != null) {
-                nodes.add(Tid.set(Ui.wrapped(tooWide, "text-sm text-warning-fg"), "plan-airbags-too-wide"));
+            String large = PlannerModel.airbagLarge(bags);
+            if (large != null) {
+                nodes.add(Tid.set(Ui.wrapped(large, "text-sm text-warning-fg"), "plan-airbags-large"));
             }
             VBox list = new VBox();
             list.getStyleClass().add("wh-rows");

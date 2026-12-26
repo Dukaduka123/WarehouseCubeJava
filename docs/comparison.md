@@ -183,12 +183,13 @@ plan can be approved when it passed its checks and has steps to carry out
 confirmed. Source: `ui-guide.md`, "Pallet workflow screens".
 
 **D2. Airbags in the Load Planner (from version 1.2.0).**
-The earlier application has nothing of the kind. Where a pallet loading plan leaves a gap of at
-least 10 cm (4 in) and at most 45 cm (18 in) between neighbouring freight, or between freight
-and a side wall or the front wall, the Load Planner shows an airbag in it: a tile with their
-number and the space they take up in total, a list with one row per bag, their boxes in the 3D
-view with a legend entry, and a line for gaps too wide for one bag. The two widths can be
-changed for the session. It is an addition only: `core.Airbags` works on the positions of a
+The earlier application has nothing of the kind. Where a pallet loading plan leaves empty floor
+inside the load at least 10 cm (4 in) wide (between neighbouring freight, at a side wall or the
+front wall, or a hole in the middle of the load), the Load Planner fills it with airbags, one
+for every 45 cm (18 in) of its width: a tile with their number and the space they take up in
+total, a list with one row per bag, their solid boxes in the trailer view with a legend entry
+and their own count under the view, and a line for gaps that take more than three bags side by
+side. The two widths can be changed for the session. It is an addition only: `core.Airbags` works on the positions of a
 stored plan and changes nothing; `app.Api` has one more method, `wh_airbags` (31 instead of 30);
 plans, project files, preferences, every other method, the printed pages and the workbooks are
 as before, so a project still opens in the earlier application and the recorded sessions still
