@@ -39,7 +39,9 @@ if (-not $env:JAVA_HOME) {
 $java = Join-Path $env:JAVA_HOME "bin\java.exe"
 $jpackage = Join-Path $env:JAVA_HOME "bin\jpackage.exe"
 if (-not (Test-Path $jpackage)) { throw "jpackage.exe is not in $env:JAVA_HOME\bin: a full JDK 21 or newer is needed." }
-$release = [int]((& $java -XshowSettings:properties -version 2>&1 | Select-String "java.specification.version").ToString().Split("=")[1].Trim())
+$releaseLine = Get-Content (Join-Path $env:JAVA_HOME "release") | Where-Object { $_ -match '^JAVA_VERSION=' } | Select-Object -First 1
+if (-not $releaseLine) { throw "The version of the JDK in $env:JAVA_HOME could not be read." }
+$release = [int](($releaseLine -replace '^JAVA_VERSION="?', '').Split(".")[0].Trim('"'))
 if ($release -lt 21) { throw "JDK $release found: JDK 21 or newer is needed." }
 if (-not $Maven) {
     $cmd = Get-Command mvn -ErrorAction SilentlyContinue
@@ -53,7 +55,7 @@ $version = $pom.project.version
 Write-Host "WarehouseCube $version  (JDK $release)"
 
 if (Test-Path dist) { Remove-Item dist -Recurse -Force }
-$goal = if ($SkipTests) { @("-DskipTests", "package") } else { @("package") }
+[string[]]$goal = if ($SkipTests) { "-DskipTests", "package" } else { , "package" }
 Invoke-Step "Compile, test, package the program" { & $Maven -q -B clean @goal }
 
 $app = "target\app"
