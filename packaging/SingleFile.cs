@@ -25,7 +25,7 @@ internal static class SingleFile
                 id = BitConverter.ToString(sha.ComputeHash(payload)).Replace("-", "").Substring(0, 16).ToLowerInvariant();
             }
             string home = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                                       "WarehouseCube", "program");
+                                       "WarehouseCube-SingleFile", "program");
             string dir = Path.Combine(home, id);
             string exe = Path.Combine(dir, "WarehouseCube", "WarehouseCube.exe");
             string done = Path.Combine(dir, ".complete");

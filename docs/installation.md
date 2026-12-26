@@ -51,7 +51,7 @@ Put the file anywhere (the desktop, a USB stick, a network share) and start it. 
 installed and no shortcut or file association is made.
 
 How it works: the file carries the program and its Java runtime as an archive. At the first
-start of a version it unpacks them into `%LOCALAPPDATA%\WarehouseCube\program\` and starts the
+start of a version it unpacks them into `%LOCALAPPDATA%\WarehouseCube-SingleFile\program\` and starts the
 program from there; that first start takes longer. Later starts of the same version use the
 unpacked copy. When a newer version is started, the copies of earlier versions are removed (as
 far as they are not running at that moment).
@@ -88,7 +88,7 @@ update: they are kept outside the program folder.
 - **Installer:** *Settings → Apps → Installed apps → WarehouseCube → Uninstall*. This removes the
   program and what the installer created.
 - **Single file:** delete `WarehouseCube.exe` and, to remove the unpacked copy, the folder
-  `%LOCALAPPDATA%\WarehouseCube\program`.
+  `%LOCALAPPDATA%\WarehouseCube-SingleFile\program`.
 - **Portable folder:** delete the folder.
 
 None of these removes your settings or your projects. To remove the settings as well, delete the
@@ -147,7 +147,7 @@ antivirus protection.
 - A message box "WarehouseCubeApp could not start." (or, from the single file, "WarehouseCube
   could not start.") names the reason. The full details of a start-up fault are appended to
   `%APPDATA%\WarehouseCubeApp\errors.log` under the heading `--- start-up`.
-- The single file needs to write to `%LOCALAPPDATA%\WarehouseCube\program` at its first start.
+- The single file needs to write to `%LOCALAPPDATA%\WarehouseCube-SingleFile\program` at its first start.
   If that folder is damaged (for example because unpacking was interrupted), delete it and start
   the file again.
 - The portable folder must be complete (`WarehouseCube.exe`, `app`, `runtime`). Unzip the
