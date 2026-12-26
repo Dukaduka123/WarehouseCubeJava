@@ -40,6 +40,7 @@ public final class ShellCheck {
     private static final List<Runnable> STEPS = new ArrayList<>();
     private static int failures;
     private static int centresMade;
+    private static int centresAtStart;
 
     private ShellCheck() {
     }
@@ -55,6 +56,24 @@ public final class ShellCheck {
             String answer = real.call(method, params);
             return method.equals("bootstrap") ? answer.replace("\"desktop\": false", "\"desktop\": true") : answer;
         };
+        MainApp.onReady(app -> waitFor(() -> app.store().get().boot() != null || app.store().get().bootError() != null, () -> {
+            standIns();
+            // the window was built with the application's own screens and makes the section anew from the stand-ins
+            step(() -> centresAtStart = centresMade);
+            script(app);
+        }));
+        MainApp.launchWith(backend, new String[0]);
+        System.out.println(failures == 0 ? "ALL CHECKS PASSED" : failures + " CHECK(S) FAILED");
+        System.exit(failures == 0 ? 0 : 1);
+    }
+
+    /**
+     * Screens of the check's own in the places it looks at, and none for Freight. They are registered once the
+     * window is there, because the application's screens register themselves while it starts and would
+     * take these places again.
+     */
+    private static void standIns() {
+        Sections.unregister("freight");
         Sections.register("pallets", store -> Tid.set(new Label("Pallets screen"), "check-pallets"));
         Sections.register(Sections.TRUCK_LEFT, () -> Tid.set(new Label("Left"), "check-left"));
         Sections.register(Sections.TRUCK_CENTER, () -> {
@@ -66,10 +85,6 @@ public final class ShellCheck {
             m.header("Freight", null);
             return m;
         });
-        MainApp.onReady(app -> waitFor(() -> app.store().get().boot() != null || app.store().get().bootError() != null, () -> script(app)));
-        MainApp.launchWith(backend, new String[0]);
-        System.out.println(failures == 0 ? "ALL CHECKS PASSED" : failures + " CHECK(S) FAILED");
-        System.exit(failures == 0 ? 0 : 1);
     }
 
     private static void script(MainApp app) {
@@ -95,7 +110,7 @@ public final class ShellCheck {
         });
         step(() -> {
             check("and shown again", store.get().leftOpen() && shown("check-left"));
-            check("the middle of the Truck section stayed the same all along", centresMade == 1 && shown("check-centre"));
+            check("the middle of the Truck section stayed the same all along", centresMade == centresAtStart && shown("check-centre"));
             click(scene, "section-pallets");
         });
         step(() -> {
