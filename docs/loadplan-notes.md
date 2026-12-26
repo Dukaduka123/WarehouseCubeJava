@@ -132,11 +132,15 @@ Unloading is `pallet_unload` of `Warehouse`.
 `recheck(record)` checks a stored plan again from its coordinates. It returns `false`, and marks
 the plan invalid (`plan.valid`, and with the checker's findings also `plan.validation`,
 `plan.warnings`, the statement), when it no longer passes. Faults at pallets that are recorded as
-loaded do not count: what stands on the trailer is a fact. A record whose plan cannot be read by
-the checker at all (wrong types, missing keys, values out of range) is marked invalid as well. A
-record without `plan` or `units`, or with a row without `step`, breaks down as in the original
-(there a `KeyError` outside the guarded part); `Storage` calls `recheck` only on records that have
-passed its own shape checks.
+loaded do not count: what stands on the trailer is a fact. A record whose plan the checker
+refuses or cannot read is marked invalid as well: `Planner.PlanError`, `Values.Refused` (a value of
+the wrong type or text that is no number) and `NoSuchElementException` (a missing key) are caught,
+as the original catches `PlanError`, `TypeError`, `ValueError` and `KeyError`. Anything else
+breaks down as it does in the original: a `truck` or `settings` that is not a map
+(`ClassCastException`, there an `AttributeError`), a placement far outside the trailer
+(`IndexOutOfBoundsException`, there an `IndexError`), and a record without `plan`, `units` or
+`plan.summary` when it is needed. `Storage` calls `recheck` only on records that have passed its
+own shape checks.
 
 ## For the reference tests
 
