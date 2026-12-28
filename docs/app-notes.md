@@ -7,7 +7,7 @@ server.
 | Class | What it is |
 |---|---|
 | `Backend` | the one method the interface calls: `String call(String method, String paramsJson)` |
-| `Api` | the backend: 31 methods (the 30 of the earlier application and `wh_airbags`), every answer a JSON object with `ok` |
+| `Api` | the backend: 32 methods (the 30 of the earlier application, `wh_airbags` and `phone_page`), every answer a JSON object with `ok` |
 | `Args` | reading the parts of a request (what is missing, what is of the wrong kind) |
 | `Jobs`, `Jobs.Job` | optimizations and pallet jobs in the background, with progress and cancellation |
 | `Desktop`, `FxDesktop` | the system's file dialogs, as the API sees them, and on the JavaFX window |
@@ -15,6 +15,7 @@ server.
 | `SelfTest` | the whole backend end to end without a window (`--self-test`) |
 | `WindowTest` | the check in the real window (`--window-test`) |
 | `DevServer` | the backend over HTTP on 127.0.0.1, for development |
+| `PhoneServer` | the page for the loader's phone over HTTP in the local network, while the user has it switched on |
 
 ## How the program starts
 
@@ -197,7 +198,8 @@ The thread has a 64 MB stack, as the searches recurse deeply on large loads.
 java -cp "target/classes;target/lib/*" com.warehousecube.app.DevServer [--port 8765] [--out DIR] [--static DIR]
 ```
 
-Not part of the desktop program, which opens no port. It listens on 127.0.0.1 only.
+Not part of the desktop program, which opens no port of its own accord (see "The loader's phone"
+below for the one a user can switch on). It listens on 127.0.0.1 only.
 
 * `POST /api/call/<method>`, body: the parameters as JSON (none: `{}`) → 200 and the answer.
 * `GET /api/file/<name>` → a file of the output folder (`--out`, default `warehousecubeapp-dev` in
@@ -211,6 +213,58 @@ Not part of the desktop program, which opens no port. It listens on 127.0.0.1 on
 It prints one line, `WarehouseCubeApp dev server on http://127.0.0.1:8765  (exports: <folder>)`, and
 runs until the process is stopped. In code: `new DevServer(port, out, staticFolder)` (`port` 0: any
 free port, see `port()`), `start()`, `stop()`.
+
+## The loader's phone
+
+`PhoneServer` serves one page to phones in the local network so that a loader can follow the
+approved plan and confirm pallets there. It is not the development server and shares nothing
+with it: it knows nothing of `Api`. Everything it says and does comes from a `PhoneServer.Desk`
+that the interface gives it (`ui.wh.PhoneLink`, see `ui-guide.md`):
+
+```java
+interface Desk {
+    String state();                                             // the plan for the phone, JSON text
+    String version();                                           // changes whenever state() does
+    Map<String, Object> act(String what, Map<String, Object> request);   // {"ok": true, "message"} or {"ok": false, "error"}
+}
+```
+
+`new PhoneServer(desk)` listens on every address of the computer, on a free port; `start()`,
+`stop()` (the port is closed at once), `running()`, `port()`, `token()`, `path()`
+(`/l/<token>/`), `url(host)`. The token is 16 random bytes from `SecureRandom` as 22 URL-safe
+characters, new for every server, and is compared in constant time.
+
+| Request | Answer |
+|---|---|
+| `GET /l/<token>/` | the page (`phone.html` beside the class: one file, styles and script inside, no request to anywhere else) |
+| `GET /l/<token>` | 302 to the address with the stroke at its end |
+| `GET /l/<token>/state` | `desk.state()` |
+| `GET /l/<token>/state?v=<version>` | `{"ok": true, "unchanged": true, "version": …}` while `desk.version()` is that one, else `desk.state()` |
+| `POST /l/<token>/confirm`, `undo`, `problem` | body: a JSON object of at most 4,096 bytes (`MAX_BODY`) → `desk.act(name, body)` with `"state": desk.state()` added. A larger body: 413; a body that is no JSON object: 400; neither reaches the desk |
+| one of these addresses with another method | 405 |
+| anything else, and everything without the right token | 404 with an empty body |
+
+Every answer has `Cache-Control: no-store`, `X-Content-Type-Options: nosniff`,
+`Referrer-Policy: no-referrer` and a `Content-Security-Policy` that allows the page only its own
+inline style and script and requests to the address it came from. A fault of the desk is
+answered with 500 and `The desktop program could not answer.`, never with its text. There is no
+file serving and no path that leads to a method of `Api`. Four daemon threads (`loader-phone`)
+answer; `desk.act` may take as long as the action takes.
+
+`PhoneServer.addresses()` lists the IPv4 addresses of this computer in a local network
+(10.x, 172.16–31.x, 192.168.x), the one the system routes outward through first and adapters
+that look virtual last. To find the first it opens a UDP socket towards 192.0.2.1 and reads the
+local address; nothing is sent.
+
+`PhoneServer.offlinePage(stateJson)` is the same page with a plan in it (in the element
+`<script id="embedded" type="application/json">`, every `<` written as `\u003c`); the page then
+asks no server and keeps its ticks in the phone's `localStorage`. The API method `phone_page`
+(`{"state": the document}`) saves it through "Where files go" above, as
+`<project name> - loading on the phone.html`, and answers like every method that saves a file.
+Without a document: `There is no plan to save for the phone.`
+
+The packaged runtime needs the module `jdk.httpserver` (`scripts/build.ps1`). The QR code of
+the address is drawn with `com.google.zxing:core` (Apache License 2.0), in `ui.wh.Qr`.
 
 ## Reference tests
 

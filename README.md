@@ -122,7 +122,9 @@ One known exception concerns the recent-projects list for files on a mapped netw
 
 Setting the environment variable `WAREHOUSECUBE_DATA_DIR` moves the data folder.
 
-Nothing is sent anywhere. The program opens no network port.
+Nothing is sent anywhere. The program opens no network port, with one exception that the user
+switches on: *Loader's phone* in Loading Mode serves the approved loading plan to phones in the
+local network while it is on (see the [user guide](docs/user-guide.md#the-loaders-phone)).
 
 ## Features
 
@@ -313,7 +315,7 @@ java -cp "target/classes;target/app/lib/*" com.warehousecube.app.Launcher --self
 ## Project layout
 
 ```
-pom.xml                    Maven build: Java 21, JavaFX 21, Apache POI, OpenPDF, JUnit 5
+pom.xml                    Maven build: Java 21, JavaFX 21, Apache POI, OpenPDF, ZXing (QR codes), JUnit 5
 scripts/build.ps1          tests, packages and self-tests the release files
 packaging/                 single-file launcher (SingleFile.cs), file association, icon
 .github/workflows/         continuous build and release

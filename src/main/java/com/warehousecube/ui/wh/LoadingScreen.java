@@ -126,8 +126,13 @@ public final class LoadingScreen extends Page {
     private List<Node> main() {
         // ---- the sequence
         progress.getStyleClass().add("text-sm");
-        sequenceBlock.action(new Btn("Print", Lucide.PRINTER).size(Btn.Size.XS).variant(Btn.Variant.GHOST).iconSize(14)
-                .onClick(() -> store.printPallets("loading")));
+        Btn phone = new Btn("Phone", Lucide.SCAN_LINE).size(Btn.Size.XS).variant(Btn.Variant.GHOST).iconSize(14).tid("loader-phone")
+                .tip("Loader's phone: follow and confirm this plan on a phone").onClick(() -> store.openDialog(PhonePanel.DIALOG));
+        Btn print = new Btn("Print", Lucide.PRINTER).size(Btn.Size.XS).variant(Btn.Variant.GHOST).iconSize(14)
+                .onClick(() -> store.printPallets("loading"));
+        phone.setMinWidth(Region.USE_PREF_SIZE);
+        print.setMinWidth(Region.USE_PREF_SIZE);
+        sequenceBlock.action(new HBox(2, phone, print));
         stepScroll.getStyleClass().add("wh-aside-list");
         stepScroll.setFitToWidth(true);
         stepScroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);

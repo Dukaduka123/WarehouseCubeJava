@@ -818,6 +818,85 @@ securement of the load before the doors are closed.*
 
 *Print* prints the loading steps.
 
+### The loader's phone
+
+The loader can follow the plan and confirm pallets on a phone, standing at the trailer. Nothing
+is installed on the phone: it opens a page that this program serves.
+
+**Switching it on.** In Loading Mode click *Phone* (beside *Print*). In the dialog *Loader's
+phone* switch on *Show the plan on phones in this network*. The dialog then shows *On · port N*,
+a QR code and the *Address of the page*. Scan the code with the phone's camera, or type the
+address into the phone's browser (*Copy* puts it on the clipboard). The dialog can be closed;
+the page stays on.
+
+- The phone must be on the same network as this computer, usually the same Wi-Fi. The page does
+  not work over mobile data or from another network.
+- The first time, Windows may ask whether the program may be reached from the network. Allow it
+  for **private networks**. If the question was answered with no, or never appeared and the
+  phone cannot open the page, allow the program in *Windows Security → Firewall & network
+  protection → Allow an app through firewall*. Windows applies the permission per kind of
+  network: if it lists this Wi-Fi as *Public*, either set the Wi-Fi to *Private* in the Windows
+  network settings (the usual choice for a network of your own) or tick *Public* for the
+  program as well. A guest Wi-Fi that keeps devices apart also keeps the phone from reaching the
+  computer, whatever the firewall allows.
+- If the computer has more than one network address, the dialog lists the others to try.
+- *Anyone on this network who has the address can confirm pallets as loaded until you switch it
+  off.* The address contains a long random part and is a new one every time it is switched on.
+  The connection is not encrypted; use it on a network you trust.
+- The page is switched off when you switch it off, when another project is opened or a new one
+  is started, and when the program closes. Nothing is served before you switch it on.
+- Confirmations change the project in the window exactly as confirming there does. Save the
+  project as usual; the phone saves nothing.
+
+**On the phone.** From top to bottom:
+
+- the project and truck, *Step K of N*, the progress, and the weight and volume loaded so far;
+- the next step: the label in large type, what it is (a pallet, a banded stack of two, loose
+  freight), where it goes (*On the floor* or on top of which pallet, the distance from the front
+  wall and from the left wall, and the distance left to the right wall), whether to turn it a
+  quarter, its size, gross weight and boxes, the warnings of the plan, and for a stack whether
+  it is a *Verified stack*, an *UNVERIFIED stack* or a *Forecast stack*;
+- the button *Loaded*. Tap it when the pallet physically stands at the position shown. The
+  program records it exactly as *<label> is loaded as shown* in Loading Mode does, and the
+  window shows it at once. When the program refuses (a pallet out of turn, a plan that needs
+  review, freight that is not ready), the page shows *Not recorded* with the program's reason;
+- the drawing of the trailer *From above* (the front wall at the top, the doors at the bottom),
+  the *Whole trailer* at once, or *From the side*. Loaded pallets are dimmed, the next one is
+  highlighted, the numbers are the steps. Tap a pallet or an airbag for its details;
+- *Something not right?*: *Record that <label> was unloaded* for the pallet loaded last (after a
+  question), and *Cannot load <label>: report a problem*, which puts the pallet on hold as
+  *Cannot load it: report an exception* does in Loading Mode, with the note *Reported from the
+  loader's phone* and what the loader typed;
+- the airbags of the plan, and the complete list of steps.
+
+What is confirmed in the window appears on the phone within a few seconds.
+
+**Airbags on the phone.** The page lists the airbags of the plan (see
+[Airbags](#airbags)) with their total number and volume, and draws them in the trailer. *An
+airbag is listed as due once every pallet next to its gap is confirmed loaded*: it then appears
+above the next step as *Place this airbag now*. *Placed* is a tick on that phone only, so that
+the loader can keep track; it is not recorded in the program. The phone uses the standard
+widths (a gap from 4 in / 10 cm, one airbag up to 18 in / 45 cm), not widths typed into the Load
+Planner for the session. Airbag positions are a planning suggestion from the plan's geometry;
+follow your approved securement procedure.
+
+**When the connection is lost.** The page says *No connection* and *The desktop program cannot
+be reached*, with the time of the plan it still shows. It keeps showing that plan, but it does
+not keep confirmations for later: a tap on *Loaded* that does not reach the program is answered
+with *The desktop program could not be reached, so this was NOT recorded. Check the connection
+and tap again.* After the page was switched off in the program the phone says *This address no
+longer works*; switch it on again and scan the new code.
+
+**Without a connection at all.** *Save page for offline use* in the dialog writes one file,
+*<project> - loading on the phone.html*, with the plan as it is at that moment. Send it to the
+phone (e-mail, a cable, a shared folder) and open it there. It shows the same page with the
+banner *Not connected to the desktop — ticks are kept on this phone only*: *Loaded* then only
+ticks the step on that phone, in the order of the plan, and nothing reaches the program. Confirm
+the pallets in Loading Mode afterwards. A later change of the plan is not in a file saved
+earlier: save it again.
+
+The phone shows the planning-aid notice of every screen. It never says that a load is safe.
+
 ---
 
 ## 9. Results section
@@ -886,6 +965,7 @@ a field. The camera of the 3D view is moved with the mouse only.
 | Project | 200 MiB file; 10 recent projects |
 | Pallets | 2,000 per project; label up to 64 characters; 30 plan versions; stacks two high |
 | Freight section | 400 rows shown at a time |
+| Loader's phone | One approved plan, the one of the open project; phones in the same local network only; not encrypted; a request of at most 4,096 bytes |
 | Barcodes on printed labels | Labels of 1 to 32 characters out of digits, capital letters, `- . $ / + %` and the blank get a Code 39 barcode; other labels are printed without one and typed in Loading Mode |
 
 Results are heuristic: the best valid plan found within the search limits, not a proven optimum.

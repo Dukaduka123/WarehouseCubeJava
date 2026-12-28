@@ -705,6 +705,59 @@ count under the view (`viewer-count`) then lists apart ("150 of 150 units shown 
 `PlannerModel.airbag…`. `com.warehousecube.app.AirbagCheck` (test sources) checks all of it in
 the complete application, plans the load again and writes pictures in 3D and from above.
 
+The loader's phone in Loading Mode: the button `loader-phone` of `LoadingScreen` opens the
+dialog `PhonePanel.DIALOG` ("phone", registered by `WhScreens`).
+
+| Class | What it is |
+|---|---|
+| `PhoneLink` | one per `Store` (`PhoneLink.of(store)`): switches `app.PhoneServer` on and off (`start()`, `stop()`, `running()`, `url()`, `otherUrls()`, `port()`, `error()`, `onChange`), is the server's `Desk`, and saves the offline page (`saveOffline()`). `PhoneLink.closeAll()` runs when the program stops (`MainApp.stop`) |
+| `PhoneState` | `PhoneState.of(project, review, airbags)`: the document the phone is shown. No control, no state |
+| `PhonePanel` | the dialog: `phone-dialog`, the switch `phone-switch`, `phone-state`, the code `phone-qr`, `phone-url`, `phone-copy`, `phone-others`, `phone-error`, `phone-save-offline` |
+| `Qr` | `Qr.image(text, size)`: a QR code as a JavaFX image, black on white with its quiet zone |
+
+Rules that keep the phone and the window one thing:
+
+* The phone has no rules of its own. `PhoneLink.actionOf` turns a request into the action the
+  control of Loading Mode sends (`confirm` → `confirm_load`; `undo` → `pallet_unload`, only for
+  `LoadingModel.lastLoaded`; `problem` → `pallet_exception` with reason `hold`, only for a move
+  that `Sequence.mayGoElsewhere`), and only the label and a note of at most 300 characters are
+  taken from the request. The action goes through `store.whActTold(action)`, which is
+  `store.whAct` with one difference: a refusal is handed to the caller (`WhOutcome(done,
+  message)`) instead of being shown as a toast, so the loader reads it and the window is not
+  disturbed. What was done is shown in the window as always.
+* Server threads never touch the store. `Desk.act` posts to the interface thread and waits (at
+  most 60 s); `Desk.state` and `Desk.version` return text that the interface thread prepared.
+  The backend is called as everywhere, one call at a time.
+* The document is made again when the load, the pallets, the units, the name, the review or the
+  airbags of the store are other objects (`Watch.same`), which is also how a confirmation in the
+  window reaches the phone. Its `version` is the start of a SHA-256 of its text.
+* The words are those of Loading Mode: `PhoneState` takes every line of a move from
+  `LoadingModel.Sequence`, `Labels.positionText`, `SafetyNote.TEXT` and `PlannerModel.airbag…`.
+  A stack is called by `PhoneState.stackText` exactly as the Load Planner's list calls it.
+  What the project does not hold is left out of the document.
+* Airbags: `wh_airbags` for the approved plan with the default widths of the unit
+  (`PlannerModel.airbagMinGap` / `airbagMaxGap`). A bag is `due` when every placed unit that is
+  `PhoneState.nextTo` it is loaded: its footprint lies along one side of the bag's and closer than
+  the smallest gap that gets a bag. `moves` are the numbers of those moves, `after` the last of
+  them; a bag with nothing next to it waits for the whole load.
+* `store.onProjectReplaced(listener)` tells when the project in the window is another one (new,
+  opened); the link switches the page off then.
+
+The page itself is `src/main/resources/com/warehousecube/app/phone.html`: one file, plain
+script without a build step, elements marked with `data-t` for looking them up from a browser
+(`next-label`, `loaded`, `refusal`, `progress`, `step`, `bags-due`, `drawing`, `sheet`,
+`offline`, `gone`). `?theme=dark` or `?theme=light` overrides the phone's setting, for pictures.
+
+Checking it (test sources): `PhoneServerTest` (the server alone), `PhoneStateTest` (the
+document), `PhoneLinkTest` (the real backend and a real plan over HTTP, with `PhoneBench`: a
+`Store` on `ui.state.ThreadLoop`, a loop with threads of its own and no window).
+`com.warehousecube.ui.wh.PhoneDemo --out DIR [--offline] [file.warehousecube]` serves a plan
+without the window until it is stopped, for looking at the page in a browser.
+`com.warehousecube.app.PhoneCheck --out DIR [--theme light|dark]` drives the complete
+application: the button, the dialog, the code read back from its picture, a confirmation from a
+phone showing in Loading Mode and one from the window showing on the phone, and the closed port
+after switching off. Both need `WAREHOUSECUBE_DATA_DIR` set to a scratch folder.
+
 Looking at them: `com.warehousecube.ui.wh.WhCheck` (test sources) drives the whole pallet
 workflow against the development server, from the import of a manifest to the results, and
 writes pictures `wh-<screen>[-tag]-<theme>.png`; properties `whcheck.theme` (light, dark) and

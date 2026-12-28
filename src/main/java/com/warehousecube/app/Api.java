@@ -173,6 +173,7 @@ public final class Api implements Backend {
             case "wh_import": return whImport(p);
             case "wh_job_start": return whJobStart(p);
             case "wh_airbags": return whAirbags(p);
+            case "phone_page": return phonePage(p);
             case "export_pallets_xlsx": return exportPalletsXlsx(p);
             case "print_pallets": return printPallets(p);
             case "project_save": return projectSave(p);
@@ -742,6 +743,20 @@ public final class Api implements Backend {
         out.put("which", record == pending ? "pending" : "approved");
         out.put("airbags", airbags);
         return out;
+    }
+
+    /**
+     * The page of the loader's phone as one file that carries the plan it is given ({@code state}:
+     * the document the phone shows) and needs no connection: saved where the user chooses, like
+     * every file. Nothing of the project is read or changed.
+     */
+    private Map<String, Object> phonePage(Map<String, Object> p) {
+        Map<String, Object> state = Args.record(p.get("state"), "get");
+        if (state == null || !(state.get("version") instanceof String)) {
+            throw new Planner.PlanError("There is no plan to save for the phone.");
+        }
+        byte[] data = PhoneServer.offlinePage(Json.dumps(state, Json.style().noNan())).getBytes(StandardCharsets.UTF_8);
+        return save(data, (Py.truthy(state.get("project")) ? Py.str(state.get("project")) : "Load") + " - loading on the phone", "Web page", ".html", null);
     }
 
     /** The project of a request about pallets: prepared, with the estimate of every pallet up to date. */

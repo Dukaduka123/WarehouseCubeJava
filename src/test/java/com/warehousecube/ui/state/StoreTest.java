@@ -1078,6 +1078,41 @@ class StoreTest {
     }
 
     @Test
+    void tellsTheCallerOfAnActionWhatWasSaidInsteadOfShowingARefusal() {
+        init();
+        backend.next("wh_apply", refuse("PLT-005 is step 5 of the plan, and the next step is 1."));
+        backend.next("wh_apply", whAnswer(Docs.listOf(), Docs.listOf(Docs.of("label", "B")), "B is confirmed as loaded (step 1)."));
+        var refused = store.whActTold(Docs.of("type", "confirm_load", "label", "PLT-005"));
+        var done = store.whActTold(Docs.of("type", "confirm_load", "label", "B"));
+        loop.run();
+        assertEquals(new Store.WhOutcome(false, "PLT-005 is step 5 of the plan, and the next step is 1."), refused.value());
+        assertEquals(new Store.WhOutcome(true, "B is confirmed as loaded (step 1)."), done.value());
+        assertEquals(List.of("B is confirmed as loaded (step 1)."), toasts().stream().map(Toast::title).toList(),
+                "the refusal is the caller's to show; what was done is shown as always");
+        assertEquals(1, Docs.list(s().project(), "pallets").size());
+        assertEquals(List.of("wh_apply", "wh_apply"), backend.methods().stream().filter(m -> m.equals("wh_apply")).toList());
+        assertFalse(s().whBusy());
+    }
+
+    @Test
+    void tellsWhenTheProjectInTheWindowIsAnotherOne() {
+        init();
+        int[] told = {0};
+        Runnable off = store.onProjectReplaced(() -> told[0]++);
+        store.setName("Renamed");
+        assertEquals(0, told[0], "a change of the project is not another project");
+        store.newProjectAction();
+        loop.run();
+        store.answer(true);
+        loop.run();
+        assertEquals(1, told[0]);
+        off.run();
+        store.newProjectAction();
+        loop.run();
+        assertEquals(1, told[0], "no longer listening");
+    }
+
+    @Test
     void doesNotAdoptAnAnswerForAProjectThatChangedMeanwhile() {
         init();
         backend.on("wh_apply", p -> whAnswer(Docs.listOf(), Docs.listOf(Docs.of("label", "A")), "Added."));

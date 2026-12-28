@@ -302,3 +302,8 @@
 .scroll-pane.wh-aside-list { -fx-background-color: transparent; -fx-padding: 0; }
 .scroll-pane.wh-aside-list > .viewport { -fx-background-color: transparent; }
 .wh-rows-item.wh-step.wh-press:last { -fx-border-width: 0 0 1 0; }
+
+/* ------------------------------------------------------------------ Loading Mode: the loader's phone */
+.wh-phone-qr { -fx-background-color: white; -fx-background-radius: 6; -fx-padding: 4; }
+.scroll-pane.wh-phone-scroll { -fx-background-color: transparent; -fx-padding: 0; }
+.scroll-pane.wh-phone-scroll > .viewport { -fx-background-color: transparent; }

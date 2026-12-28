@@ -69,7 +69,7 @@ $common = @("--name", "WarehouseCube", "--app-version", $version, "--vendor", "W
 Invoke-Step "Package: program folder with its own Java runtime" {
     & $jpackage --type app-image @common --input $app --main-jar "warehousecube-$version.jar" `
         --main-class com.warehousecube.app.Launcher --dest dist\image `
-        --add-modules "java.base,java.desktop,java.logging,java.xml,java.naming,java.sql,java.management,java.scripting,jdk.unsupported,jdk.charsets,jdk.crypto.ec,jdk.zipfs" `
+        --add-modules "java.base,java.desktop,java.logging,java.xml,java.naming,java.sql,java.management,java.scripting,jdk.unsupported,jdk.charsets,jdk.crypto.ec,jdk.zipfs,jdk.httpserver" `
         --java-options "-Xmx2g" --java-options "-Dfile.encoding=UTF-8" --java-options "-Dprism.dirtyopts=false"
 }
 $folderExe = "$root\dist\image\WarehouseCube\WarehouseCube.exe"

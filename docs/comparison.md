@@ -171,7 +171,8 @@ left out on the grounds that it is small.
 
 ### Deliberate differences
 
-There are two: one changed rule (D1) and one function the earlier application does not have (D2).
+There are three: one changed rule (D1) and two functions the earlier application does not have
+(D2, D3).
 
 **D1. In Consolidation, *Approve* is enabled for a plan that stacks whole pallets.**
 In the earlier application the *Approve* button was disabled whenever a plan moved no box, and a
@@ -194,6 +195,29 @@ stored plan and changes nothing; `app.Api` has one more method, `wh_airbags` (31
 plans, project files, preferences, every other method, the printed pages and the workbooks are
 as before, so a project still opens in the earlier application and the recorded sessions still
 replay unchanged. Source: `loadplan-notes.md`, "Airbags"; `user-guide.md`, section 7.
+
+**D3. The loader's phone in Loading Mode (from version 1.2.0).**
+The earlier application has nothing of the kind, and its desktop program opens no network port.
+Here *Phone* in Loading Mode opens the dialog *Loader's phone*, in which the user can switch on a
+small web server inside the program (`app.PhoneServer`). While it is on, a phone in the same
+local network that has the address (shown as text and as a QR code; it carries a random token)
+gets one page: the approved loading plan step by step, a drawing of the trailer, the airbags of
+the plan with a mark when each is due, and a large *Loaded* button. The server is off until it is
+switched on, and it stops when it is switched off, when another project is opened or made, and
+when the program closes. It offers the page, the plan as a document, and three requests:
+confirm a pallet as loaded, record that the pallet loaded last was unloaded, and report that a
+pallet cannot be loaded. Each of the three is carried out by the same call as the control of
+Loading Mode that does the same (`wh_apply` with `confirm_load`, `pallet_unload`,
+`pallet_exception`), so the rules and the refusals are those of Loading Mode and nothing new is
+stored: a phone's confirmation leaves the project exactly as the button of Loading Mode does.
+No other method of the backend can be reached through it. *Save page for offline use* writes the
+same page with the plan in it as one file; ticks in that file stay on the phone. It is an
+addition only: `app.Api` has one more method, `phone_page` (32 instead of 30, with
+`wh_airbags`), which writes that file; plans, project files, preferences, every other method,
+the printed pages and the workbooks are as before, and the recorded sessions still replay
+unchanged. One library was added for the QR code (`com.google.zxing:core`, Apache License 2.0),
+and the packaged runtime includes the module `jdk.httpserver`. Source: `app-notes.md`, "The
+loader's phone"; `ui-guide.md`, "Pallet workflow screens"; `user-guide.md`, section 8.
 
 ### Technical differences
 
@@ -365,7 +389,8 @@ with its screenshots; the notes record no result of that comparison: see U3.
 
 **T17. Development server.**
 `app.DevServer` offers the same addresses on 127.0.0.1 as the earlier development server. It is
-not part of the desktop program, which opens no port (`app-notes.md`).
+not part of the desktop program, which opens no port of its own accord (the one port a user can
+switch on is D3; `app-notes.md`).
 
 ### Limits and unverified items
 

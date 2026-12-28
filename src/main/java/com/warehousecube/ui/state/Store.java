@@ -1121,7 +1121,21 @@ public final class Store {
         return ask("Discard unsaved changes?", "This project has changes that are not saved. " + action + " discards them.", "Discard changes", true);
     }
 
+    private final List<Runnable> replaced = new CopyOnWriteArrayList<>();
+
+    /**
+     * Be told when the project in the window is replaced by another one (a new project, a
+     * project that was opened), before the new one is on screen. Returns what removes the listener.
+     */
+    public Runnable onProjectReplaced(Runnable listener) {
+        replaced.add(listener);
+        return () -> replaced.remove(listener);
+    }
+
     private void resetView(Consumer<AppState> extra) {
+        for (Runnable r : replaced) {
+            r.run();
+        }
         set(s -> {
             s.lineProblems = List.of();
             s.truckProblems = List.of();
@@ -1661,12 +1675,32 @@ public final class Store {
 
     /** {@code quiet}: do not show the backend's message when the action was done. */
     public Promise<Boolean> whAct(Map<String, Object> action, boolean quiet) {
+        return whAct(action, quiet, null);
+    }
+
+    /** How a pallet action ended, for a caller that says so itself: done or not, and the backend's message or the reason of the refusal. */
+    public record WhOutcome(boolean done, String message) {
+    }
+
+    /**
+     * Carry out one pallet action for a caller outside the window (the loader's phone). It goes
+     * the same way as {@link #whAct(Map)}: in the same queue, through the same call, into the
+     * same state. The backend's message is shown in the window as always; a refusal is not
+     * shown there but handed back, so that the caller can show it where the action was asked for.
+     */
+    public Promise<WhOutcome> whActTold(Map<String, Object> action) {
+        String[] said = {null};
+        return whAct(action, false, words -> said[0] = words).then(done -> new WhOutcome(done, said[0]));
+    }
+
+    /** {@code told} (may be null): receives the message of the action, or the reason it was not done instead of a toast. */
+    private Promise<Boolean> whAct(Map<String, Object> action, boolean quiet, Consumer<String> told) {
         whWaiting++;
         set(s -> s.whBusy = true);
         if (whQueue == null) {
             whQueue = done(null);
         }
-        Promise<Boolean> run = whQueue.thenAsync(x -> whActNow(action, quiet)).finallyDo(() -> {
+        Promise<Boolean> run = whQueue.thenAsync(x -> whActNow(action, quiet, told)).finallyDo(() -> {
             whWaiting--;
             set(s -> s.whBusy = whWaiting > 0);
             if (whWaiting == 0 && state.project != whFor) {
@@ -1677,16 +1711,25 @@ public final class Store {
         return run;
     }
 
-    private Promise<Boolean> whActNow(Map<String, Object> action, boolean quiet) {
+    /** A pallet action was not done: said in the window, or to the caller that asked to be told. */
+    private void notDone(Consumer<String> told, String why) {
+        if (told != null) {
+            told.accept(why);
+        } else {
+            toasts.error(why);
+        }
+    }
+
+    private Promise<Boolean> whActNow(Map<String, Object> action, boolean quiet, Consumer<String> told) {
         if (state.whJob != null) {
-            toasts.error("Wait for the running calculation to finish, or cancel it.");
+            notDone(told, "Wait for the running calculation to finish, or cancel it.");
             return done(false);
         }
         Map<String, Object> asked = state.project;
         whRun++;
         return api.whApply(Api.whProject(asked), action).then(answer -> {
             if (state.project != asked) {
-                toasts.error("The project changed while this was being done. Try again.");
+                notDone(told, "The project changed while this was being done. Try again.");
                 return false;
             }
             adoptWh(answer, true, true);
@@ -1694,9 +1737,12 @@ public final class Store {
             if (message != null && !message.isEmpty() && !quiet) {
                 toasts.success(message);
             }
+            if (told != null) {
+                told.accept(message);
+            }
             return true;
         }).rescue(e -> {
-            toasts.error(errorText(e));
+            notDone(told, errorText(e));
             return false;
         });
     }

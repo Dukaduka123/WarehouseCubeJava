@@ -11,6 +11,7 @@ import com.warehousecube.ui.shell.WindowHost;
 import com.warehousecube.ui.state.AppState;
 import com.warehousecube.ui.state.FxLoop;
 import com.warehousecube.ui.state.Store;
+import com.warehousecube.ui.wh.PhoneLink;
 import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -204,6 +205,7 @@ public class MainApp extends Application {
     @Override
     public void stop() {
         closed = true;
+        PhoneLink.closeAll();
         if (loop != null) {
             loop.shutdown();
         }

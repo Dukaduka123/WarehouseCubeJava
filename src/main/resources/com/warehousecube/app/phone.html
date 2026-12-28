@@ -1,0 +1,717 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="format-detection" content="telephone=no">
+<meta name="robots" content="noindex">
+<title>Loading – WarehouseCube</title>
+<style>
+:root {
+  --bg: #ffffff; --fg: #0b0d10; --muted: #44505f; --card: #f1f3f6; --line: #aeb8c6;
+  --accent: #0b4fd6; --on-accent: #ffffff; --ok: #0f6b36; --on-ok: #ffffff; --ok-bg: #e2f4e9;
+  --danger: #b3261e; --danger-bg: #fdecea; --warn: #7a4300; --warn-bg: #fff1cc;
+  --unit: #e4e9f0; --unit-line: #39434f; --loaded: #b9c9bf; --loaded-line: #5d7667; --bag: #b8f02a; --on-bag: #1b2600;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0a0c0f; --fg: #f5f7f9; --muted: #b3bcc8; --card: #171b21; --line: #56606e;
+    --accent: #8ab4ff; --on-accent: #06122b; --ok: #4ade80; --on-ok: #04260f; --ok-bg: #0f2a1a;
+    --danger: #ff8a80; --danger-bg: #3a1512; --warn: #ffd27a; --warn-bg: #3a2a08;
+    --unit: #1f252d; --unit-line: #c3ccd8; --loaded: #2c3a31; --loaded-line: #6f8a79; --bag: #b8f02a; --on-bag: #1b2600;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0a0c0f; --fg: #f5f7f9; --muted: #b3bcc8; --card: #171b21; --line: #56606e;
+  --accent: #8ab4ff; --on-accent: #06122b; --ok: #4ade80; --on-ok: #04260f; --ok-bg: #0f2a1a;
+  --danger: #ff8a80; --danger-bg: #3a1512; --warn: #ffd27a; --warn-bg: #3a2a08;
+  --unit: #1f252d; --unit-line: #c3ccd8; --loaded: #2c3a31; --loaded-line: #6f8a79; --bag: #b8f02a; --on-bag: #1b2600;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body {
+  margin: 0; background: var(--bg); color: var(--fg);
+  font: 17px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  overflow-wrap: anywhere; -webkit-tap-highlight-color: transparent;
+}
+#app { max-width: 540px; margin: 0 auto; padding: 0 12px calc(28px + env(safe-area-inset-bottom)); }
+h1, h2, p { margin: 0; }
+.boot { padding: 40px 0; text-align: center; color: var(--muted); }
+
+header.top {
+  position: sticky; top: 0; z-index: 5; background: var(--bg); margin: 0 -12px; padding: calc(8px + env(safe-area-inset-top)) 12px 8px;
+  border-bottom: 2px solid var(--line);
+}
+.top .name { font-size: 14px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.top .row { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.top .stepno { font-size: 24px; font-weight: 800; letter-spacing: -0.01em; }
+.top .link { font-size: 13px; font-weight: 700; white-space: nowrap; }
+.top .link.on { color: var(--ok); }
+.top .link.off { color: var(--danger); }
+.top .link.local { color: var(--warn); }
+.bar { height: 8px; background: var(--card); border: 1px solid var(--line); border-radius: 5px; margin-top: 6px; overflow: hidden; }
+.bar i { display: block; height: 100%; background: var(--ok); }
+.top .sub { font-size: 14px; color: var(--muted); margin-top: 4px; }
+
+section { margin-top: 14px; }
+h2 { font-size: 15px; font-weight: 800; text-transform: none; margin-bottom: 8px; }
+.card { border: 2px solid var(--line); border-radius: 12px; padding: 14px; background: var(--bg); }
+.card.now { border-color: var(--accent); border-width: 3px; }
+.eyebrow { font-size: 14px; font-weight: 800; color: var(--accent); }
+.label { font-size: 38px; line-height: 1.1; font-weight: 800; margin: 4px 0 2px; letter-spacing: -0.02em; }
+.with { font-size: 18px; font-weight: 600; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 0; }
+.chip { font-size: 14px; font-weight: 700; padding: 3px 10px; border-radius: 99px; border: 2px solid var(--line); }
+.chip.danger { color: var(--danger); border-color: var(--danger); background: var(--danger-bg); }
+.chip.warn { color: var(--warn); border-color: var(--warn); background: var(--warn-bg); }
+.chip.ok { color: var(--ok); border-color: var(--ok); background: var(--ok-bg); }
+.chip.info { color: var(--accent); border-color: var(--accent); }
+.where { margin-top: 12px; border: 3px solid var(--fg); border-radius: 10px; padding: 10px 12px; font-size: 20px; font-weight: 700; line-height: 1.3; }
+.where small { display: block; font-size: 16px; font-weight: 600; color: var(--muted); margin-top: 4px; }
+.facts { margin-top: 10px; font-size: 16px; }
+.facts p + p { margin-top: 3px; }
+.call { margin-top: 10px; border-radius: 10px; padding: 10px 12px; border: 2px solid; font-size: 16px; }
+.call b { display: block; }
+.call.danger { color: var(--danger); background: var(--danger-bg); border-color: var(--danger); }
+.call.warn { color: var(--warn); background: var(--warn-bg); border-color: var(--warn); }
+.call.ok { color: var(--ok); background: var(--ok-bg); border-color: var(--ok); }
+.call.plain { color: var(--fg); background: var(--card); border-color: var(--line); }
+.banner { margin: 10px 0 0; }
+
+button { font: inherit; color: inherit; cursor: pointer; -webkit-appearance: none; appearance: none; touch-action: manipulation; }
+.btn {
+  display: block; width: 100%; min-height: 58px; padding: 10px 14px; border-radius: 12px; border: 2px solid var(--fg);
+  background: var(--bg); color: var(--fg); font-size: 18px; font-weight: 700; text-align: center;
+}
+.btn.big { min-height: 72px; font-size: 26px; font-weight: 800; background: var(--ok); color: var(--on-ok); border-color: var(--ok); margin-top: 14px; }
+.btn.big small { display: block; font-size: 15px; font-weight: 600; }
+.btn.accent { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+.btn.danger { border-color: var(--danger); color: var(--danger); }
+.btn[disabled] { opacity: 0.45; cursor: default; }
+.btn + .btn { margin-top: 10px; }
+.note { font-size: 14px; color: var(--muted); margin-top: 8px; }
+.safety { margin-top: 14px; border-left: 5px solid var(--warn); padding: 8px 12px; font-size: 15px; font-weight: 600; background: var(--warn-bg); color: var(--fg); border-radius: 4px; }
+
+.tabs { display: flex; gap: 8px; margin-bottom: 8px; }
+.tab { flex: 1; min-height: 56px; border-radius: 10px; border: 2px solid var(--line); background: var(--bg); font-size: 16px; font-weight: 700; }
+.tab[aria-pressed="true"] { border-color: var(--fg); background: var(--fg); color: var(--bg); }
+.plot { border: 2px solid var(--line); border-radius: 12px; background: var(--card); overflow: auto; -webkit-overflow-scrolling: touch; max-height: 62vh; }
+.plot.top svg { display: block; width: 100%; height: auto; }
+.plot.top.whole { display: flex; justify-content: center; }
+.plot.top.whole svg { width: auto; height: 60vh; }
+.plot.side svg { display: block; height: 240px; width: auto; max-width: none; }
+svg text { font-family: inherit; font-weight: 800; fill: var(--fg); text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+svg .tr { fill: var(--bg); stroke: var(--fg); stroke-width: 3px; vector-effect: non-scaling-stroke; }
+svg .u { vector-effect: non-scaling-stroke; stroke: var(--unit-line); stroke-width: 1.5px; fill: var(--unit); }
+svg .u.up { stroke-dasharray: 5 3; fill-opacity: 0.55; }
+svg .u.wait { stroke-dasharray: 2 4; }
+svg .u.loaded { fill: var(--loaded); stroke: var(--loaded-line); }
+svg .u.next { fill: var(--accent); stroke: var(--fg); stroke-width: 4px; stroke-dasharray: none; fill-opacity: 1; }
+svg .u.sel { stroke: var(--danger); stroke-width: 4px; }
+svg text.loaded { fill: var(--loaded-line); }
+svg text.next { fill: var(--on-accent); }
+svg .bag { vector-effect: non-scaling-stroke; fill: var(--bag); fill-opacity: 0.4; stroke: #5b7a00; stroke-width: 1.5px; }
+svg .bag.due { fill-opacity: 1; stroke: var(--fg); stroke-width: 3px; }
+svg .bag.placed { fill-opacity: 0.8; }
+svg text.bagt { fill: var(--on-bag); }
+svg text.wall { fill: var(--muted); font-weight: 800; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 14px; margin-top: 8px; color: var(--muted); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend i { width: 18px; height: 14px; border: 2px solid var(--unit-line); background: var(--unit); display: inline-block; border-radius: 2px; }
+.legend i.l-next { background: var(--accent); border-color: var(--fg); }
+.legend i.l-loaded { background: var(--loaded); border-color: var(--loaded-line); }
+.legend i.l-bag { background: var(--bag); border-color: #5b7a00; }
+
+.bagrow { display: flex; gap: 10px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); }
+.bagrow:first-child { border-top: 0; }
+.bagid { flex: none; align-self: flex-start; min-width: 46px; height: 34px; padding: 0 8px; border-radius: 6px; background: var(--bag); color: var(--on-bag); font-weight: 800; display: flex; align-items: center; justify-content: center; border: 2px solid #5b7a00; }
+.bagrow .words { flex: 1; min-width: 0; }
+.bagrow .words b { display: block; font-size: 17px; }
+.bagrow .words span { font-size: 14px; color: var(--muted); }
+.bagrow .btn { width: auto; min-width: 96px; flex: none; }
+.bagrow.done .words b { text-decoration: line-through; }
+
+.steps { border: 2px solid var(--line); border-radius: 12px; overflow: hidden; }
+.step { display: flex; gap: 12px; align-items: flex-start; width: 100%; min-height: 60px; padding: 10px 12px; text-align: left; background: var(--bg); border: 0; border-top: 1px solid var(--line); }
+.step:first-child { border-top: 0; }
+.step .no { flex: none; width: 36px; height: 36px; border-radius: 50%; border: 2px solid var(--unit-line); display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 15px; }
+.step.loaded .no { background: var(--ok); border-color: var(--ok); color: var(--on-ok); }
+.step.next .no { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.step.next { background: var(--card); }
+.step .t { display: block; font-weight: 800; font-size: 17px; }
+.step.loaded .t { font-weight: 600; color: var(--muted); }
+.step .d { display: block; font-size: 14px; color: var(--muted); }
+.step .chips { margin-top: 4px; }
+.step .chip { font-size: 12px; padding: 1px 8px; }
+
+.veil { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.6); z-index: 20; display: flex; align-items: flex-end; justify-content: center; }
+.sheet { background: var(--bg); width: 100%; max-width: 540px; max-height: 88vh; overflow: auto; border-radius: 16px 16px 0 0; padding: 16px 14px calc(16px + env(safe-area-inset-bottom)); border-top: 3px solid var(--fg); }
+.sheet .label { font-size: 30px; }
+.sheet textarea { width: 100%; min-height: 84px; margin-top: 10px; font: inherit; padding: 10px; border-radius: 10px; border: 2px solid var(--fg); background: var(--bg); color: var(--fg); }
+.sheet .btn { margin-top: 12px; }
+</style>
+</head>
+<body>
+<div id="app"><p class="boot">Loading the plan…</p></div>
+<noscript><p style="padding:24px">This page needs JavaScript to show the loading plan.</p></noscript>
+<script id="embedded" type="application/json"></script>
+<script>
+(function () {
+  'use strict';
+  var app = document.getElementById('app');
+  var theme = /[?&]theme=(dark|light)\b/.exec(location.search);
+  if (theme) { document.documentElement.setAttribute('data-theme', theme[1]); }
+
+  // ---- the plan: from the desktop program, or carried in this file
+  var EMBED = null;
+  try {
+    var raw = document.getElementById('embedded').textContent;
+    if (raw && /\S/.test(raw)) { EMBED = JSON.parse(raw); }
+  } catch (e) { EMBED = null; }
+  var OFFLINE = !!EMBED;
+  var S = EMBED;
+  var conn = { down: false, gone: false, at: null };
+  var ui = { sheet: null, view: 'top', whole: false, busy: false, refusal: null, flash: null, drawnFor: null };
+
+  var LOCAL_ONLY = 'Not connected to the desktop — ticks are kept on this phone only';
+  var NOT_RECORDED = 'The desktop program could not be reached, so this was NOT recorded. Check the connection and tap again.';
+
+  function store(key, value) {
+    try {
+      if (value === undefined) { var v = localStorage.getItem(key); return v ? JSON.parse(v) : null; }
+      localStorage.setItem(key, JSON.stringify(value));
+    } catch (e) { /* no storage on this phone: ticks last until the page is closed */ }
+    return null;
+  }
+  var memory = {};
+  function kept(name) {
+    var key = 'wc-' + name + '-' + (S && S.plan ? S.plan.id + '-' + S.plan.version : '');
+    if (!(key in memory)) { memory[key] = store(key) || []; }
+    return { key: key, list: memory[key] };
+  }
+  function keep(name, list) {
+    var k = kept(name);
+    memory[k.key] = list;
+    store(k.key, list);
+  }
+
+  // ---- the plan as it stands here: in this file's own copy the ticks of this phone count as loaded
+  function model() {
+    var p = S && S.plan;
+    if (!p) { return null; }
+    var ticks = OFFLINE ? kept('ticks').list : [];
+    var steps = [], next = null, done = 0, i;
+    for (i = 0; i < p.steps.length; i++) {
+      var s = p.steps[i];
+      var loaded = s.state === 'loaded' || ticks.indexOf(s.label) >= 0;
+      var state = loaded ? 'loaded' : (next === null ? 'next' : (s.ready ? 'todo' : 'waiting'));
+      var copy = {}; for (var k in s) { copy[k] = s[k]; }
+      copy.state = state;
+      copy.local = loaded && s.state !== 'loaded';
+      if (state === 'next') { next = copy; }
+      if (loaded) { done++; }
+      steps.push(copy);
+    }
+    var placed = kept('bags').list;
+    var bags = [], dueNow = [];
+    var all = p.airbags ? p.airbags.bags : [];
+    for (i = 0; i < all.length; i++) {
+      var b = all[i], due = true;
+      var moves = b.moves || [];
+      if (moves.length) {
+        for (var m = 0; m < moves.length; m++) { due = due && steps[moves[m] - 1] && steps[moves[m] - 1].state === 'loaded'; }
+      } else { due = next === null; }
+      var bag = { id: b.id, where: b.where, line: b.line, after: b.after, box: b.box, due: !!due, placed: placed.indexOf(b.id) >= 0 };
+      bags.push(bag);
+      if (bag.due && !bag.placed) { dueNow.push(bag); }
+    }
+    return { plan: p, steps: steps, next: next, done: done, total: steps.length, bags: bags, dueNow: dueNow };
+  }
+
+  // ---- building the page
+  function h(tag, attrs, kids) {
+    var e = document.createElement(tag), k;
+    if (attrs) {
+      for (k in attrs) {
+        if (attrs[k] === null || attrs[k] === undefined || attrs[k] === false) { continue; }
+        if (k === 'text') { e.textContent = attrs[k]; }
+        else if (k === 'click') { e.addEventListener('click', attrs[k]); }
+        else { e.setAttribute(k, attrs[k] === true ? '' : attrs[k]); }
+      }
+    }
+    add(e, kids);
+    return e;
+  }
+  function add(e, kids) {
+    if (kids === null || kids === undefined || kids === false) { return; }
+    if (Array.isArray(kids)) { for (var i = 0; i < kids.length; i++) { add(e, kids[i]); } }
+    else if (typeof kids === 'string') { e.appendChild(document.createTextNode(kids)); }
+    else { e.appendChild(kids); }
+  }
+  var SVG = 'http://www.w3.org/2000/svg';
+  function sv(tag, attrs, text) {
+    var e = document.createElementNS(SVG, tag);
+    for (var k in attrs) { if (attrs[k] !== null && attrs[k] !== undefined) { e.setAttribute(k, attrs[k]); } }
+    if (text !== undefined) { e.textContent = text; }
+    return e;
+  }
+  function call(tone, title, body) {
+    return h('div', { 'class': 'call ' + tone }, [title ? h('b', { text: title }) : null, body ? h('span', { text: body }) : null]);
+  }
+  function clock(d) {
+    function two(n) { return (n < 10 ? '0' : '') + n; }
+    return two(d.getHours()) + ':' + two(d.getMinutes());
+  }
+  function stackChip(s) {
+    if (!s.stack_text) { return null; }
+    return h('span', { 'class': 'chip ' + (s.stack === 'unverified' ? 'danger' : s.stack === 'forecast' ? 'warn' : 'ok'), text: s.stack_text });
+  }
+
+  /** Everything the plan says about one move. */
+  function details(s, big) {
+    var out = [];
+    out.push(h('div', { 'class': 'label', 'data-t': big ? 'next-label' : 'sheet-label', text: s.label }));
+    if (s['with']) { out.push(h('p', { 'class': 'with', text: s['with'] })); }
+    out.push(h('div', { 'class': 'chips' }, [h('span', { 'class': 'chip', text: s.type }), stackChip(s),
+      s.state === 'waiting' || (s.state === 'next' && !s.ready) ? h('span', { 'class': 'chip warn', text: 'Not ready' }) : null,
+      s.local ? h('span', { 'class': 'chip warn', text: 'Ticked on this phone only' }) : null]));
+    out.push(h('div', { 'class': 'where', 'data-t': big ? 'next-where' : null }, [s.position, s.right ? h('small', { text: s.right }) : null]));
+    var facts = [h('p', { text: s.dims }), h('p', { text: s.gross }), h('p', { text: s.kind })];
+    if (s.carries) { facts.push(h('p', { text: s.carries })); }
+    out.push(h('div', { 'class': 'facts' }, facts));
+    for (var i = 0; i < (s.warnings || []).length; i++) {
+      out.push(call(s.warnings[i].tone === 'danger' ? 'danger' : 'warn', null, s.warnings[i].text));
+    }
+    return out;
+  }
+
+  function header(M) {
+    var p = S.plan;
+    var name = (S.project || '') + (S.truck ? ' · ' + S.truck : '');
+    var link = OFFLINE ? h('span', { 'class': 'link local', text: 'This phone only' })
+      : conn.gone || conn.down ? h('span', { 'class': 'link off', text: 'No connection' })
+      : h('span', { 'class': 'link on', text: 'Connected' });
+    var kids = [h('div', { 'class': 'name', text: name })];
+    if (M) {
+      var at = M.next ? 'Step ' + M.next.n + ' of ' + M.total : 'All ' + M.total + ' steps done';
+      kids.push(h('div', { 'class': 'row' }, [h('div', { 'class': 'stepno', 'data-t': 'progress', text: at }), link]));
+      kids.push(h('div', { 'class': 'bar' }, h('i', { style: 'width:' + (M.total ? Math.round(100 * M.done / M.total) : 0) + '%' })));
+      var sub = M.done + String(p.progress).replace(/^\d+/, '');
+      if (!OFFLINE && p.loaded) {
+        var parts = [];
+        if (p.loaded.weight) { parts.push(p.loaded.weight); }
+        if (p.loaded.volume) { parts.push(p.loaded.volume + ' of freight'); }
+        if (parts.length) { sub += ' · loaded so far: ' + parts.join(', '); }
+      }
+      kids.push(h('div', { 'class': 'sub', text: sub }));
+    } else {
+      kids.push(h('div', { 'class': 'row' }, [h('div', { 'class': 'stepno', text: 'No plan' }), link]));
+    }
+    return h('header', { 'class': 'top' }, kids);
+  }
+
+  function banners(M) {
+    var out = [];
+    if (OFFLINE) {
+      out.push(h('div', { 'class': 'banner', 'data-t': 'offline' }, call('warn', LOCAL_ONLY, 'This is a saved copy of the plan. What you tick here is not recorded in the desktop program.')));
+    } else if (conn.gone) {
+      out.push(h('div', { 'class': 'banner', 'data-t': 'gone' }, call('danger', 'This address no longer works',
+        'The page was switched off on the desktop. Nothing you tap is recorded. Ask for the new code and scan it.')));
+    } else if (conn.down) {
+      out.push(h('div', { 'class': 'banner', 'data-t': 'down' }, call('danger', 'The desktop program cannot be reached',
+        'Showing the last plan received' + (conn.at ? ' at ' + clock(conn.at) : '') + '. Nothing you tap is recorded until the connection is back.')));
+    }
+    var p = S.plan;
+    if (p && p.invalid) { out.push(h('div', { 'class': 'banner' }, call('danger', p.invalid.title, p.invalid.body))); }
+    if (p && p.review) { out.push(h('div', { 'class': 'banner' }, call('warn', p.review.title, p.review.body))); }
+    return out;
+  }
+
+  function bagRow(b, withButton) {
+    return h('div', { 'class': 'bagrow' + (b.placed ? ' done' : ''), 'data-t': 'bag', 'data-bag': b.id }, [
+      h('div', { 'class': 'bagid', text: b.id }),
+      h('div', { 'class': 'words' }, [h('b', { text: b.where }), h('span', { text: b.line })]),
+      withButton ? h('button', { 'class': 'btn', type: 'button', text: b.placed ? 'Undo' : 'Placed', click: function () { toggleBag(b.id); } }) : null]);
+  }
+
+  function airbagsDue(M) {
+    if (!M.dueNow.length) { return null; }
+    var rows = [];
+    for (var i = 0; i < M.dueNow.length; i++) { rows.push(bagRow(M.dueNow[i], true)); }
+    return h('section', { 'data-t': 'bags-due' }, h('div', { 'class': 'card' }, [
+      h('h2', { text: M.dueNow.length === 1 ? 'Place this airbag now' : 'Place these ' + M.dueNow.length + ' airbags now' }), rows,
+      h('p', { 'class': 'note', text: '“Placed” is a tick on this phone only; it is not recorded in the desktop program.' })]));
+  }
+
+  function nextCard(M) {
+    var p = S.plan;
+    if (!M.next) {
+      var c = p.complete || { title: 'Every step is ticked', body: '' };
+      return h('section', { 'data-t': 'complete' }, call('ok', OFFLINE && !p.complete ? 'Every step is ticked on this phone' : c.title,
+        OFFLINE && !p.complete ? 'Check the securement of the load before the doors are closed.' : c.body));
+    }
+    var s = M.next;
+    var ready = s.ready;
+    var kids = h('div', { 'class': 'card now' }, h('div', { 'class': 'eyebrow', text: (ready ? 'Load now' : 'Next position') + ' · step ' + s.n + ' of ' + M.total }));
+    add(kids, details(s, true));
+    if (!ready) {
+      var nr = p.not_ready && p.next === s.n ? p.not_ready : { title: s.label + ' is not ready',
+        body: 'The next position is for freight that is still in packing or not built yet. Do not load anything into it.' };
+      add(kids, h('div', { 'data-t': 'not-ready' }, call('warn', nr.title, nr.body)));
+    }
+    var sub = p.confirm && p.next === s.n ? p.confirm : s.title + ' loaded as shown';
+    var blocked = !ready || ui.busy || (!OFFLINE && conn.gone);
+    add(kids, h('button', { 'class': 'btn big', type: 'button', 'data-t': 'loaded', disabled: blocked, click: function () { confirm(s); } },
+      [ui.busy ? 'Recording…' : 'Loaded', h('small', { text: sub })]));
+    if (ui.refusal) { add(kids, h('div', { 'data-t': 'refusal' }, call('danger', ui.refusal.title, ui.refusal.text))); }
+    add(kids, h('p', { 'class': 'note', text: p.confirm_note || '' }));
+    return h('section', { 'data-t': 'next' }, kids);
+  }
+
+  // ---- the trailer from above: front wall at the top, doors at the bottom, as seen from the doors
+  function boxes(M) {
+    var out = [], i;
+    for (i = 0; i < M.steps.length; i++) {
+      var s = M.steps[i];
+      if (s.box) { out.push({ b: s.box, s: s, top: false }); }
+      if (s.top_box) { out.push({ b: s.top_box, s: s, top: true }); }
+    }
+    return out;
+  }
+  function unitClass(u) {
+    return 'u ' + (u.s.state === 'loaded' ? 'loaded' : u.s.state === 'next' ? 'next' : u.s.state === 'waiting' ? 'wait' : 'todo')
+      + (u.b.z > 0.5 && u.s.state !== 'next' ? ' up' : '') + (ui.sheet && ui.sheet.n === u.s.n ? ' sel' : '');
+  }
+  function topView(M) {
+    var T = S.plan.trailer;
+    if (!T) { return h('p', { 'class': 'note', text: 'The size of the trailer is not recorded in the plan: there is no drawing.' }); }
+    var W = T.width, L = T.length, padTop = 46, padSide = 8;
+    var svg = sv('svg', { viewBox: (-padSide) + ' ' + (-padTop) + ' ' + (W + 2 * padSide) + ' ' + (L + 2 * padTop), role: 'img',
+      'aria-label': 'The trailer from above' });
+    svg.appendChild(sv('rect', { 'class': 'tr', x: 0, y: 0, width: W, height: L }));
+    svg.appendChild(sv('text', { 'class': 'wall', x: W / 2, y: -padTop / 2, 'font-size': 22 }, 'FRONT WALL'));
+    svg.appendChild(sv('text', { 'class': 'wall', x: W / 2, y: L + padTop / 2, 'font-size': 22 }, 'DOORS'));
+    svg.appendChild(sv('text', { 'class': 'wall', x: 30, y: L + padTop / 2, 'font-size': 15 }, 'LEFT'));
+    svg.appendChild(sv('text', { 'class': 'wall', x: W - 32, y: L + padTop / 2, 'font-size': 15 }, 'RIGHT'));
+    var all = boxes(M), i;
+    all.sort(function (a, b) { return a.b.z - b.b.z || a.s.n - b.s.n; });
+    for (i = 0; i < all.length; i++) {
+      var u = all[i], b = u.b;
+      if (u.top) { continue; }                        // the pallet banded on top stands on the one below: one outline from above
+      var r = sv('rect', { 'class': unitClass(u), x: b.y, y: b.x, width: b.w, height: b.l, 'data-n': u.s.n });
+      svg.appendChild(r);
+    }
+    // the numbers of the moves on what stands on the floor, where they fit; the next one always
+    for (i = 0; i < all.length; i++) {
+      var v = all[i], q = v.b, small = Math.min(q.w, q.l);
+      var isNext = v.s.state === 'next' && !v.top;
+      if ((q.z > 0.5 && !isNext) || v.top || (small < 26 && !isNext)) { continue; }
+      var size = Math.max(isNext ? 26 : 0, Math.min(40, small * 0.42));
+      svg.appendChild(sv('text', { 'class': v.s.state === 'next' ? 'next' : v.s.state === 'loaded' ? 'loaded' : '', x: q.y + q.w / 2, y: q.x + q.l / 2, 'font-size': size },
+        (v.s.state === 'loaded' ? '✓' : '') + v.s.n));
+    }
+    for (i = 0; i < M.bags.length; i++) {
+      var g = M.bags[i], gb = g.box;
+      svg.appendChild(sv('rect', { 'class': 'bag' + (g.due && !g.placed ? ' due' : '') + (g.placed ? ' placed' : ''), x: gb.y, y: gb.x, width: gb.w, height: gb.l, 'data-bag': g.id }));
+      var across = gb.w < gb.l;
+      var fit = Math.min(across ? gb.w * 0.8 : gb.l * 0.8, (across ? gb.l : gb.w) / (g.id.length * 0.62));
+      if (fit >= 11) {
+        var tx = gb.y + gb.w / 2, ty = gb.x + gb.l / 2;
+        svg.appendChild(sv('text', { 'class': 'bagt', x: tx, y: ty, 'font-size': Math.min(26, fit), transform: across ? 'rotate(90 ' + tx + ' ' + ty + ')' : null },
+          (g.placed ? '✓' : '') + g.id));
+      }
+    }
+    svg.addEventListener('click', pick);
+    return svg;
+  }
+  // ---- the trailer from the side: front wall at the left, doors at the right, seen from the left wall
+  function sideView(M) {
+    var T = S.plan.trailer;
+    if (!T) { return h('p', { 'class': 'note', text: 'The size of the trailer is not recorded in the plan: there is no drawing.' }); }
+    var all = boxes(M), i, H = T.height || 0;
+    if (!H) { for (i = 0; i < all.length; i++) { H = Math.max(H, all[i].b.z + all[i].b.h); } H = Math.max(H, 100); }
+    var L = T.length, pad = 12, foot = 40;
+    var svg = sv('svg', { viewBox: (-pad) + ' ' + (-pad) + ' ' + (L + 2 * pad) + ' ' + (H + pad + foot), role: 'img', 'aria-label': 'The trailer from the side' });
+    svg.style.width = Math.round(240 * (L + 2 * pad) / (H + pad + foot)) + 'px';
+    svg.appendChild(sv('rect', { 'class': 'tr', x: 0, y: 0, width: L, height: H }));
+    svg.appendChild(sv('text', { 'class': 'wall', x: 70, y: H + foot / 2, 'font-size': 22 }, 'FRONT WALL'));
+    svg.appendChild(sv('text', { 'class': 'wall', x: L - 42, y: H + foot / 2, 'font-size': 22 }, 'DOORS'));
+    // what stands at the right wall is drawn first, so that what is nearer to the eye covers it
+    for (i = 0; i < M.bags.length; i++) { all.push({ b: M.bags[i].box, bag: M.bags[i] }); }
+    // and the next one last of all: it is what the loader looks for, wherever it stands
+    function isNext(e) { return !e.bag && e.s.state === 'next' ? 1 : 0; }
+    all.sort(function (a, b) { return isNext(a) - isNext(b) || (b.b.y + b.b.w) - (a.b.y + a.b.w) || a.b.z - b.b.z; });
+    for (i = 0; i < all.length; i++) {
+      var u = all[i], b = u.b;
+      if (u.bag) {
+        svg.appendChild(sv('rect', { 'class': 'bag' + (u.bag.due && !u.bag.placed ? ' due' : '') + (u.bag.placed ? ' placed' : ''), x: b.x, y: H - b.z - b.h, width: b.l, height: b.h, 'data-bag': u.bag.id }));
+      } else {
+        svg.appendChild(sv('rect', { 'class': unitClass(u).replace(' up', ''), x: b.x, y: H - b.z - b.h, width: b.l, height: b.h, 'data-n': u.s.n }));
+      }
+    }
+    if (M.next && M.next.box) {
+      var nb = M.next.box;
+      svg.appendChild(sv('text', { 'class': 'next', x: nb.x + nb.l / 2, y: H - nb.z - nb.h / 2, 'font-size': Math.max(22, Math.min(40, Math.min(nb.l, nb.h) * 0.42)) }, String(M.next.n)));
+    }
+    svg.addEventListener('click', pick);
+    return svg;
+  }
+  function pick(e) {
+    var t = e.target;
+    if (!t || !t.getAttribute) { return; }
+    var n = t.getAttribute('data-n'), bag = t.getAttribute('data-bag');
+    if (n) { ui.sheet = { kind: 'step', n: +n }; render(); }
+    else if (bag) { ui.sheet = { kind: 'bag', id: bag }; render(); }
+  }
+  function drawing(M) {
+    var tabs = h('div', { 'class': 'tabs' }, [
+      h('button', { 'class': 'tab', type: 'button', 'aria-pressed': String(ui.view === 'top' && !ui.whole), text: 'From above', click: function () { ui.view = 'top'; ui.whole = false; ui.drawnFor = null; render(); } }),
+      h('button', { 'class': 'tab', type: 'button', 'aria-pressed': String(ui.view === 'top' && ui.whole), text: 'Whole trailer', click: function () { ui.view = 'top'; ui.whole = true; ui.drawnFor = null; render(); } }),
+      h('button', { 'class': 'tab', type: 'button', 'aria-pressed': String(ui.view === 'side'), 'data-t': 'side', text: 'From the side', click: function () { ui.view = 'side'; ui.drawnFor = null; render(); } })]);
+    var plot = h('div', { 'class': 'plot ' + ui.view + (ui.whole ? ' whole' : ''), id: 'plot' }, ui.view === 'side' ? sideView(M) : topView(M));
+    var legend = h('div', { 'class': 'legend' }, [
+      h('span', null, [h('i', { 'class': 'l-next' }), 'next']), h('span', null, [h('i', { 'class': 'l-loaded' }), 'loaded']),
+      h('span', null, [h('i'), 'still to load']), M.bags.length ? h('span', null, [h('i', { 'class': 'l-bag' }), 'airbag']) : null,
+      h('span', { text: 'Numbers are steps. Tap a unit for its details.' })]);
+    return h('section', { 'data-t': 'drawing' }, [h('h2', { text: 'Trailer' }), tabs, plot, legend]);
+  }
+  /** Bring the next unit into the middle of the drawing, once for each step and view. */
+  function aim(M) {
+    var plot = document.getElementById('plot');
+    var key = ui.view + '|' + ui.whole + '|' + (M.next ? M.next.n : 'end');
+    if (!plot || !S.plan.trailer || ui.drawnFor === key) {
+      if (plot && ui.scroll) { plot.scrollTop = ui.scroll[0]; plot.scrollLeft = ui.scroll[1]; }
+      return;
+    }
+    ui.drawnFor = key;
+    var svg = plot.querySelector('svg');
+    var b = M.next && M.next.box;
+    if (!svg) { return; }
+    var box = svg.viewBox.baseVal;
+    if (ui.view === 'top' && ui.whole) {
+      plot.scrollTop = 0;
+    } else if (ui.view === 'side') {
+      var x = b ? b.x + b.l / 2 : S.plan.trailer.length;
+      plot.scrollLeft = Math.max(0, (x - box.x) / box.width * svg.getBoundingClientRect().width - plot.clientWidth / 2);
+    } else {
+      var y = b ? b.x + b.l / 2 : S.plan.trailer.length;
+      plot.scrollTop = Math.max(0, (y - box.y) / box.height * svg.getBoundingClientRect().height - plot.clientHeight / 2);
+    }
+    ui.scroll = [plot.scrollTop, plot.scrollLeft];
+  }
+
+  function mistakes(M) {
+    var p = S.plan, kids = [];
+    if (OFFLINE) {
+      var ticks = kept('ticks').list;
+      if (ticks.length) {
+        kids.push(h('button', { 'class': 'btn', type: 'button', 'data-t': 'undo', text: 'Remove the tick of ' + ticks[ticks.length - 1],
+          click: function () { keep('ticks', ticks.slice(0, -1)); ui.drawnFor = null; render(); } }));
+      }
+    } else {
+      if (p.undo) {
+        kids.push(h('button', { 'class': 'btn', type: 'button', 'data-t': 'undo', text: p.undo.text, disabled: ui.busy || conn.gone,
+          click: function () { ui.sheet = { kind: 'undo' }; render(); } }));
+      }
+      if (M.next && M.next.reportable) {
+        kids.push(h('button', { 'class': 'btn danger', type: 'button', 'data-t': 'problem', text: 'Cannot load ' + M.next.label + ': report a problem', disabled: ui.busy || conn.gone,
+          click: function () { ui.sheet = { kind: 'problem', label: M.next.label }; render(); } }));
+      }
+    }
+    return kids.length ? h('section', { 'data-t': 'mistakes' }, [h('h2', { text: 'Something not right?' }), kids]) : null;
+  }
+
+  function airbagList(M) {
+    var a = S.plan.airbags;
+    if (!a || !M.bags.length) { return null; }
+    var rows = [];
+    for (var i = 0; i < M.bags.length; i++) { rows.push(bagRow(M.bags[i], M.bags[i].due)); }
+    return h('section', { 'data-t': 'bags' }, [h('h2', { 'data-t': 'bags-total', text: 'Airbags · ' + a.total }),
+      a.large ? call('warn', null, a.large) : null,
+      h('div', { 'class': 'card' }, rows),
+      h('p', { 'class': 'note', text: a.rule + ' ' + a.note })]);
+  }
+
+  function stepList(M) {
+    var rows = [];
+    for (var i = 0; i < M.steps.length; i++) {
+      (function (s) {
+        var chips = [s.state === 'next' && s.ready ? h('span', { 'class': 'chip info', text: 'Next' }) : null,
+          (s.state === 'waiting' || (s.state === 'next' && !s.ready)) ? h('span', { 'class': 'chip warn', text: 'Not ready' }) : null,
+          s.stack === 'unverified' ? h('span', { 'class': 'chip danger', text: s.stack_text }) : null,
+          s.local ? h('span', { 'class': 'chip warn', text: 'this phone only' }) : null];
+        rows.push(h('button', { 'class': 'step ' + s.state, type: 'button', 'data-t': 'step', 'data-state': s.state, 'data-label': s.label,
+          click: function () { ui.sheet = { kind: 'step', n: s.n }; render(); } }, [
+          h('span', { 'class': 'no', text: s.state === 'loaded' ? '✓' : String(s.n) }),
+          h('span', null, [h('span', { 'class': 't', text: s.title + (s.state === 'loaded' ? ' · loaded' : '') }), h('span', { 'class': 'd', text: s.line }),
+            h('span', { 'class': 'chips' }, chips)])]));
+      })(M.steps[i]);
+    }
+    return h('section', { 'data-t': 'steps' }, [h('h2', { text: S.plan.title || 'Loading sequence' }), h('div', { 'class': 'steps' }, rows)]);
+  }
+
+  function sheet(M) {
+    var x = ui.sheet;
+    if (!x) { return null; }
+    function close() { ui.sheet = null; render(); }
+    var kids = [];
+    if (x.kind === 'step') {
+      var s = M.steps[x.n - 1];
+      if (!s) { ui.sheet = null; return null; }
+      kids.push(h('div', { 'class': 'eyebrow', text: (s.state === 'loaded' ? 'Loaded' : s.state === 'next' ? (s.ready ? 'Load now' : 'Next position') : 'Later') + ' · step ' + s.n + ' of ' + M.total }));
+      kids = kids.concat(details(s, false));
+    } else if (x.kind === 'bag') {
+      var b = null;
+      for (var i = 0; i < M.bags.length; i++) { if (M.bags[i].id === x.id) { b = M.bags[i]; } }
+      if (!b) { ui.sheet = null; return null; }
+      kids.push(h('div', { 'class': 'eyebrow', text: 'Airbag' }));
+      kids.push(h('div', { 'class': 'label', text: b.id }));
+      kids.push(h('div', { 'class': 'where', text: b.where }));
+      kids.push(h('div', { 'class': 'facts' }, [h('p', { text: b.line }),
+        h('p', { text: b.placed ? 'Ticked as placed on this phone.' : b.due ? 'Due now: every pallet next to its gap is loaded.' : 'Not due yet: it waits for the pallets next to its gap' + (b.after ? ' (through step ' + b.after + ').' : '.') })]));
+      if (b.due) { kids.push(h('button', { 'class': 'btn accent', type: 'button', text: b.placed ? 'Remove the tick' : 'Placed', click: function () { toggleBag(b.id); ui.sheet = null; render(); } })); }
+      kids.push(h('p', { 'class': 'note', text: S.plan.airbags.note }));
+    } else if (x.kind === 'undo') {
+      var u = S.plan.undo;
+      if (!u) { ui.sheet = null; return null; }
+      kids.push(h('div', { 'class': 'label', text: u.ask }));
+      kids.push(h('p', { 'class': 'facts', text: u.explain }));
+      kids.push(h('button', { 'class': 'btn danger', type: 'button', 'data-t': 'undo-yes', text: 'Yes, it was unloaded', click: function () { ui.sheet = null; send('undo', { label: u.label }); } }));
+    } else if (x.kind === 'problem') {
+      var area = h('textarea', { maxlength: '300', placeholder: 'What is wrong? (optional)', 'aria-label': 'What is wrong' });
+      kids.push(h('div', { 'class': 'label', text: 'Report a problem with ' + x.label + '?' }));
+      kids.push(h('p', { 'class': 'facts', text: 'The pallet is put on hold and left out of the plan, which then needs review on the desktop.' }));
+      kids.push(area);
+      kids.push(h('button', { 'class': 'btn danger', type: 'button', 'data-t': 'problem-yes', text: 'Put on hold', click: function () { var note = area.value; ui.sheet = null; send('problem', { label: x.label, note: note }); } }));
+    }
+    kids.push(h('button', { 'class': 'btn', type: 'button', 'data-t': 'sheet-close', text: x.kind === 'undo' || x.kind === 'problem' ? 'Cancel' : 'Close', click: close }));
+    var veil = h('div', { 'class': 'veil', 'data-t': 'sheet' }, h('div', { 'class': 'sheet', role: 'dialog' }, kids));
+    veil.addEventListener('click', function (e) { if (e.target === veil) { close(); } });
+    return veil;
+  }
+
+  function render() {
+    var old = document.getElementById('plot');
+    if (old) { ui.scroll = [old.scrollTop, old.scrollLeft]; }
+    var y = window.pageYOffset;
+    while (app.firstChild) { app.removeChild(app.firstChild); }
+    if (!S) {
+      app.appendChild(h('p', { 'class': 'boot', text: conn.gone ? 'This address no longer works: the page was switched off on the desktop. Ask for the new code and scan it.'
+        : conn.down ? 'The desktop program cannot be reached. Check that this phone is on the same network, and that the page is switched on in Loading Mode.'
+        : 'Loading the plan…' }));
+      return;
+    }
+    var M = model();
+    var kids = [header(M), banners(M)];
+    if (!M) {
+      kids.push(h('section', null, call('plain', 'Nothing to load yet', S.message || S.error || '')));
+    } else {
+      kids.push(M.next ? [airbagsDue(M), nextCard(M)] : [nextCard(M), airbagsDue(M)]);
+      if (ui.refusal && !M.next) { kids.push(h('div', { 'class': 'banner', 'data-t': 'refusal' }, call('danger', ui.refusal.title, ui.refusal.text))); }
+      if (ui.flash) { kids.push(h('div', { 'class': 'banner', 'data-t': 'flash' }, call('ok', null, ui.flash))); }
+      kids.push(h('div', { 'class': 'safety', 'data-t': 'safety', text: S.notice || '' }));
+      kids.push(drawing(M), mistakes(M), airbagList(M), stepList(M));
+    }
+    kids.push(h('p', { 'class': 'note', 'data-t': 'footer', text: OFFLINE ? LOCAL_ONLY + '.' : 'WarehouseCube · the plan comes from the desktop program and is checked there.' }));
+    add(app, kids);
+    add(app, M ? sheet(M) : null);
+    window.scrollTo(0, y);
+    if (M) { aim(M); }
+  }
+
+  // ---- what the loader does
+  function toggleBag(id) {
+    var list = kept('bags').list.slice(), at = list.indexOf(id);
+    if (at >= 0) { list.splice(at, 1); } else { list.push(id); }
+    keep('bags', list);
+    render();
+  }
+  function confirm(s) {
+    ui.refusal = null; ui.flash = null;
+    if (OFFLINE) {
+      keep('ticks', kept('ticks').list.concat([s.label]));
+      ui.drawnFor = null;
+      render();
+      window.scrollTo(0, 0);
+      return;
+    }
+    send('confirm', { label: s.label });
+  }
+  /** A refusal must not be missed: bring it into view. */
+  function showRefusal() {
+    var box = document.querySelector('[data-t="refusal"]');
+    if (box && box.scrollIntoView) { box.scrollIntoView({ block: 'center' }); }
+  }
+  function send(what, body) {
+    if (ui.busy) { return; }
+    ui.busy = true; ui.refusal = null; ui.flash = null;
+    render();
+    var x = new XMLHttpRequest();
+    x.open('POST', what, true);
+    x.setRequestHeader('Content-Type', 'application/json');
+    x.timeout = 75000;
+    function lost() {
+      ui.busy = false; conn.down = true;
+      ui.refusal = { title: 'Not recorded', text: NOT_RECORDED };
+      render();
+      showRefusal();
+    }
+    x.onload = function () {
+      ui.busy = false;
+      var a = null;
+      try { a = JSON.parse(x.responseText); } catch (e) { a = null; }
+      if (x.status === 404) { conn.gone = true; ui.refusal = { title: 'Not recorded', text: 'This address no longer works: the page was switched off on the desktop.' }; render(); return; }
+      if (!a) { lost(); return; }
+      conn.down = false; conn.at = new Date();
+      if (a.state && a.state.ok) { S = a.state; }
+      if (a.ok) { ui.flash = a.message || null; ui.drawnFor = null; }
+      else { ui.refusal = { title: 'Not recorded', text: a.error || 'The desktop program did not record it.' }; }
+      render();
+      showRefusal();
+      if (a.ok && what === 'confirm') { window.scrollTo(0, 0); }
+    };
+    x.onerror = lost;
+    x.ontimeout = lost;
+    x.send(JSON.stringify(body));
+  }
+
+  // ---- asking the desktop program for the plan, every few seconds
+  var asking = false;
+  function poll() {
+    if (OFFLINE || asking || conn.gone || document.hidden) { return; }
+    asking = true;
+    var x = new XMLHttpRequest();
+    x.open('GET', 'state' + (S && S.version ? '?v=' + encodeURIComponent(S.version) : ''), true);
+    x.timeout = 6000;
+    function lost() { asking = false; if (!conn.down) { conn.down = true; render(); } }
+    x.onload = function () {
+      asking = false;
+      if (x.status === 404) { conn.gone = true; render(); return; }
+      var a = null;
+      try { a = JSON.parse(x.responseText); } catch (e) { a = null; }
+      if (x.status !== 200 || !a) { lost(); return; }
+      var was = conn.down;
+      conn.down = false; conn.at = new Date();
+      if (a.unchanged) { if (was) { render(); } return; }
+      if (a.ok) {
+        var first = !S;
+        S = a;
+        if (!ui.busy) { ui.flash = null; if (!first) { ui.refusal = null; } }
+        render();
+      } else if (was || !S) { render(); }
+    };
+    x.onerror = lost;
+    x.ontimeout = lost;
+    x.send();
+  }
+
+  render();
+  if (!OFFLINE) {
+    poll();
+    setInterval(poll, 3000);
+    document.addEventListener('visibilitychange', poll);
+  }
+})();
+</script>
+</body>
+</html>
