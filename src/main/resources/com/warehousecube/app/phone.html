@@ -7,147 +7,190 @@
 <meta name="robots" content="noindex">
 <title>Loading – WarehouseCube</title>
 <style>
+/* The type of the program: Geist, SIL Open Font License 1.1. Put in when the page is made. */
+/*@fonts*/
+/* The colours of the program's own theme, light and dark. */
 :root {
-  --bg: #ffffff; --fg: #0b0d10; --muted: #44505f; --card: #f1f3f6; --line: #aeb8c6;
-  --accent: #0b4fd6; --on-accent: #ffffff; --ok: #0f6b36; --on-ok: #ffffff; --ok-bg: #e2f4e9;
-  --danger: #b3261e; --danger-bg: #fdecea; --warn: #7a4300; --warn-bg: #fff1cc;
-  --unit: #e4e9f0; --unit-line: #39434f; --loaded: #b9c9bf; --loaded-line: #5d7667; --bag: #b8f02a; --on-bag: #1b2600;
+  --bg: #f6f7f8; --fg: #16181c; --card: #ffffff; --popover: #ffffff; --primary: #1c64d0; --on-primary: #ffffff;
+  --secondary: #eceef1; --muted: #f0f1f3; --muted-fg: #5a6069; --border: #e1e3e7; --input: #cdd1d7; --ring: #5b9bf0;
+  --destructive: #c8302f; --destructive-bg: rgba(200, 48, 47, 0.1);
+  --success: #16a34a; --success-fg: #15803d; --success-bg: rgba(22, 163, 74, 0.1); --success-15: rgba(22, 163, 74, 0.15);
+  --warning: #f2a90f; --warning-fg: #7a4f00; --warning-bg: rgba(242, 169, 15, 0.15);
+  --danger: #dc2626; --danger-fg: #b3261e; --danger-bg: rgba(220, 38, 38, 0.1);
+  --fg-70: rgba(22, 24, 28, 0.7); --fg-10: rgba(22, 24, 28, 0.1); --outline-bg: #f6f7f8; --veil: rgba(0, 0, 0, 0.35);
+  --scene: #eef1f5; --scene-line: #0f1722; --tag-bg: rgba(255, 255, 255, 0.92); --bag: #b8f02a; --on-bag: #1f2a00;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #0a0c0f; --fg: #f5f7f9; --muted: #b3bcc8; --card: #171b21; --line: #56606e;
-    --accent: #8ab4ff; --on-accent: #06122b; --ok: #4ade80; --on-ok: #04260f; --ok-bg: #0f2a1a;
-    --danger: #ff8a80; --danger-bg: #3a1512; --warn: #ffd27a; --warn-bg: #3a2a08;
-    --unit: #1f252d; --unit-line: #c3ccd8; --loaded: #2c3a31; --loaded-line: #6f8a79; --bag: #b8f02a; --on-bag: #1b2600;
+    --bg: #121315; --fg: #e8e9ec; --card: #18191c; --popover: #1e2024; --primary: #2f7de6; --on-primary: #ffffff;
+    --secondary: #222428; --muted: #1e2023; --muted-fg: #9a9fa8; --border: #26282d; --input: #33363c; --ring: #3d8df2;
+    --destructive: #eb6263; --destructive-bg: rgba(235, 98, 99, 0.2);
+    --success: #3fae6f; --success-fg: #4cc38a; --success-bg: rgba(63, 174, 111, 0.1); --success-15: rgba(63, 174, 111, 0.15);
+    --warning: #f2a90f; --warning-fg: #f2b53a; --warning-bg: rgba(242, 169, 15, 0.15);
+    --danger: #e5484d; --danger-fg: #f0807f; --danger-bg: rgba(229, 72, 77, 0.1);
+    --fg-70: rgba(232, 233, 236, 0.7); --fg-10: rgba(232, 233, 236, 0.1); --outline-bg: rgba(51, 54, 60, 0.3); --veil: rgba(0, 0, 0, 0.55);
+    --scene: #0d1420; --scene-line: #e4e9f1; --tag-bg: rgba(24, 25, 28, 0.92); --bag: #b8f02a; --on-bag: #1f2a00;
   }
 }
 :root[data-theme="dark"] {
-  --bg: #0a0c0f; --fg: #f5f7f9; --muted: #b3bcc8; --card: #171b21; --line: #56606e;
-  --accent: #8ab4ff; --on-accent: #06122b; --ok: #4ade80; --on-ok: #04260f; --ok-bg: #0f2a1a;
-  --danger: #ff8a80; --danger-bg: #3a1512; --warn: #ffd27a; --warn-bg: #3a2a08;
-  --unit: #1f252d; --unit-line: #c3ccd8; --loaded: #2c3a31; --loaded-line: #6f8a79; --bag: #b8f02a; --on-bag: #1b2600;
+  --bg: #121315; --fg: #e8e9ec; --card: #18191c; --popover: #1e2024; --primary: #2f7de6; --on-primary: #ffffff;
+  --secondary: #222428; --muted: #1e2023; --muted-fg: #9a9fa8; --border: #26282d; --input: #33363c; --ring: #3d8df2;
+  --destructive: #eb6263; --destructive-bg: rgba(235, 98, 99, 0.2);
+  --success: #3fae6f; --success-fg: #4cc38a; --success-bg: rgba(63, 174, 111, 0.1); --success-15: rgba(63, 174, 111, 0.15);
+  --warning: #f2a90f; --warning-fg: #f2b53a; --warning-bg: rgba(242, 169, 15, 0.15);
+  --danger: #e5484d; --danger-fg: #f0807f; --danger-bg: rgba(229, 72, 77, 0.1);
+  --fg-70: rgba(232, 233, 236, 0.7); --fg-10: rgba(232, 233, 236, 0.1); --outline-bg: rgba(51, 54, 60, 0.3); --veil: rgba(0, 0, 0, 0.55);
+  --scene: #0d1420; --scene-line: #e4e9f1; --tag-bg: rgba(24, 25, 28, 0.92); --bag: #b8f02a; --on-bag: #1f2a00;
 }
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 body {
   margin: 0; background: var(--bg); color: var(--fg);
-  font: 17px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font: 400 16px/1.45 "Geist", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   overflow-wrap: anywhere; -webkit-tap-highlight-color: transparent;
 }
 #app { max-width: 540px; margin: 0 auto; padding: 0 12px calc(28px + env(safe-area-inset-bottom)); }
 h1, h2, p { margin: 0; }
-.boot { padding: 40px 0; text-align: center; color: var(--muted); }
+.boot { padding: 40px 0; text-align: center; color: var(--muted-fg); }
+.ic { flex: none; display: block; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.tnum { font-variant-numeric: tabular-nums; }
 
+/* the top bar of the window, on a phone */
 header.top {
-  position: sticky; top: 0; z-index: 5; background: var(--bg); margin: 0 -12px; padding: calc(8px + env(safe-area-inset-top)) 12px 8px;
-  border-bottom: 2px solid var(--line);
+  position: sticky; top: 0; z-index: 5; background: var(--card); margin: 0 -12px; padding: calc(8px + env(safe-area-inset-top)) 12px 10px;
+  border-bottom: 1px solid var(--border);
 }
-.top .name { font-size: 14px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.top .row { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
-.top .stepno { font-size: 24px; font-weight: 800; letter-spacing: -0.01em; }
-.top .link { font-size: 13px; font-weight: 700; white-space: nowrap; }
-.top .link.on { color: var(--ok); }
-.top .link.off { color: var(--danger); }
-.top .link.local { color: var(--warn); }
-.bar { height: 8px; background: var(--card); border: 1px solid var(--line); border-radius: 5px; margin-top: 6px; overflow: hidden; }
-.bar i { display: block; height: 100%; background: var(--ok); }
-.top .sub { font-size: 14px; color: var(--muted); margin-top: 4px; }
+.top .brandrow { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.brand { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 500; line-height: 1; min-width: 0; }
+.brand > span:first-of-type { flex: none; white-space: nowrap; }
+.brand b { font-weight: 500; color: var(--primary); }
+.brand .sep { width: 1px; height: 20px; background: var(--border); flex: none; }
+.brand .name { font-size: 14px; color: var(--fg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.3; }
+.link { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; white-space: nowrap; padding: 3px 8px; border-radius: 4px; }
+.link i { width: 7px; height: 7px; border-radius: 99px; background: currentColor; }
+.link.on { color: var(--success-fg); background: var(--success-bg); }
+.link.off { color: var(--danger-fg); background: var(--danger-bg); }
+.link.local { color: var(--warning-fg); background: var(--warning-bg); }
+.top .row { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-top: 8px; }
+.top .stepno { font-size: 20px; font-weight: 600; line-height: 1.2; }
+.top .truck { font-size: 13px; color: var(--muted-fg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bar { height: 6px; background: var(--secondary); border-radius: 99px; margin-top: 8px; overflow: hidden; }
+.bar i { display: block; height: 100%; background: var(--primary); border-radius: 99px; }
+.top .sub { font-size: 13px; color: var(--muted-fg); margin-top: 6px; }
+.top .sub b { color: var(--fg); font-weight: 600; }
 
-section { margin-top: 14px; }
-h2 { font-size: 15px; font-weight: 800; text-transform: none; margin-bottom: 8px; }
-.card { border: 2px solid var(--line); border-radius: 12px; padding: 14px; background: var(--bg); }
-.card.now { border-color: var(--accent); border-width: 3px; }
-.eyebrow { font-size: 14px; font-weight: 800; color: var(--accent); }
-.label { font-size: 38px; line-height: 1.1; font-weight: 800; margin: 4px 0 2px; letter-spacing: -0.02em; }
-.with { font-size: 18px; font-weight: 600; }
+section { margin-top: 16px; }
+h2 { font-size: 14px; font-weight: 500; margin-bottom: 8px; }
+.card { border: 1px solid var(--border); border-radius: 8px; padding: 14px; background: var(--card); }
+.eyebrow { font-size: 13px; color: var(--muted-fg); }
+.label { font-size: 32px; line-height: 1.15; font-weight: 600; margin: 2px 0 2px; }
+.with { font-size: 17px; font-weight: 500; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 0; }
-.chip { font-size: 14px; font-weight: 700; padding: 3px 10px; border-radius: 99px; border: 2px solid var(--line); }
-.chip.danger { color: var(--danger); border-color: var(--danger); background: var(--danger-bg); }
-.chip.warn { color: var(--warn); border-color: var(--warn); background: var(--warn-bg); }
-.chip.ok { color: var(--ok); border-color: var(--ok); background: var(--ok-bg); }
-.chip.info { color: var(--accent); border-color: var(--accent); }
-.where { margin-top: 12px; border: 3px solid var(--fg); border-radius: 10px; padding: 10px 12px; font-size: 20px; font-weight: 700; line-height: 1.3; }
-.where small { display: block; font-size: 16px; font-weight: 600; color: var(--muted); margin-top: 4px; }
-.facts { margin-top: 10px; font-size: 16px; }
+.chip { font-size: 13px; font-weight: 500; padding: 2px 8px; border-radius: 4px; border: 1px solid var(--border); background: var(--muted); color: var(--muted-fg); }
+.chip.danger { color: var(--danger-fg); border-color: transparent; background: var(--danger-bg); }
+.chip.warn { color: var(--warning-fg); border-color: transparent; background: var(--warning-bg); }
+.chip.ok { color: var(--success-fg); border-color: transparent; background: var(--success-bg); }
+.chip.info { color: var(--fg); background: var(--card); }
+.where { margin-top: 12px; border: 2px solid var(--fg-70); border-radius: 6px; padding: 10px 12px; background: var(--bg); font-size: 18px; font-weight: 500; line-height: 1.35; }
+.where small { display: block; font-size: 15px; font-weight: 400; color: var(--muted-fg); margin-top: 4px; }
+.facts { margin-top: 10px; font-size: 15px; }
 .facts p + p { margin-top: 3px; }
-.call { margin-top: 10px; border-radius: 10px; padding: 10px 12px; border: 2px solid; font-size: 16px; }
-.call b { display: block; }
-.call.danger { color: var(--danger); background: var(--danger-bg); border-color: var(--danger); }
-.call.warn { color: var(--warn); background: var(--warn-bg); border-color: var(--warn); }
-.call.ok { color: var(--ok); background: var(--ok-bg); border-color: var(--ok); }
-.call.plain { color: var(--fg); background: var(--card); border-color: var(--line); }
+.call { display: flex; gap: 10px; margin-top: 10px; border-radius: 6px; padding: 10px 12px; border: 1px solid transparent; font-size: 15px; }
+.call .ic { margin-top: 2px; }
+.call b { display: block; font-weight: 500; color: var(--fg); }
+.call span { color: var(--muted-fg); }
+.call.one span { color: inherit; }
+.call.danger { color: var(--danger-fg); background: var(--danger-bg); }
+.call.danger span { color: var(--danger-fg); }
+.call.warn { color: var(--warning-fg); background: var(--warning-bg); }
+.call.ok { color: var(--success-fg); background: var(--success-bg); }
+.call.plain { color: var(--fg); background: var(--card); border-color: var(--border); }
 .banner { margin: 10px 0 0; }
 
 button { font: inherit; color: inherit; cursor: pointer; -webkit-appearance: none; appearance: none; touch-action: manipulation; }
+button:focus-visible { outline: 3px solid var(--ring); outline-offset: 1px; }
 .btn {
-  display: block; width: 100%; min-height: 58px; padding: 10px 14px; border-radius: 12px; border: 2px solid var(--fg);
-  background: var(--bg); color: var(--fg); font-size: 18px; font-weight: 700; text-align: center;
+  display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 56px; padding: 8px 14px; border-radius: 8px;
+  border: 1px solid var(--input); background: var(--outline-bg); color: var(--fg); font-size: 16px; font-weight: 500; text-align: center;
 }
-.btn.big { min-height: 72px; font-size: 26px; font-weight: 800; background: var(--ok); color: var(--on-ok); border-color: var(--ok); margin-top: 14px; }
-.btn.big small { display: block; font-size: 15px; font-weight: 600; }
-.btn.accent { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
-.btn.danger { border-color: var(--danger); color: var(--danger); }
-.btn[disabled] { opacity: 0.45; cursor: default; }
+.btn:active { transform: translateY(1px); }
+.btn.big { min-height: 68px; font-size: 20px; font-weight: 600; background: var(--primary); color: var(--on-primary); border-color: var(--primary); margin-top: 14px; }
+.btn.big > span { display: block; }
+.btn.big small { display: block; font-size: 14px; font-weight: 400; opacity: 0.92; }
+.btn.accent { background: var(--primary); color: var(--on-primary); border-color: var(--primary); }
+.btn.danger { border-color: transparent; background: var(--destructive-bg); color: var(--destructive); }
+.btn[disabled] { opacity: 0.5; cursor: default; }
 .btn + .btn { margin-top: 10px; }
-.note { font-size: 14px; color: var(--muted); margin-top: 8px; }
-.safety { margin-top: 14px; border-left: 5px solid var(--warn); padding: 8px 12px; font-size: 15px; font-weight: 600; background: var(--warn-bg); color: var(--fg); border-radius: 4px; }
+.note { font-size: 13px; color: var(--muted-fg); margin-top: 8px; }
+.safety { margin-top: 16px; font-size: 13px; color: var(--muted-fg); border: 1px solid var(--border); background: var(--muted); border-radius: 6px; padding: 8px 12px; }
 
-.tabs { display: flex; gap: 8px; margin-bottom: 8px; }
-.tab { flex: 1; min-height: 56px; border-radius: 10px; border: 2px solid var(--line); background: var(--bg); font-size: 16px; font-weight: 700; }
-.tab[aria-pressed="true"] { border-color: var(--fg); background: var(--fg); color: var(--bg); }
-.plot { border: 2px solid var(--line); border-radius: 12px; background: var(--card); overflow: auto; -webkit-overflow-scrolling: touch; max-height: 62vh; }
+/* the trailer: the view buttons of the window, the picture, what lies over it */
+.tabs { display: flex; margin-bottom: 8px; border: 1px solid var(--input); border-radius: 8px; overflow: hidden; background: var(--card); }
+.tab { flex: 1; min-height: 48px; border: 0; border-left: 1px solid var(--input); background: transparent; font-size: 15px; font-weight: 500; color: var(--muted-fg); }
+.tab:first-child { border-left: 0; }
+.tab[aria-pressed="true"] { background: var(--muted); color: var(--fg); box-shadow: inset 0 -2px 0 var(--primary); }
+.plot { position: relative; border: 1px solid var(--border); border-radius: 8px; background: var(--scene); overflow: auto; -webkit-overflow-scrolling: touch; max-height: 62vh; }
 .plot.top svg { display: block; width: 100%; height: auto; }
 .plot.top.whole { display: flex; justify-content: center; }
 .plot.top.whole svg { width: auto; height: 60vh; }
 .plot.side svg { display: block; height: 240px; width: auto; max-width: none; }
-svg text { font-family: inherit; font-weight: 800; fill: var(--fg); text-anchor: middle; dominant-baseline: central; pointer-events: none; }
-svg .tr { fill: var(--bg); stroke: var(--fg); stroke-width: 3px; vector-effect: non-scaling-stroke; }
-svg .u { vector-effect: non-scaling-stroke; stroke: var(--unit-line); stroke-width: 1.5px; fill: var(--unit); }
-svg .u.up { stroke-dasharray: 5 3; fill-opacity: 0.55; }
+.plot.v3 { overflow: hidden; height: 58vh; min-height: 300px; max-height: 520px; touch-action: none; user-select: none; -webkit-user-select: none; }
+.plot.v3 canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+.tag { position: absolute; left: 0; top: 0; transform: translate(-50%, -50%); pointer-events: none; white-space: nowrap; font-size: 12px; font-weight: 500;
+  padding: 2px 7px; border-radius: 4px; background: var(--tag-bg); color: var(--fg); border: 1px solid var(--border); }
+.tag.num { min-width: 26px; height: 26px; padding: 0 6px; border-radius: 99px; background: var(--primary); border-color: var(--primary); color: var(--on-primary);
+  display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 600; }
+.viewrow { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 8px; }
+.viewrow .hint { font-size: 12px; color: var(--muted-fg); }
+.mini { flex: none; min-height: 40px; padding: 0 12px; border-radius: 6px; border: 1px solid var(--input); background: var(--outline-bg); font-size: 13px; font-weight: 500; }
+svg text { font-family: inherit; font-weight: 600; fill: var(--fg); text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+svg .tr { fill: var(--scene); stroke: var(--muted-fg); stroke-width: 2px; vector-effect: non-scaling-stroke; }
+svg .u { vector-effect: non-scaling-stroke; stroke: var(--scene-line); stroke-opacity: 0.55; stroke-width: 1px; }
+svg .u.todo, svg .u.wait { fill-opacity: 0.22; }
 svg .u.wait { stroke-dasharray: 2 4; }
-svg .u.loaded { fill: var(--loaded); stroke: var(--loaded-line); }
-svg .u.next { fill: var(--accent); stroke: var(--fg); stroke-width: 4px; stroke-dasharray: none; fill-opacity: 1; }
-svg .u.sel { stroke: var(--danger); stroke-width: 4px; }
-svg text.loaded { fill: var(--loaded-line); }
-svg text.next { fill: var(--on-accent); }
-svg .bag { vector-effect: non-scaling-stroke; fill: var(--bag); fill-opacity: 0.4; stroke: #5b7a00; stroke-width: 1.5px; }
-svg .bag.due { fill-opacity: 1; stroke: var(--fg); stroke-width: 3px; }
-svg .bag.placed { fill-opacity: 0.8; }
+svg .u.loaded { fill-opacity: 1; }
+svg .u.next { fill-opacity: 1; stroke: var(--scene-line); stroke-opacity: 1; stroke-width: 3.5px; }
+svg .u.sel { stroke: var(--ring); stroke-opacity: 1; stroke-width: 3.5px; }
+svg text.on { fill: #ffffff; }
+svg .bag { vector-effect: non-scaling-stroke; fill: var(--bag); stroke: #5b7a00; stroke-width: 1px; }
+svg .bag.due { stroke: var(--scene-line); stroke-width: 3px; }
 svg text.bagt { fill: var(--on-bag); }
-svg text.wall { fill: var(--muted); font-weight: 800; }
-.legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 14px; margin-top: 8px; color: var(--muted); }
-.legend span { display: inline-flex; align-items: center; gap: 6px; }
-.legend i { width: 18px; height: 14px; border: 2px solid var(--unit-line); background: var(--unit); display: inline-block; border-radius: 2px; }
-.legend i.l-next { background: var(--accent); border-color: var(--fg); }
-.legend i.l-loaded { background: var(--loaded); border-color: var(--loaded-line); }
-.legend i.l-bag { background: var(--bag); border-color: #5b7a00; }
+svg text.wall { fill: var(--muted-fg); font-weight: 500; }
+.legend { margin-top: 8px; border: 1px solid var(--border); border-radius: 6px; background: var(--card); padding: 8px 10px; font-size: 13px; }
+.legend b { display: block; font-weight: 500; margin-bottom: 4px; }
+.legend div { display: flex; align-items: center; gap: 8px; padding: 2px 0; color: var(--fg); }
+.legend i { flex: none; width: 14px; height: 14px; border-radius: 3px; display: inline-block; }
+.legend i.frame { background: transparent; border: 2.5px solid var(--scene-line); }
 
-.bagrow { display: flex; gap: 10px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); }
-.bagrow:first-child { border-top: 0; }
-.bagid { flex: none; align-self: flex-start; min-width: 46px; height: 34px; padding: 0 8px; border-radius: 6px; background: var(--bag); color: var(--on-bag); font-weight: 800; display: flex; align-items: center; justify-content: center; border: 2px solid #5b7a00; }
+.bagrow { display: flex; gap: 10px; align-items: center; padding: 10px 0; border-top: 1px solid var(--border); }
+.bagrow:first-child { border-top: 0; padding-top: 0; }
+.bagrow:last-child { padding-bottom: 0; }
+.bagid { flex: none; align-self: flex-start; min-width: 40px; height: 26px; padding: 0 7px; border-radius: 4px; background: var(--bag); color: var(--on-bag); font-size: 13px; font-weight: 600; display: flex; align-items: center; justify-content: center; }
 .bagrow .words { flex: 1; min-width: 0; }
-.bagrow .words b { display: block; font-size: 17px; }
-.bagrow .words span { font-size: 14px; color: var(--muted); }
-.bagrow .btn { width: auto; min-width: 96px; flex: none; }
-.bagrow.done .words b { text-decoration: line-through; }
+.bagrow .words b { display: block; font-size: 15px; font-weight: 500; }
+.bagrow .words span { font-size: 13px; color: var(--muted-fg); }
+.bagrow .btn { width: auto; min-width: 92px; flex: none; }
+.bagrow.done .words b { text-decoration: line-through; color: var(--muted-fg); }
 
-.steps { border: 2px solid var(--line); border-radius: 12px; overflow: hidden; }
-.step { display: flex; gap: 12px; align-items: flex-start; width: 100%; min-height: 60px; padding: 10px 12px; text-align: left; background: var(--bg); border: 0; border-top: 1px solid var(--line); }
+.steps { border: 1px solid var(--border); border-radius: 8px; overflow: hidden; background: var(--card); }
+.step { display: flex; gap: 10px; align-items: flex-start; width: 100%; min-height: 56px; padding: 9px 12px; text-align: left; background: transparent; border: 0; border-top: 1px solid var(--border); }
 .step:first-child { border-top: 0; }
-.step .no { flex: none; width: 36px; height: 36px; border-radius: 50%; border: 2px solid var(--unit-line); display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 15px; }
-.step.loaded .no { background: var(--ok); border-color: var(--ok); color: var(--on-ok); }
-.step.next .no { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
-.step.next { background: var(--card); }
-.step .t { display: block; font-weight: 800; font-size: 17px; }
-.step.loaded .t { font-weight: 600; color: var(--muted); }
-.step .d { display: block; font-size: 14px; color: var(--muted); }
+.step .no { flex: none; width: 28px; height: 28px; border-radius: 99px; border: 1px solid var(--border); display: flex; align-items: center; justify-content: center; font-weight: 500; font-size: 13px; margin-top: 1px; }
+.step.loaded .no { background: var(--success-15); border-color: var(--success); color: var(--success-fg); }
+.step.next .no { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
+.step.next { background: var(--muted); }
+.step .t { display: block; font-weight: 600; font-size: 15px; }
+.step .t em { font-style: normal; font-weight: 400; font-size: 13px; color: var(--muted-fg); margin-left: 6px; }
+.step.loaded { color: var(--muted-fg); }
+.step .d { display: block; font-size: 13px; color: var(--muted-fg); }
 .step .chips { margin-top: 4px; }
-.step .chip { font-size: 12px; padding: 1px 8px; }
+.step .chips:empty { display: none; }
+.step .chip { font-size: 12px; padding: 0 7px; }
 
-.veil { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.6); z-index: 20; display: flex; align-items: flex-end; justify-content: center; }
-.sheet { background: var(--bg); width: 100%; max-width: 540px; max-height: 88vh; overflow: auto; border-radius: 16px 16px 0 0; padding: 16px 14px calc(16px + env(safe-area-inset-bottom)); border-top: 3px solid var(--fg); }
-.sheet .label { font-size: 30px; }
-.sheet textarea { width: 100%; min-height: 84px; margin-top: 10px; font: inherit; padding: 10px; border-radius: 10px; border: 2px solid var(--fg); background: var(--bg); color: var(--fg); }
+.veil { position: fixed; inset: 0; background: var(--veil); z-index: 20; display: flex; align-items: flex-end; justify-content: center; }
+.sheet { background: var(--popover); width: 100%; max-width: 540px; max-height: 88vh; overflow: auto; border-radius: 12px 12px 0 0; padding: 16px 14px calc(16px + env(safe-area-inset-bottom)); border: 1px solid var(--fg-10); border-bottom: 0; }
+.sheet .label { font-size: 26px; }
+.sheet textarea { width: 100%; min-height: 84px; margin-top: 10px; font: inherit; padding: 10px; border-radius: 6px; border: 1px solid var(--input); background: var(--card); color: var(--fg); }
 .sheet .btn { margin-top: 12px; }
 </style>
 </head>
@@ -161,6 +204,8 @@ svg text.wall { fill: var(--muted); font-weight: 800; }
   var app = document.getElementById('app');
   var theme = /[?&]theme=(dark|light)\b/.exec(location.search);
   if (theme) { document.documentElement.setAttribute('data-theme', theme[1]); }
+  var darkQuery = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+  function isDark() { return theme ? theme[1] === 'dark' : !!(darkQuery && darkQuery.matches); }
 
   // ---- the plan: from the desktop program, or carried in this file
   var EMBED = null;
@@ -171,7 +216,7 @@ svg text.wall { fill: var(--muted); font-weight: 800; }
   var OFFLINE = !!EMBED;
   var S = EMBED;
   var conn = { down: false, gone: false, at: null };
-  var ui = { sheet: null, view: 'top', whole: false, busy: false, refusal: null, flash: null, drawnFor: null };
+  var ui = { sheet: null, view: null, whole: false, busy: false, refusal: null, flash: null, drawnFor: null };
 
   var LOCAL_ONLY = 'Not connected to the desktop — ticks are kept on this phone only';
   var NOT_RECORDED = 'The desktop program could not be reached, so this was NOT recorded. Check the connection and tap again.';
@@ -228,6 +273,16 @@ svg text.wall { fill: var(--muted); font-weight: 800; }
     return { plan: p, steps: steps, next: next, done: done, total: steps.length, bags: bags, dueNow: dueNow };
   }
 
+  // ---- the colours of the window's trailer view; the plan brings them, these stand in for a plan that does not
+  var COLORS = { loaded: '#2f9e6b', ready: '#2f6fd6', in_packing: '#e0932a', forecast: '#8d97a6', loose: '#8b5fbf', consolidated: '#1c9aa0',
+    deck: '#b08a5a', unverified: '#c2410c', airbag: '#b8f02a' };
+  function sceneOf() { return (S && S.plan && S.plan.scene) || {}; }
+  function colorOf(key) { var c = sceneOf().colors; return (c && c[key]) || COLORS[key] || COLORS.ready; }
+  function labelOf(key, otherwise) { var l = sceneOf().labels; return (l && l[key]) || otherwise; }
+  /** Which kind a move is drawn as: loaded once it is, else what the plan says it is. */
+  function kindOf(s) { return s.state === 'loaded' ? 'loaded' : (s.kind_key && s.kind_key !== 'loaded' ? s.kind_key : 'ready'); }
+  function glassKind(key) { var g = sceneOf().glass || ['in_packing', 'forecast']; return g.indexOf(key) >= 0; }
+
   // ---- building the page
   function h(tag, attrs, kids) {
     var e = document.createElement(tag), k;
@@ -255,8 +310,30 @@ svg text.wall { fill: var(--muted); font-weight: 800; }
     if (text !== undefined) { e.textContent = text; }
     return e;
   }
+  // the icons of the window (Lucide, ISC License), drawn as it draws them
+  var ICONS = {
+    check: 'M20 6 9 17l-5-5',
+    ok: 'M2 12A10 10 0 1 0 22 12A10 10 0 1 0 2 12Z M16 9l-5.5 5.5L8 12',
+    danger: 'M2 12A10 10 0 1 0 22 12A10 10 0 1 0 2 12Z M12 8L12 12 M12 16L12.01 16',
+    warn: 'M21.73 18l-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3 M12 9v4 M12 17h.01',
+    plain: 'M2 12A10 10 0 1 0 22 12A10 10 0 1 0 2 12Z M12 16v-4 M12 8h.01'
+  };
+  function icon(name, size) {
+    var e = sv('svg', { 'class': 'ic', viewBox: '0 0 24 24', width: size, height: size, 'aria-hidden': 'true' });
+    e.appendChild(sv('path', { d: ICONS[name] }));
+    return e;
+  }
+  /** The mark of the program: a cube of boxes. */
+  function logo(size) {
+    var faces = [['M4 10.2 15.2 16.6V29L4 22.6Z', '#1c64d0'], ['M28 10.2 16.8 16.6V29L28 22.6Z', '#12438f'], ['M16 3.4 27.2 9.8 21.6 13 10.4 6.6Z', '#5b9bf0'],
+      ['M9.2 7.3 14.8 10.5 9.2 13.7 3.6 10.5Z', '#5b9bf0'], ['M16 11.2 21.6 14.4 16 17.6 10.4 14.4Z', '#ffd400']];
+    var e = sv('svg', { viewBox: '0 0 32 32', width: size, height: size, role: 'img', 'aria-label': 'WarehouseCube', style: 'flex:none' });
+    for (var i = 0; i < faces.length; i++) { e.appendChild(sv('path', { d: faces[i][0], fill: faces[i][1] })); }
+    return e;
+  }
   function call(tone, title, body) {
-    return h('div', { 'class': 'call ' + tone }, [title ? h('b', { text: title }) : null, body ? h('span', { text: body }) : null]);
+    return h('div', { 'class': 'call ' + tone + (title ? '' : ' one') }, [icon(tone, 18),
+      h('div', null, [title ? h('b', { text: title }) : null, body ? h('span', { text: body }) : null])]);
   }
   function clock(d) {
     function two(n) { return (n < 10 ? '0' : '') + n; }
@@ -287,25 +364,27 @@ svg text.wall { fill: var(--muted); font-weight: 800; }
 
   function header(M) {
     var p = S.plan;
-    var name = (S.project || '') + (S.truck ? ' · ' + S.truck : '');
-    var link = OFFLINE ? h('span', { 'class': 'link local', text: 'This phone only' })
-      : conn.gone || conn.down ? h('span', { 'class': 'link off', text: 'No connection' })
-      : h('span', { 'class': 'link on', text: 'Connected' });
-    var kids = [h('div', { 'class': 'name', text: name })];
+    var link = OFFLINE ? h('span', { 'class': 'link local' }, [h('i'), 'This phone only'])
+      : conn.gone || conn.down ? h('span', { 'class': 'link off' }, [h('i'), 'No connection'])
+      : h('span', { 'class': 'link on' }, [h('i'), 'Connected']);
+    var brand = h('div', { 'class': 'brand' }, [logo(26), h('span', null, ['Warehouse', h('b', { text: 'Cube' })]),
+      S.project ? h('span', { 'class': 'sep' }) : null, S.project ? h('span', { 'class': 'name', 'data-t': 'project', text: S.project }) : null]);
+    var kids = [h('div', { 'class': 'brandrow' }, [brand, link])];
     if (M) {
       var at = M.next ? 'Step ' + M.next.n + ' of ' + M.total : 'All ' + M.total + ' steps done';
-      kids.push(h('div', { 'class': 'row' }, [h('div', { 'class': 'stepno', 'data-t': 'progress', text: at }), link]));
+      kids.push(h('div', { 'class': 'row' }, [h('div', { 'class': 'stepno tnum', 'data-t': 'progress', text: at }),
+        S.truck ? h('div', { 'class': 'truck', text: S.truck }) : null]));
       kids.push(h('div', { 'class': 'bar' }, h('i', { style: 'width:' + (M.total ? Math.round(100 * M.done / M.total) : 0) + '%' })));
-      var sub = M.done + String(p.progress).replace(/^\d+/, '');
+      var sub = [h('b', { 'class': 'tnum', text: String(M.done) }), String(p.progress).replace(/^\d+/, '')];
       if (!OFFLINE && p.loaded) {
         var parts = [];
         if (p.loaded.weight) { parts.push(p.loaded.weight); }
         if (p.loaded.volume) { parts.push(p.loaded.volume + ' of freight'); }
-        if (parts.length) { sub += ' · loaded so far: ' + parts.join(', '); }
+        if (parts.length) { sub.push(' · loaded so far: ' + parts.join(', ')); }
       }
-      kids.push(h('div', { 'class': 'sub', text: sub }));
+      kids.push(h('div', { 'class': 'sub' }, sub));
     } else {
-      kids.push(h('div', { 'class': 'row' }, [h('div', { 'class': 'stepno', text: 'No plan' }), link]));
+      kids.push(h('div', { 'class': 'row' }, [h('div', { 'class': 'stepno', text: 'No plan' })]));
     }
     return h('header', { 'class': 'top' }, kids);
   }
@@ -329,7 +408,7 @@ svg text.wall { fill: var(--muted); font-weight: 800; }
 
   function bagRow(b, withButton) {
     return h('div', { 'class': 'bagrow' + (b.placed ? ' done' : ''), 'data-t': 'bag', 'data-bag': b.id }, [
-      h('div', { 'class': 'bagid', text: b.id }),
+      h('div', { 'class': 'bagid tnum', text: b.id }),
       h('div', { 'class': 'words' }, [h('b', { text: b.where }), h('span', { text: b.line })]),
       withButton ? h('button', { 'class': 'btn', type: 'button', text: b.placed ? 'Undo' : 'Placed', click: function () { toggleBag(b.id); } }) : null]);
   }
@@ -338,9 +417,10 @@ svg text.wall { fill: var(--muted); font-weight: 800; }
     if (!M.dueNow.length) { return null; }
     var rows = [];
     for (var i = 0; i < M.dueNow.length; i++) { rows.push(bagRow(M.dueNow[i], true)); }
-    return h('section', { 'data-t': 'bags-due' }, h('div', { 'class': 'card' }, [
-      h('h2', { text: M.dueNow.length === 1 ? 'Place this airbag now' : 'Place these ' + M.dueNow.length + ' airbags now' }), rows,
-      h('p', { 'class': 'note', text: '“Placed” is a tick on this phone only; it is not recorded in the desktop program.' })]));
+    return h('section', { 'data-t': 'bags-due' }, [
+      h('h2', { text: M.dueNow.length === 1 ? 'Place this airbag now' : 'Place these ' + M.dueNow.length + ' airbags now' }),
+      h('div', { 'class': 'card' }, rows),
+      h('p', { 'class': 'note', text: '“Placed” is a tick on this phone only; it is not recorded in the desktop program.' })]);
   }
 
   function nextCard(M) {
@@ -362,7 +442,7 @@ svg text.wall { fill: var(--muted); font-weight: 800; }
     var sub = p.confirm && p.next === s.n ? p.confirm : s.title + ' loaded as shown';
     var blocked = !ready || ui.busy || (!OFFLINE && conn.gone);
     add(kids, h('button', { 'class': 'btn big', type: 'button', 'data-t': 'loaded', disabled: blocked, click: function () { confirm(s); } },
-      [ui.busy ? 'Recording…' : 'Loaded', h('small', { text: sub })]));
+      [icon('check', 24), h('span', null, [ui.busy ? 'Recording…' : 'Loaded', h('small', { text: sub })])]));
     if (ui.refusal) { add(kids, h('div', { 'data-t': 'refusal' }, call('danger', ui.refusal.title, ui.refusal.text))); }
     add(kids, h('p', { 'class': 'note', text: p.confirm_note || '' }));
     return h('section', { 'data-t': 'next' }, kids);
@@ -380,8 +460,12 @@ svg text.wall { fill: var(--muted); font-weight: 800; }
   }
   function unitClass(u) {
     return 'u ' + (u.s.state === 'loaded' ? 'loaded' : u.s.state === 'next' ? 'next' : u.s.state === 'waiting' ? 'wait' : 'todo')
-      + (u.b.z > 0.5 && u.s.state !== 'next' ? ' up' : '') + (ui.sheet && ui.sheet.n === u.s.n ? ' sel' : '');
+      + (ui.sheet && ui.sheet.n === u.s.n ? ' sel' : '');
   }
+  function unitFill(u) {
+    return colorOf((u.top ? u.s.top_unverified : u.s.unverified) ? 'unverified' : kindOf(u.s));
+  }
+  function solid(s) { return s.state === 'loaded' || s.state === 'next'; }
   function topView(M) {
     var T = S.plan.trailer;
     if (!T) { return h('p', { 'class': 'note', text: 'The size of the trailer is not recorded in the plan: there is no drawing.' }); }
@@ -389,16 +473,16 @@ svg text.wall { fill: var(--muted); font-weight: 800; }
     var svg = sv('svg', { viewBox: (-padSide) + ' ' + (-padTop) + ' ' + (W + 2 * padSide) + ' ' + (L + 2 * padTop), role: 'img',
       'aria-label': 'The trailer from above' });
     svg.appendChild(sv('rect', { 'class': 'tr', x: 0, y: 0, width: W, height: L }));
-    svg.appendChild(sv('text', { 'class': 'wall', x: W / 2, y: -padTop / 2, 'font-size': 22 }, 'FRONT WALL'));
-    svg.appendChild(sv('text', { 'class': 'wall', x: W / 2, y: L + padTop / 2, 'font-size': 22 }, 'DOORS'));
-    svg.appendChild(sv('text', { 'class': 'wall', x: 30, y: L + padTop / 2, 'font-size': 15 }, 'LEFT'));
-    svg.appendChild(sv('text', { 'class': 'wall', x: W - 32, y: L + padTop / 2, 'font-size': 15 }, 'RIGHT'));
+    svg.appendChild(sv('text', { 'class': 'wall', x: W / 2, y: -padTop / 2, 'font-size': 20 }, 'Front wall (cab)'));
+    svg.appendChild(sv('text', { 'class': 'wall', x: W / 2, y: L + padTop / 2, 'font-size': 20 }, 'Rear doors'));
+    svg.appendChild(sv('text', { 'class': 'wall', x: 24, y: L + padTop / 2, 'font-size': 14 }, 'Left'));
+    svg.appendChild(sv('text', { 'class': 'wall', x: W - 26, y: L + padTop / 2, 'font-size': 14 }, 'Right'));
     var all = boxes(M), i;
     all.sort(function (a, b) { return a.b.z - b.b.z || a.s.n - b.s.n; });
     for (i = 0; i < all.length; i++) {
       var u = all[i], b = u.b;
       if (u.top) { continue; }                        // the pallet banded on top stands on the one below: one outline from above
-      var r = sv('rect', { 'class': unitClass(u), x: b.y, y: b.x, width: b.w, height: b.l, 'data-n': u.s.n });
+      var r = sv('rect', { 'class': unitClass(u), x: b.y, y: b.x, width: b.w, height: b.l, 'data-n': u.s.n, fill: unitFill(u) });
       svg.appendChild(r);
     }
     // the numbers of the moves on what stands on the floor, where they fit; the next one always
@@ -406,8 +490,8 @@ svg text.wall { fill: var(--muted); font-weight: 800; }
       var v = all[i], q = v.b, small = Math.min(q.w, q.l);
       var isNext = v.s.state === 'next' && !v.top;
       if ((q.z > 0.5 && !isNext) || v.top || (small < 26 && !isNext)) { continue; }
-      var size = Math.max(isNext ? 26 : 0, Math.min(40, small * 0.42));
-      svg.appendChild(sv('text', { 'class': v.s.state === 'next' ? 'next' : v.s.state === 'loaded' ? 'loaded' : '', x: q.y + q.w / 2, y: q.x + q.l / 2, 'font-size': size },
+      var size = Math.max(isNext ? 26 : 0, Math.min(36, small * 0.38));
+      svg.appendChild(sv('text', { 'class': solid(v.s) ? 'on' : '', x: q.y + q.w / 2, y: q.x + q.l / 2, 'font-size': size },
         (v.s.state === 'loaded' ? '✓' : '') + v.s.n));
     }
     for (i = 0; i < M.bags.length; i++) {
@@ -417,7 +501,7 @@ svg text.wall { fill: var(--muted); font-weight: 800; }
       var fit = Math.min(across ? gb.w * 0.8 : gb.l * 0.8, (across ? gb.l : gb.w) / (g.id.length * 0.62));
       if (fit >= 11) {
         var tx = gb.y + gb.w / 2, ty = gb.x + gb.l / 2;
-        svg.appendChild(sv('text', { 'class': 'bagt', x: tx, y: ty, 'font-size': Math.min(26, fit), transform: across ? 'rotate(90 ' + tx + ' ' + ty + ')' : null },
+        svg.appendChild(sv('text', { 'class': 'bagt', x: tx, y: ty, 'font-size': Math.min(24, fit), transform: across ? 'rotate(90 ' + tx + ' ' + ty + ')' : null },
           (g.placed ? '✓' : '') + g.id));
       }
     }
@@ -428,14 +512,13 @@ svg text.wall { fill: var(--muted); font-weight: 800; }
   function sideView(M) {
     var T = S.plan.trailer;
     if (!T) { return h('p', { 'class': 'note', text: 'The size of the trailer is not recorded in the plan: there is no drawing.' }); }
-    var all = boxes(M), i, H = T.height || 0;
-    if (!H) { for (i = 0; i < all.length; i++) { H = Math.max(H, all[i].b.z + all[i].b.h); } H = Math.max(H, 100); }
+    var all = boxes(M), i, H = trailerHeight(M);
     var L = T.length, pad = 12, foot = 40;
     var svg = sv('svg', { viewBox: (-pad) + ' ' + (-pad) + ' ' + (L + 2 * pad) + ' ' + (H + pad + foot), role: 'img', 'aria-label': 'The trailer from the side' });
     svg.style.width = Math.round(240 * (L + 2 * pad) / (H + pad + foot)) + 'px';
     svg.appendChild(sv('rect', { 'class': 'tr', x: 0, y: 0, width: L, height: H }));
-    svg.appendChild(sv('text', { 'class': 'wall', x: 70, y: H + foot / 2, 'font-size': 22 }, 'FRONT WALL'));
-    svg.appendChild(sv('text', { 'class': 'wall', x: L - 42, y: H + foot / 2, 'font-size': 22 }, 'DOORS'));
+    svg.appendChild(sv('text', { 'class': 'wall', x: 84, y: H + foot / 2, 'font-size': 20 }, 'Front wall (cab)'));
+    svg.appendChild(sv('text', { 'class': 'wall', x: L - 56, y: H + foot / 2, 'font-size': 20 }, 'Rear doors'));
     // what stands at the right wall is drawn first, so that what is nearer to the eye covers it
     for (i = 0; i < M.bags.length; i++) { all.push({ b: M.bags[i].box, bag: M.bags[i] }); }
     // and the next one last of all: it is what the loader looks for, wherever it stands
@@ -446,15 +529,24 @@ svg text.wall { fill: var(--muted); font-weight: 800; }
       if (u.bag) {
         svg.appendChild(sv('rect', { 'class': 'bag' + (u.bag.due && !u.bag.placed ? ' due' : '') + (u.bag.placed ? ' placed' : ''), x: b.x, y: H - b.z - b.h, width: b.l, height: b.h, 'data-bag': u.bag.id }));
       } else {
-        svg.appendChild(sv('rect', { 'class': unitClass(u).replace(' up', ''), x: b.x, y: H - b.z - b.h, width: b.l, height: b.h, 'data-n': u.s.n }));
+        svg.appendChild(sv('rect', { 'class': unitClass(u), x: b.x, y: H - b.z - b.h, width: b.l, height: b.h, 'data-n': u.s.n, fill: unitFill(u) }));
       }
     }
     if (M.next && M.next.box) {
       var nb = M.next.box;
-      svg.appendChild(sv('text', { 'class': 'next', x: nb.x + nb.l / 2, y: H - nb.z - nb.h / 2, 'font-size': Math.max(22, Math.min(40, Math.min(nb.l, nb.h) * 0.42)) }, String(M.next.n)));
+      svg.appendChild(sv('text', { 'class': 'on', x: nb.x + nb.l / 2, y: H - nb.z - nb.h / 2, 'font-size': Math.max(22, Math.min(36, Math.min(nb.l, nb.h) * 0.38)) }, String(M.next.n)));
     }
     svg.addEventListener('click', pick);
     return svg;
+  }
+  function trailerHeight(M) {
+    var T = S.plan.trailer, H = (T && T.height) || 0;
+    if (!H) {
+      var all = boxes(M);
+      for (var i = 0; i < all.length; i++) { H = Math.max(H, all[i].b.z + all[i].b.h); }
+      H = Math.max(H + 20, 120);
+    }
+    return H;
   }
   function pick(e) {
     var t = e.target;
@@ -463,20 +555,628 @@ svg text.wall { fill: var(--muted); font-weight: 800; }
     if (n) { ui.sheet = { kind: 'step', n: +n }; render(); }
     else if (bag) { ui.sheet = { kind: 'bag', id: bag }; render(); }
   }
+
+  // ------------------------------------------------------------------ the trailer in 3D
+  //
+  // The picture of the window's own 3D view, small: its light, its colours, its walls. Axes are the
+  // trailer's, in centimetres: x from the front wall to the doors, y from the left wall, z up.
+  // Everything is flat-sided and lit from far away, so a face has one shade, worked out here; the
+  // graphics card only puts coloured triangles and lines in their places. It draws when something
+  // changed and not otherwise.
+  var V = { el: null, canvas: null, tags: null, gl: null, mode: null, prog: null, cam: { az: 0, el: 0, dist: 1000, t: [0, 0, 0] }, moved: false,
+    built: null, key: null, focus: null, dirty: false, gesture: false, pending: false, m: null, eye: null, size: [1, 1], dpr: 1, lost: false };
+
+  function toLinear(c) { return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }
+  function toSrgb(c) { return c <= 0.0031308 ? c * 12.92 : 1.055 * Math.pow(c, 1 / 2.4) - 0.055; }
+  function linear(css) {
+    return [toLinear(parseInt(css.substr(1, 2), 16) / 255), toLinear(parseInt(css.substr(3, 2), 16) / 255), toLinear(parseInt(css.substr(5, 2), 16) / 255)];
+  }
+  function unit3(x, y, z) { var n = Math.sqrt(x * x + y * y + z * z); return [x / n, y / n, z / n]; }
+  function clamp01(v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
+  function curve(v) { return (v * (v + 0.0245786) - 0.000090537) / (v * (0.983729 * v + 0.4329510) + 0.238081); }
+  /** The filmic tone curve of the window's view; the answer is a colour for the screen. */
+  function tone(r, g, b) {
+    r /= 0.6; g /= 0.6; b /= 0.6;
+    var x = curve(0.59719 * r + 0.35458 * g + 0.04823 * b);
+    var y = curve(0.07600 * r + 0.90834 * g + 0.01566 * b);
+    var z = curve(0.02840 * r + 0.13383 * g + 0.83777 * b);
+    return [toSrgb(clamp01(1.60475 * x - 0.53108 * y - 0.07367 * z)), toSrgb(clamp01(-0.10208 * x + 1.10813 * y - 0.00605 * z)),
+      toSrgb(clamp01(-0.00327 * x - 0.07276 * y + 1.07602 * z))];
+  }
+  var KEY = unit3(6, 12, 9), FILL = unit3(-8, 6, -6), GROUND = linear('#5b6472');
+  /** The shade of a matt face of this colour whose outward normal is (nx, ny, nz). */
+  function lit(css, nx, ny, nz) {
+    var c = linear(css), wx = nx, wy = nz, wz = -ny, weight = 0.5 * wy + 0.5;
+    var key = Math.max(0, wx * KEY[0] + wy * KEY[1] + wz * KEY[2]) * 1.6;
+    var fill = Math.max(0, wx * FILL[0] + wy * FILL[1] + wz * FILL[2]) * 0.5;
+    var out = [];
+    for (var i = 0; i < 3; i++) { out.push(c[i] * (1.5 + 0.9 * (GROUND[i] * (1 - weight) + weight) + key + fill) / Math.PI); }
+    return tone(out[0], out[1], out[2]);
+  }
+  function unlit(css) { var c = linear(css); return tone(c[0], c[1], c[2]); }
+  function plain(css) { return [parseInt(css.substr(1, 2), 16) / 255, parseInt(css.substr(3, 2), 16) / 255, parseInt(css.substr(5, 2), 16) / 255]; }
+
+  // the colours of the window's scene in its two themes
+  var SCENES = {
+    light: { background: '#eef1f5', floor: '#d5dbe4', wall: '#c3cbd7', wallOpacity: 0.42, frame: '#6b7789', grid: '#b9c1cd', edge: '#0f1722', edgeOpacity: 0.55, mark: '#0f1722' },
+    dark: { background: '#0d1420', floor: '#1b2638', wall: '#26344b', wallOpacity: 0.5, frame: '#7b8aa3', grid: '#2c3a52', edge: '#05080d', edgeOpacity: 0.8, mark: '#ffffff' }
+  };
+
+  var NORMALS = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
+  /** The six faces of a box: four corners each, counter-clockwise seen from outside. */
+  function corners(b) {
+    var x0 = b.x, x1 = b.x + b.l, y0 = b.y, y1 = b.y + b.w, z0 = b.z, z1 = b.z + b.h;
+    return [
+      [[x1, y0, z0], [x1, y1, z0], [x1, y1, z1], [x1, y0, z1]],
+      [[x0, y1, z0], [x0, y0, z0], [x0, y0, z1], [x0, y1, z1]],
+      [[x1, y1, z0], [x0, y1, z0], [x0, y1, z1], [x1, y1, z1]],
+      [[x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1]],
+      [[x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]],
+      [[x0, y1, z0], [x1, y1, z0], [x1, y0, z0], [x0, y0, z0]]];
+  }
+  function edgesOf(b) {
+    var x0 = b.x, x1 = b.x + b.l, y0 = b.y, y1 = b.y + b.w, z0 = b.z, z1 = b.z + b.h;
+    return [[x0, y0, z0, x1, y0, z0], [x1, y0, z0, x1, y1, z0], [x1, y1, z0, x0, y1, z0], [x0, y1, z0, x0, y0, z0],
+      [x0, y0, z1, x1, y0, z1], [x1, y0, z1, x1, y1, z1], [x1, y1, z1, x0, y1, z1], [x0, y1, z1, x0, y0, z1],
+      [x0, y0, z0, x0, y0, z1], [x1, y0, z0, x1, y0, z1], [x1, y1, z0, x1, y1, z1], [x0, y1, z0, x0, y1, z1]];
+  }
+
+  /**
+   * What is drawn, from the plan as it stands: solid faces, see-through boxes (drawn last, the
+   * farthest first), lines, the frame of the next move, and the boxes a tap can hit.
+   */
+  function buildScene(M) {
+    var T = S.plan.trailer, th = SCENES[isDark() ? 'dark' : 'light'];
+    var L = T.length, W = T.width, H = trailerHeight(M), deck = +(sceneOf().deck || 0);
+    var sc = { L: L, W: W, H: H, th: th, solid: [], glass: [], lines: [], ghostLines: [], frame: [], picks: [], tags: [], walls: [], bg: plain(th.background) };
+    var edge = unlit(th.edge).concat([th.edgeOpacity]);
+    var ghostEdge = unlit(isDark() ? '#e4e9f1' : th.edge).concat([isDark() ? 0.3 : 0.28]);
+    function solidBox(b, css) {
+      var f = corners(b), at = [b.x + b.l / 2, b.y + b.w / 2, b.z + b.h / 2];
+      for (var i = 0; i < 6; i++) { var n = NORMALS[i]; sc.solid.push({ p: f[i], n: n, c: lit(css, n[0], n[1], n[2]).concat([1]), at: at }); }
+      var e = edgesOf(b);
+      for (i = 0; i < 12; i++) { sc.lines.push({ s: e[i], c: edge }); }
+    }
+    function glassBox(b, css, alpha, lines) {
+      var f = corners(b), faces = [], at = [b.x + b.l / 2, b.y + b.w / 2, b.z + b.h / 2];
+      for (var i = 0; i < 6; i++) { var n = NORMALS[i]; faces.push({ p: f[i], n: n, c: lit(css, n[0], n[1], n[2]).concat([alpha]), at: at, faint: alpha < 0.3 }); }
+      sc.glass.push({ at: at, faces: faces });
+      var e = edgesOf(b);
+      for (i = 0; i < 12; i++) { sc.ghostLines.push({ s: e[i], c: lines }); }
+    }
+    // the floor, its grid of one metre, the outline of the trailer
+    sc.solid.push({ p: [[0, 0, 0], [L, 0, 0], [L, W, 0], [0, W, 0]], n: [0, 0, 1], c: lit(th.floor, 0, 0, 1).concat([1]), floor: true });
+    var grid = unlit(th.grid).concat([1]), frame = unlit(th.frame).concat([1]), i;
+    for (i = 100; i < L; i += 100) { sc.lines.push({ s: [i, 0, 0.6, i, W, 0.6], c: grid }); }
+    for (i = 100; i < W; i += 100) { sc.lines.push({ s: [0, i, 0.6, L, i, 0.6], c: grid }); }
+    var shell = edgesOf({ x: 0, y: 0, z: 0, l: L, w: W, h: H });
+    for (i = 0; i < 12; i++) { sc.lines.push({ s: shell[i], c: frame }); }
+    // the walls are seen from inside only, as in the window: the one between the eye and the load is left out
+    function wall(p, n, alpha, at) { sc.walls.push({ at: at, n: n, faces: [{ p: p, n: n, c: lit(th.wall, n[0], n[1], n[2]).concat([alpha]), wall: true }] }); }
+    wall([[0, 0, 0], [0, W, 0], [0, W, H], [0, 0, H]], [1, 0, 0], th.wallOpacity, [0, W / 2, H / 2]);
+    wall([[0, 0, 0], [L, 0, 0], [L, 0, H], [0, 0, H]], [0, 1, 0], th.wallOpacity, [L / 2, 0, H / 2]);
+    wall([[L, W, 0], [0, W, 0], [0, W, H], [L, W, H]], [0, -1, 0], th.wallOpacity, [L / 2, W, H / 2]);
+    sc.tags.push({ at: [0, W / 2, H + 16], text: 'Front wall (cab)' }, { at: [L, W / 2, H + 16], text: 'Rear doors' });
+
+    function unit(s, b, unverified) {
+      var kind = kindOf(s), css = colorOf(unverified ? 'unverified' : kind);
+      if (!solid(s)) {
+        glassBox(b, css, 0.12, ghostEdge);
+      } else if (glassKind(kind) && !unverified) {
+        glassBox(b, css, 0.5, edge);                       // freight that is not there yet in this form: see-through, as in the window
+      } else {
+        var d = s.loose ? 0 : Math.min(deck, b.h / 2);
+        if (d > 0) { solidBox({ x: b.x, y: b.y, z: b.z, l: b.l, w: b.w, h: d }, colorOf('deck')); }
+        solidBox({ x: b.x, y: b.y, z: b.z + d, l: b.l, w: b.w, h: b.h - d }, css);
+      }
+      sc.picks.push({ b: b, n: s.n, ghost: !solid(s) });
+    }
+    for (i = 0; i < M.steps.length; i++) {
+      var s = M.steps[i];
+      if (s.box) { unit(s, s.box, s.unverified); }
+      if (s.top_box) { unit(s, s.top_box, s.top_unverified); }
+    }
+    for (i = 0; i < M.bags.length; i++) {
+      var bag = M.bags[i], there = bag.due || bag.placed;             // an airbag goes in when the pallets beside its gap stand: until then it is see-through too
+      if (there) { solidBox(bag.box, colorOf('airbag')); } else { glassBox(bag.box, colorOf('airbag'), 0.3, ghostEdge); }
+      sc.picks.push({ b: bag.box, bag: bag.id, ghost: !there });
+    }
+    // the next move: a frame that is seen through everything, and its number above it
+    if (M.next && M.next.box) {
+      var nb = M.next.box, top = M.next.top_box, zt = top ? top.z + top.h : nb.z + nb.h;
+      var whole = { x: nb.x, y: nb.y, z: nb.z, l: nb.l, w: nb.w, h: zt - nb.z };
+      var t = Math.max(2, Math.min(3.4, Math.max(L, W) / 400)), fe = edgesOf(whole), mark = unlit(th.mark).concat([1]);
+      for (i = 0; i < 12; i++) {
+        var e = fe[i];
+        var fb = { x: Math.min(e[0], e[3]) - t / 2, y: Math.min(e[1], e[4]) - t / 2, z: Math.min(e[2], e[5]) - t / 2,
+          l: Math.abs(e[3] - e[0]) + t, w: Math.abs(e[4] - e[1]) + t, h: Math.abs(e[5] - e[2]) + t };
+        var ff = corners(fb);
+        for (var k = 0; k < 6; k++) { sc.frame.push({ p: ff[k], n: NORMALS[k], c: mark }); }
+      }
+      sc.nextBox = whole;
+      sc.tags.push({ at: [nb.x + nb.l / 2, nb.y + nb.w / 2, zt + 14], text: String(M.next.n), num: true });
+    }
+    return sc;
+  }
+
+  // ---- the eye
+  var FOV = 32 * Math.PI / 180, TAN = Math.tan(FOV / 2);
+  function eyeOf(cam) {
+    var ce = Math.cos(cam.el);
+    return [cam.t[0] + cam.dist * ce * Math.cos(cam.az), cam.t[1] + cam.dist * ce * Math.sin(cam.az), cam.t[2] + cam.dist * Math.sin(cam.el)];
+  }
+  /** The eye, the three directions of the picture (forward, right, up) and the matrix from the trailer to the picture. */
+  function optics(cam, aspect, reach) {
+    var eye = eyeOf(cam);
+    var f = unit3(cam.t[0] - eye[0], cam.t[1] - eye[1], cam.t[2] - eye[2]);
+    var r = unit3(f[1], -f[0], 0);                                         // forward × up, up being z
+    var u = [r[1] * f[2] - r[2] * f[1], r[2] * f[0] - r[0] * f[2], r[0] * f[1] - r[1] * f[0]];
+    var near = Math.max(4, cam.dist * 0.03), far = cam.dist + reach * 2.2;
+    var a = 1 / TAN, A = (far + near) / (near - far), B = 2 * far * near / (near - far);
+    function row(v) { return [v[0], v[1], v[2], -(v[0] * eye[0] + v[1] * eye[1] + v[2] * eye[2])]; }
+    var rx = row(r), ry = row(u), rz = row([-f[0], -f[1], -f[2]]);
+    // projection × view, written out; column-major as the graphics card wants it
+    var m = new Float32Array(16);
+    for (var c = 0; c < 4; c++) {
+      m[c * 4] = a / aspect * rx[c];
+      m[c * 4 + 1] = a * ry[c];
+      m[c * 4 + 2] = A * rz[c] + (c === 3 ? B : 0);
+      m[c * 4 + 3] = -rz[c];
+    }
+    return { eye: eye, f: f, r: r, u: u, m: m };
+  }
+  /** A point of the trailer on the picture, in its own pixels; null behind the eye. */
+  function project(o, p, w, hgt) {
+    var m = o.m;
+    var cw = m[3] * p[0] + m[7] * p[1] + m[11] * p[2] + m[15];
+    if (cw <= 0.0001) { return null; }
+    var cx = m[0] * p[0] + m[4] * p[1] + m[8] * p[2] + m[12], cy = m[1] * p[0] + m[5] * p[1] + m[9] * p[2] + m[13];
+    return [(cx / cw * 0.5 + 0.5) * w, (1 - (cy / cw * 0.5 + 0.5)) * hgt, cw];
+  }
+  /** What of the trailer the view is set on: all of it, or the stretch around the next move. */
+  function focusOf(sc, whole) {
+    if (whole || !sc.nextBox) {
+      return sc.nextBox || whole ? { x0: 0, x1: sc.L, whole: true } : { x0: Math.max(0, sc.L - 760), x1: sc.L, whole: false };
+    }
+    var c = sc.nextBox.x + sc.nextBox.l / 2;
+    return { x0: Math.max(0, c - 330), x1: Math.min(sc.L, c + 330), whole: false };
+  }
+  /** Set the eye as the page chooses it: from the doors, a little to the left and above, on the focus. */
+  function aim(sc, fully) {
+    var F = focusOf(sc, ui.whole), cam = V.cam;
+    var size = [F.x1 - F.x0, sc.W, sc.H];
+    cam.t = [(F.x0 + F.x1) / 2, sc.W / 2, sc.H * 0.36];
+    if (fully) {
+      var aspect = V.size[0] / Math.max(1, V.size[1]);
+      cam.az = (F.whole ? -24 : -38) * Math.PI / 180;
+      cam.el = (F.whole ? 26 : 30) * Math.PI / 180;
+      var radius = Math.sqrt(size[0] * size[0] + size[1] * size[1] + size[2] * size[2]) / 2;
+      var half = Math.atan(TAN * Math.min(1, aspect));
+      cam.dist = radius / Math.sin(half) * (F.whole ? 0.74 : 0.86);
+    }
+    limit(sc);
+  }
+  function limit(sc) {
+    var cam = V.cam, far = Math.sqrt(sc.L * sc.L + sc.W * sc.W + sc.H * sc.H);
+    cam.el = Math.max(0.04, Math.min(Math.PI / 2 - 0.02, cam.el));
+    cam.dist = Math.max(120, Math.min(far * 3.2, cam.dist));
+    cam.t[0] = Math.max(-100, Math.min(sc.L + 100, cam.t[0]));
+    cam.t[1] = Math.max(-100, Math.min(sc.W + 100, cam.t[1]));
+    cam.t[2] = Math.max(0, Math.min(sc.H, cam.t[2]));
+  }
+
+  // ---- drawing with the graphics card
+  function startGl() {
+    var c = V.canvas, gl = null;
+    try { gl = c.getContext('webgl', { antialias: true, alpha: false }) || c.getContext('experimental-webgl', { antialias: true, alpha: false }); } catch (e) { gl = null; }
+    if (!gl) { return false; }
+    function shader(type, src) {
+      var s = gl.createShader(type);
+      gl.shaderSource(s, src);
+      gl.compileShader(s);
+      return gl.getShaderParameter(s, gl.COMPILE_STATUS) ? s : null;
+    }
+    var vs = shader(gl.VERTEX_SHADER, 'attribute vec3 p; attribute vec4 c; uniform mat4 m; varying vec4 v; void main() { v = c; gl_Position = m * vec4(p, 1.0); }');
+    var fs = shader(gl.FRAGMENT_SHADER, 'precision mediump float; varying vec4 v; void main() { gl_FragColor = v; }');
+    if (!vs || !fs) { return false; }
+    var prog = gl.createProgram();
+    gl.attachShader(prog, vs);
+    gl.attachShader(prog, fs);
+    gl.bindAttribLocation(prog, 0, 'p');
+    gl.bindAttribLocation(prog, 1, 'c');
+    gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) { return false; }
+    V.gl = gl;
+    V.prog = { id: prog, m: gl.getUniformLocation(prog, 'm'), buffers: {} };
+    return true;
+  }
+  function triangles(faces) {
+    var a = new Float32Array(faces.length * 42), o = 0, order = [0, 1, 2, 0, 2, 3];
+    for (var i = 0; i < faces.length; i++) {
+      var f = faces[i];
+      for (var k = 0; k < 6; k++) {
+        var p = f.p[order[k]];
+        a[o++] = p[0]; a[o++] = p[1]; a[o++] = p[2]; a[o++] = f.c[0]; a[o++] = f.c[1]; a[o++] = f.c[2]; a[o++] = f.c[3];
+      }
+    }
+    return a;
+  }
+  function segments(lines) {
+    var a = new Float32Array(lines.length * 14), o = 0;
+    for (var i = 0; i < lines.length; i++) {
+      var s = lines[i].s, c = lines[i].c;
+      a[o++] = s[0]; a[o++] = s[1]; a[o++] = s[2]; a[o++] = c[0]; a[o++] = c[1]; a[o++] = c[2]; a[o++] = c[3];
+      a[o++] = s[3]; a[o++] = s[4]; a[o++] = s[5]; a[o++] = c[0]; a[o++] = c[1]; a[o++] = c[2]; a[o++] = c[3];
+    }
+    return a;
+  }
+  function upload(name, data, dynamic) {
+    var gl = V.gl, b = V.prog.buffers[name];
+    if (!b) { b = V.prog.buffers[name] = { id: gl.createBuffer(), n: 0 }; }
+    gl.bindBuffer(gl.ARRAY_BUFFER, b.id);
+    gl.bufferData(gl.ARRAY_BUFFER, data, dynamic ? gl.DYNAMIC_DRAW : gl.STATIC_DRAW);
+    b.n = data.length / 7;
+  }
+  function drawBuffer(name, mode) {
+    var gl = V.gl, b = V.prog.buffers[name];
+    if (!b || !b.n) { return; }
+    gl.bindBuffer(gl.ARRAY_BUFFER, b.id);
+    gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 28, 0);
+    gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 28, 12);
+    gl.drawArrays(mode, 0, b.n);
+  }
+  /** The see-through faces that look at the eye, the farthest box first. */
+  function glassFaces(sc, eye) {
+    var items = [], i, k;
+    for (i = 0; i < sc.walls.length; i++) {
+      var w = sc.walls[i];
+      if ((eye[0] - w.at[0]) * w.n[0] + (eye[1] - w.at[1]) * w.n[1] + (eye[2] - w.at[2]) * w.n[2] > 0) { items.push({ d: 1e12 - i, faces: w.faces }); }
+    }
+    for (i = 0; i < sc.glass.length; i++) {
+      var g = sc.glass[i], dx = g.at[0] - eye[0], dy = g.at[1] - eye[1], dz = g.at[2] - eye[2];
+      items.push({ d: dx * dx + dy * dy + dz * dz, faces: g.faces, box: true });
+    }
+    items.sort(function (a, b) { return b.d - a.d; });
+    var out = [];
+    for (i = 0; i < items.length; i++) {
+      for (k = 0; k < items[i].faces.length; k++) {
+        var f = items[i].faces[k];
+        if (!items[i].box || (eye[0] - f.p[0][0]) * f.n[0] + (eye[1] - f.p[0][1]) * f.n[1] + (eye[2] - f.p[0][2]) * f.n[2] > 0) { out.push(f); }
+      }
+    }
+    return out;
+  }
+  function drawGl(sc, o) {
+    var gl = V.gl, c = V.canvas;
+    if (V.built !== sc) {
+      upload('solid', triangles(sc.solid));
+      upload('lines', segments(sc.lines));
+      upload('ghostLines', segments(sc.ghostLines));
+      upload('frame', triangles(sc.frame));
+      V.built = sc;
+    }
+    gl.viewport(0, 0, c.width, c.height);
+    gl.clearColor(sc.bg[0], sc.bg[1], sc.bg[2], 1);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.useProgram(V.prog.id);
+    gl.uniformMatrix4fv(V.prog.m, false, o.m);
+    gl.enableVertexAttribArray(0);
+    gl.enableVertexAttribArray(1);
+    gl.enable(gl.DEPTH_TEST);
+    gl.depthFunc(gl.LEQUAL);
+    gl.depthMask(true);
+    gl.disable(gl.BLEND);
+    gl.enable(gl.POLYGON_OFFSET_FILL);
+    gl.polygonOffset(1, 1);
+    drawBuffer('solid', gl.TRIANGLES);
+    gl.disable(gl.POLYGON_OFFSET_FILL);
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    gl.depthMask(false);
+    drawBuffer('lines', gl.LINES);
+    upload('glass', triangles(glassFaces(sc, o.eye)), true);
+    drawBuffer('glass', gl.TRIANGLES);
+    drawBuffer('ghostLines', gl.LINES);
+    gl.disable(gl.DEPTH_TEST);
+    drawBuffer('frame', gl.TRIANGLES);
+    gl.depthMask(true);
+  }
+  // ---- drawing without it: the same faces, the farthest first
+  function draw2d(sc, o) {
+    var c = V.canvas, g = c.getContext('2d'), w = c.width, hgt = c.height, i, k;
+    function css(col, alpha) { return 'rgba(' + Math.round(col[0] * 255) + ',' + Math.round(col[1] * 255) + ',' + Math.round(col[2] * 255) + ',' + (alpha === undefined ? col[3] : alpha) + ')'; }
+    function path(pts) {
+      var q = [];
+      for (var j = 0; j < pts.length; j++) { var s = project(o, pts[j], w, hgt); if (!s) { return null; } q.push(s); }
+      g.beginPath();
+      g.moveTo(q[0][0], q[0][1]);
+      for (j = 1; j < q.length; j++) { g.lineTo(q[j][0], q[j][1]); }
+      return q;
+    }
+    function seen(f) { return (o.eye[0] - f.p[0][0]) * f.n[0] + (o.eye[1] - f.p[0][1]) * f.n[1] + (o.eye[2] - f.p[0][2]) * f.n[2] > 0; }
+    function depth(f) {                                       // how far the middle of the face's box is: a box is painted whole
+      var dx = f.at[0] - o.eye[0], dy = f.at[1] - o.eye[1], dz = f.at[2] - o.eye[2];
+      return dx * dx + dy * dy + dz * dz;
+    }
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.fillStyle = css(sc.bg, 1);
+    g.fillRect(0, 0, w, hgt);
+    g.lineJoin = 'round';
+    g.lineWidth = V.dpr;
+    var faces = [], edge = css(unlit(sc.th.edge), sc.th.edgeOpacity * 0.8);
+    for (i = 0; i < sc.solid.length; i++) {
+      var f = sc.solid[i];
+      if (f.floor) { if (path(f.p)) { g.closePath(); g.fillStyle = css(f.c); g.fill(); } }
+      else if (seen(f)) { faces.push({ f: f, d: depth(f), line: edge }); }
+    }
+    for (i = 0; i < sc.lines.length; i++) {                     // the grid and the outline lie under everything that stands on the floor
+      var s = sc.lines[i].s;
+      if (s[2] > 1 && s[5] > 1 && !(s[2] === sc.H && s[5] === sc.H)) { continue; }
+      if (path([[s[0], s[1], s[2]], [s[3], s[4], s[5]]])) { g.strokeStyle = css(sc.lines[i].c); g.stroke(); }
+    }
+    var glass = glassFaces(sc, o.eye), faintLine = css(unlit(isDark() ? '#e4e9f1' : sc.th.edge), 0.3);
+    for (i = 0; i < glass.length; i++) {
+      if (glass[i].wall) { if (path(glass[i].p)) { g.closePath(); g.fillStyle = css(glass[i].c); g.fill(); } }
+      else { faces.push({ f: glass[i], d: depth(glass[i]), line: glass[i].faint || glass[i].c[3] <= 0.3 ? faintLine : edge }); }
+    }
+    faces.sort(function (a, b) { return b.d - a.d; });
+    for (i = 0; i < faces.length; i++) {
+      if (!path(faces[i].f.p)) { continue; }
+      g.closePath();
+      g.fillStyle = css(faces[i].f.c);
+      g.fill();
+      g.strokeStyle = faces[i].line;
+      g.stroke();
+    }
+    if (sc.nextBox) {
+      var e = edgesOf(sc.nextBox);
+      g.strokeStyle = css(unlit(sc.th.mark), 1);
+      g.lineWidth = 3 * V.dpr;
+      for (k = 0; k < 12; k++) { if (path([[e[k][0], e[k][1], e[k][2]], [e[k][3], e[k][4], e[k][5]]])) { g.stroke(); } }
+    }
+  }
+
+  function redraw() {
+    V.dirty = false;
+    var sc = V.scene, c = V.canvas;
+    if (!sc || !c || !V.el || !V.el.parentNode || V.lost) { return; }
+    var w = V.el.clientWidth, hgt = V.el.clientHeight;
+    if (w < 2 || hgt < 2) { return; }
+    V.dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var pw = Math.round(w * V.dpr), ph = Math.round(hgt * V.dpr);
+    if (c.width !== pw || c.height !== ph) { c.width = pw; c.height = ph; }
+    var first = V.size[0] !== w || V.size[1] !== hgt;
+    V.size = [w, hgt];
+    if (V.aimPending || (first && !V.moved)) { aim(sc, V.aimPending !== 'target'); V.aimPending = null; }
+    var o = optics(V.cam, w / hgt, Math.sqrt(sc.L * sc.L + sc.W * sc.W + sc.H * sc.H));
+    V.o = o;
+    if (V.mode === 'gl') { drawGl(sc, o); } else { draw2d(sc, o); }
+    // what lies over the picture: the names of the two ends, the number of the next move
+    while (V.tags.firstChild) { V.tags.removeChild(V.tags.firstChild); }
+    for (var i = 0; i < sc.tags.length; i++) {
+      var t = sc.tags[i], s = project(o, t.at, w, hgt);
+      if (!s || s[0] < -40 || s[0] > w + 40 || s[1] < 6 || s[1] > hgt - 6) { continue; }
+      var x = Math.max(t.num ? 16 : 54, Math.min(w - (t.num ? 16 : 54), s[0]));
+      V.tags.appendChild(h('div', { 'class': 'tag' + (t.num ? ' num tnum' : ''), style: 'left:' + x.toFixed(1) + 'px;top:' + Math.max(14, s[1]).toFixed(1) + 'px', text: t.text }));
+    }
+    V.frames = (V.frames || 0) + 1;
+  }
+  function invalidate() {
+    if (V.dirty) { return; }
+    V.dirty = true;
+    (window.requestAnimationFrame || function (f) { return setTimeout(f, 16); })(redraw);
+  }
+
+  /**
+   * What a tap at this place of the picture hits, or null: the nearest thing on the line of sight that
+   * is drawn solid, since that is what the loader sees there; a see-through unit only where nothing
+   * solid lies behind it.
+   */
+  function hit(x, y) {
+    var o = V.o, sc = V.scene;
+    if (!o || !sc) { return null; }
+    var w = V.size[0], hgt = V.size[1], nx = (x / w * 2 - 1) * TAN * (w / hgt), ny = (1 - y / hgt * 2) * TAN;
+    var d = [o.f[0] + o.r[0] * nx + o.u[0] * ny, o.f[1] + o.r[1] * nx + o.u[1] * ny, o.f[2] + o.r[2] * nx + o.u[2] * ny];
+    var best = null, bestT = Infinity, faint = null, faintT = Infinity;
+    for (var i = 0; i < sc.picks.length; i++) {
+      var b = sc.picks[i].b, lo = [b.x, b.y, b.z], hi = [b.x + b.l, b.y + b.w, b.z + b.h], t0 = 0, t1 = Infinity, miss = false;
+      for (var a = 0; a < 3 && !miss; a++) {
+        if (Math.abs(d[a]) < 1e-9) { miss = o.eye[a] < lo[a] || o.eye[a] > hi[a]; continue; }
+        var ta = (lo[a] - o.eye[a]) / d[a], tb = (hi[a] - o.eye[a]) / d[a];
+        t0 = Math.max(t0, Math.min(ta, tb));
+        t1 = Math.min(t1, Math.max(ta, tb));
+        miss = t0 > t1;
+      }
+      if (miss) { continue; }
+      if (sc.picks[i].ghost) { if (t0 < faintT) { faintT = t0; faint = sc.picks[i]; } }
+      else if (t0 < bestT) { bestT = t0; best = sc.picks[i]; }
+    }
+    return best || faint;
+  }
+  function tapAt(x, y) {
+    var p = hit(x, y);
+    if (!p) { return; }
+    ui.sheet = p.bag ? { kind: 'bag', id: p.bag } : { kind: 'step', n: p.n };
+    render();
+  }
+  function resetView() {
+    V.moved = false;
+    V.aimPending = 'fully';
+    invalidate();
+  }
+
+  // ---- fingers and the mouse: one turns, two zoom and move, a double tap sets the view back
+  function listen() {
+    var el = V.el, pts = {}, count = 0, start = null, pinch = null, lastTap = null, tapTimer = null;
+    function at(e) { var r = el.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
+    function two() {
+      var ids = Object.keys(pts), a = pts[ids[0]], b = pts[ids[1]];
+      return { d: Math.max(8, Math.sqrt((a[0] - b[0]) * (a[0] - b[0]) + (a[1] - b[1]) * (a[1] - b[1]))), x: (a[0] + b[0]) / 2, y: (a[1] + b[1]) / 2 };
+    }
+    function pan(dx, dy) {
+      var o = V.o, cam = V.cam;
+      if (!o) { return; }
+      var per = 2 * cam.dist * TAN / V.size[1];
+      for (var i = 0; i < 3; i++) { cam.t[i] += (-dx * o.r[i] + dy * o.u[i]) * per; }
+    }
+    function changed() { V.moved = true; if (V.scene) { limit(V.scene); } invalidate(); }
+    el.addEventListener('pointerdown', function (e) {
+      if (e.pointerType === 'mouse' && e.button !== 0 && e.button !== 2) { return; }
+      pts[e.pointerId] = at(e);
+      count = Object.keys(pts).length;
+      try { el.setPointerCapture(e.pointerId); } catch (x) { /* an old browser: the gesture still works inside the picture */ }
+      V.gesture = true;
+      if (count === 1) { start = { x: pts[e.pointerId][0], y: pts[e.pointerId][1], t: Date.now(), far: false, move: e.button === 2 || e.shiftKey }; }
+      else { if (start) { start.far = true; } pinch = two(); }
+      e.preventDefault();
+    });
+    el.addEventListener('pointermove', function (e) {
+      if (!pts[e.pointerId]) { return; }
+      var was = pts[e.pointerId], now = at(e);
+      pts[e.pointerId] = now;
+      if (count === 1 && start) {
+        if (Math.abs(now[0] - start.x) + Math.abs(now[1] - start.y) > 7) { start.far = true; }
+        if (!start.far) { return; }
+        if (start.move) { pan(now[0] - was[0], now[1] - was[1]); }
+        else { V.cam.az -= (now[0] - was[0]) * 0.0085; V.cam.el += (now[1] - was[1]) * 0.0085; }
+        changed();
+      } else if (count >= 2 && pinch) {
+        var p = two();
+        V.cam.dist *= pinch.d / p.d;
+        pan(p.x - pinch.x, p.y - pinch.y);
+        pinch = p;
+        changed();
+      }
+      e.preventDefault();
+    });
+    function end(e) {
+      if (!pts[e.pointerId]) { return; }
+      var where = pts[e.pointerId];
+      delete pts[e.pointerId];
+      count = Object.keys(pts).length;
+      pinch = count >= 2 ? two() : null;
+      if (count > 0) { return; }
+      V.gesture = false;
+      var tap = e.type === 'pointerup' && start && !start.far && Date.now() - start.t < 450;
+      start = null;
+      if (tap) {
+        var t = Date.now();
+        if (lastTap && t - lastTap.t < 330 && Math.abs(lastTap.x - where[0]) + Math.abs(lastTap.y - where[1]) < 40) {
+          clearTimeout(tapTimer);
+          lastTap = null;
+          resetView();
+        } else {
+          lastTap = { t: t, x: where[0], y: where[1] };
+          clearTimeout(tapTimer);
+          tapTimer = setTimeout(function () { lastTap = null; tapAt(where[0], where[1]); }, 340);
+        }
+      }
+      if (V.pending) { V.pending = false; render(); }
+    }
+    el.addEventListener('pointerup', end);
+    el.addEventListener('pointercancel', end);
+    el.addEventListener('wheel', function (e) {
+      V.cam.dist *= Math.pow(1.0015, e.deltaY);
+      changed();
+      e.preventDefault();
+    }, { passive: false });
+    el.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+  }
+
+  /** Which way the trailer can be drawn in 3D here: by the graphics card, by the browser's own drawing, or not at all. */
+  function mode3d() {
+    if (V.mode) { return V.mode; }
+    var asked = /[?&]gl=(0|none)\b/.exec(location.search);
+    V.canvas = document.createElement('canvas');
+    V.tags = h('div');
+    V.el = h('div', { 'class': 'plot v3', id: 'plot3d', 'data-t': 'view3d', role: 'img', 'aria-label': 'The trailer in 3D' }, [V.canvas, V.tags]);
+    if (asked && asked[1] === 'none') { V.mode = 'none'; return V.mode; }
+    if (!asked && startGl()) {
+      V.mode = 'gl';
+      V.canvas.addEventListener('webglcontextlost', function (e) { e.preventDefault(); V.lost = true; });
+      V.canvas.addEventListener('webglcontextrestored', function () { V.lost = false; V.built = null; if (startGl()) { invalidate(); } });
+    } else {
+      var two = null;
+      try { two = V.canvas.getContext('2d'); } catch (e) { two = null; }
+      V.mode = two ? '2d' : 'none';
+    }
+    if (V.mode !== 'none') {
+      listen();
+      window.addEventListener('resize', invalidate);
+      if (darkQuery) {
+        var again = function () { V.key = null; render(); };
+        if (darkQuery.addEventListener) { darkQuery.addEventListener('change', again); } else if (darkQuery.addListener) { darkQuery.addListener(again); }
+      }
+    }
+    return V.mode;
+  }
+  /** The 3D picture for the plan as it stands; the same element every time, so that the view stays as the loader left it. */
+  function view3d(M) {
+    var key = S.version + '|' + (OFFLINE ? kept('ticks').list.length + '|' : '') + kept('bags').list.join(',') + '|' + isDark();
+    if (V.key !== key) {
+      V.key = key;
+      V.scene = buildScene(M);
+    }
+    var focus = ui.whole + '|' + (M.next ? M.next.n : 'end');
+    if (V.focus !== focus) {
+      // another step: the view follows it; turned and zoomed as the loader left it, unless the choice of view is another one
+      var chosen = V.focus === null || V.focus.split('|')[0] !== String(ui.whole);
+      V.aimPending = chosen || !V.moved ? 'fully' : 'target';
+      if (chosen) { V.moved = false; }
+      V.focus = focus;
+    }
+    invalidate();
+    return V.el;
+  }
+  // for checks from outside the page: what is drawn, where a point of the trailer is on the picture, what a tap hits
+  window.wcView = {
+    state: function () { return { mode: V.mode, view: ui.view, frames: V.frames || 0, az: V.cam.az, el: V.cam.el, dist: V.cam.dist, target: V.cam.t.slice(), moved: V.moved,
+      solid: V.scene ? V.scene.solid.length : 0, glass: V.scene ? V.scene.glass.length : 0, picks: V.scene ? V.scene.picks.length : 0 }; },
+    where: function (x, y, z) { return V.o ? project(V.o, [x, y, z], V.size[0], V.size[1]) : null; },
+    hit: function (x, y) { var p = hit(x, y); return p ? (p.bag ? { bag: p.bag } : { n: p.n }) : null; },
+    draw: function () { redraw(); }
+  };
+
+  function legend(M) {
+    var rows = [], seen = {}, i, deck = false, unverified = false;
+    function row(color, text, cls, alpha) {
+      rows.push(h('div', null, [h('i', { 'class': cls || null, style: color ? 'background:' + color + (alpha ? ';opacity:' + alpha : '') : null }), text]));
+    }
+    var order = ['loaded', 'ready', 'consolidated', 'in_packing', 'forecast', 'loose'];
+    for (i = 0; i < M.steps.length; i++) {
+      var s = M.steps[i];
+      seen[kindOf(s)] = true;
+      deck = deck || (!s.loose && solid(s));
+      unverified = unverified || s.unverified || s.top_unverified;
+    }
+    for (i = 0; i < order.length; i++) { if (seen[order[i]]) { row(colorOf(order[i]), labelOf(order[i], order[i])); } }
+    if (unverified) { row(colorOf('unverified'), labelOf('unverified', 'UNVERIFIED stack (upper pallet)')); }
+    if (deck && ui.view === '3d' && +(sceneOf().deck || 0) > 0) { row(colorOf('deck'), labelOf('deck', 'Pallet (deck)')); }
+    if (M.bags.length) { row(colorOf('airbag'), labelOf('airbag', 'Airbag')); }
+    if (M.next) { row(null, 'Next: step ' + M.next.n + ', framed', 'frame'); }
+    if (M.done + (M.next ? 1 : 0) < M.total) { row(colorOf('ready'), 'Still to load: shown see-through', null, isDark() ? 0.5 : 0.3); }
+    return h('div', { 'class': 'legend', 'data-t': 'legend' }, [h('b', { text: sceneOf().title || 'Pallet status' }), rows]);
+  }
   function drawing(M) {
-    var tabs = h('div', { 'class': 'tabs' }, [
-      h('button', { 'class': 'tab', type: 'button', 'aria-pressed': String(ui.view === 'top' && !ui.whole), text: 'From above', click: function () { ui.view = 'top'; ui.whole = false; ui.drawnFor = null; render(); } }),
-      h('button', { 'class': 'tab', type: 'button', 'aria-pressed': String(ui.view === 'top' && ui.whole), text: 'Whole trailer', click: function () { ui.view = 'top'; ui.whole = true; ui.drawnFor = null; render(); } }),
-      h('button', { 'class': 'tab', type: 'button', 'aria-pressed': String(ui.view === 'side'), 'data-t': 'side', text: 'From the side', click: function () { ui.view = 'side'; ui.drawnFor = null; render(); } })]);
-    var plot = h('div', { 'class': 'plot ' + ui.view + (ui.whole ? ' whole' : ''), id: 'plot' }, ui.view === 'side' ? sideView(M) : topView(M));
-    var legend = h('div', { 'class': 'legend' }, [
-      h('span', null, [h('i', { 'class': 'l-next' }), 'next']), h('span', null, [h('i', { 'class': 'l-loaded' }), 'loaded']),
-      h('span', null, [h('i'), 'still to load']), M.bags.length ? h('span', null, [h('i', { 'class': 'l-bag' }), 'airbag']) : null,
-      h('span', { text: 'Numbers are steps. Tap a unit for its details.' })]);
-    return h('section', { 'data-t': 'drawing' }, [h('h2', { text: 'Trailer' }), tabs, plot, legend]);
+    var has3d = !!S.plan.trailer && mode3d() !== 'none';
+    if (ui.view === null || (ui.view === '3d' && !has3d)) { ui.view = has3d ? '3d' : 'top'; }
+    function tab(view, text) {
+      return h('button', { 'class': 'tab', type: 'button', 'aria-pressed': String(ui.view === view), 'data-t': 'v-' + view, text: text,
+        click: function () { ui.view = view; ui.drawnFor = null; render(); } });
+    }
+    var tabs = h('div', { 'class': 'tabs' }, [has3d ? tab('3d', '3D') : null, tab('top', 'Top'), tab('side', 'Side')]);
+    var plot = ui.view === '3d' ? view3d(M)
+      : h('div', { 'class': 'plot ' + ui.view + (ui.whole ? ' whole' : ''), id: 'plot' }, ui.view === 'side' ? sideView(M) : topView(M));
+    var hint = ui.view === '3d' ? 'Drag to turn · pinch to zoom · two fingers to move · double-tap to set back. Tap a unit for its details.'
+      : 'Numbers are steps. Tap a unit for its details.';
+    var whole = ui.view === 'side' ? null : h('button', { 'class': 'mini', type: 'button', 'data-t': 'whole', 'aria-pressed': String(ui.whole),
+      text: ui.whole ? (M.next ? 'Show the next step' : 'Show the doors') : 'Show the whole trailer',
+      click: function () { ui.whole = !ui.whole; ui.drawnFor = null; render(); } });
+    return h('section', { 'data-t': 'drawing' }, [h('h2', { text: 'Trailer' }), tabs, plot,
+      h('div', { 'class': 'viewrow' }, [h('span', { 'class': 'hint', text: hint }), whole]), legend(M)]);
   }
   /** Bring the next unit into the middle of the drawing, once for each step and view. */
-  function aim(M) {
+  function aimDrawing(M) {
     var plot = document.getElementById('plot');
     var key = ui.view + '|' + ui.whole + '|' + (M.next ? M.next.n : 'end');
     if (!plot || !S.plan.trailer || ui.drawnFor === key) {
@@ -542,8 +1242,8 @@ svg text.wall { fill: var(--muted); font-weight: 800; }
           s.local ? h('span', { 'class': 'chip warn', text: 'this phone only' }) : null];
         rows.push(h('button', { 'class': 'step ' + s.state, type: 'button', 'data-t': 'step', 'data-state': s.state, 'data-label': s.label,
           click: function () { ui.sheet = { kind: 'step', n: s.n }; render(); } }, [
-          h('span', { 'class': 'no', text: s.state === 'loaded' ? '✓' : String(s.n) }),
-          h('span', null, [h('span', { 'class': 't', text: s.title + (s.state === 'loaded' ? ' · loaded' : '') }), h('span', { 'class': 'd', text: s.line }),
+          h('span', { 'class': 'no tnum' }, s.state === 'loaded' ? icon('check', 14) : String(s.n)),
+          h('span', null, [h('span', { 'class': 't' }, [s.title, s.state === 'loaded' ? h('em', { text: 'loaded' }) : null]), h('span', { 'class': 'd', text: s.line }),
             h('span', { 'class': 'chips' }, chips)])]));
       })(M.steps[i]);
     }
@@ -565,7 +1265,7 @@ svg text.wall { fill: var(--muted); font-weight: 800; }
       for (var i = 0; i < M.bags.length; i++) { if (M.bags[i].id === x.id) { b = M.bags[i]; } }
       if (!b) { ui.sheet = null; return null; }
       kids.push(h('div', { 'class': 'eyebrow', text: 'Airbag' }));
-      kids.push(h('div', { 'class': 'label', text: b.id }));
+      kids.push(h('div', { 'class': 'label', 'data-t': 'sheet-label', text: b.id }));
       kids.push(h('div', { 'class': 'where', text: b.where }));
       kids.push(h('div', { 'class': 'facts' }, [h('p', { text: b.line }),
         h('p', { text: b.placed ? 'Ticked as placed on this phone.' : b.due ? 'Due now: every pallet next to its gap is loaded.' : 'Not due yet: it waits for the pallets next to its gap' + (b.after ? ' (through step ' + b.after + ').' : '.') })]));
@@ -591,6 +1291,7 @@ svg text.wall { fill: var(--muted); font-weight: 800; }
   }
 
   function render() {
+    if (V.gesture) { V.pending = true; return; }            // not under the loader's fingers: when they are lifted
     var old = document.getElementById('plot');
     if (old) { ui.scroll = [old.scrollTop, old.scrollLeft]; }
     var y = window.pageYOffset;
@@ -609,14 +1310,14 @@ svg text.wall { fill: var(--muted); font-weight: 800; }
       kids.push(M.next ? [airbagsDue(M), nextCard(M)] : [nextCard(M), airbagsDue(M)]);
       if (ui.refusal && !M.next) { kids.push(h('div', { 'class': 'banner', 'data-t': 'refusal' }, call('danger', ui.refusal.title, ui.refusal.text))); }
       if (ui.flash) { kids.push(h('div', { 'class': 'banner', 'data-t': 'flash' }, call('ok', null, ui.flash))); }
-      kids.push(h('div', { 'class': 'safety', 'data-t': 'safety', text: S.notice || '' }));
       kids.push(drawing(M), mistakes(M), airbagList(M), stepList(M));
+      kids.push(h('div', { 'class': 'safety', 'data-t': 'safety', text: S.notice || '' }));
     }
     kids.push(h('p', { 'class': 'note', 'data-t': 'footer', text: OFFLINE ? LOCAL_ONLY + '.' : 'WarehouseCube · the plan comes from the desktop program and is checked there.' }));
     add(app, kids);
     add(app, M ? sheet(M) : null);
     window.scrollTo(0, y);
-    if (M) { aim(M); }
+    if (M) { aimDrawing(M); }
   }
 
   // ---- what the loader does

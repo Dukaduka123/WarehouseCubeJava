@@ -236,7 +236,7 @@ characters, new for every server, and is compared in constant time.
 
 | Request | Answer |
 |---|---|
-| `GET /l/<token>/` | the page (`phone.html` beside the class: one file, styles and script inside, no request to anywhere else) |
+| `GET /l/<token>/` | the page (`phone.html` beside the class: one file, styles and script inside, no request to anywhere else; the program's type, the three Geist files of `ui/fonts`, is put into it as `data:` addresses when it is first asked for, see `PhoneServer.withFonts`) |
 | `GET /l/<token>` | 302 to the address with the stroke at its end |
 | `GET /l/<token>/state` | `desk.state()` |
 | `GET /l/<token>/state?v=<version>` | `{"ok": true, "unchanged": true, "version": …}` while `desk.version()` is that one, else `desk.state()` |
@@ -246,7 +246,8 @@ characters, new for every server, and is compared in constant time.
 
 Every answer has `Cache-Control: no-store`, `X-Content-Type-Options: nosniff`,
 `Referrer-Policy: no-referrer` and a `Content-Security-Policy` that allows the page only its own
-inline style and script and requests to the address it came from. A fault of the desk is
+inline style and script, fonts and pictures from `data:` addresses inside the page, and requests
+to the address it came from. A fault of the desk is
 answered with 500 and `The desktop program could not answer.`, never with its text. There is no
 file serving and no path that leads to a method of `Api`. Four daemon threads (`loader-phone`)
 answer; `desk.act` may take as long as the action takes.

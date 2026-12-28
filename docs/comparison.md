@@ -201,7 +201,7 @@ The earlier application has nothing of the kind, and its desktop program opens n
 Here *Phone* in Loading Mode opens the dialog *Loader's phone*, in which the user can switch on a
 small web server inside the program (`app.PhoneServer`). While it is on, a phone in the same
 local network that has the address (shown as text and as a QR code; it carries a random token)
-gets one page: the approved loading plan step by step, a drawing of the trailer, the airbags of
+gets one page: the approved loading plan step by step, the trailer in 3D, from above and from the side, the airbags of
 the plan with a mark when each is due, and a large *Loaded* button. The server is off until it is
 switched on, and it stops when it is switched off, when another project is opened or made, and
 when the program closes. It offers the page, the plan as a document, and three requests:

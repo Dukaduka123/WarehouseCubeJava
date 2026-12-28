@@ -146,8 +146,33 @@ public final class PhoneState {
         if (PlannerModel.hasAirbags(airbags)) {
             plan.put("airbags", airbags(seq, airbags, lengthUnit));
         }
+        plan.put("scene", scene(project));
         out.put("plan", plan);
         return versioned(out);
+    }
+
+    /**
+     * What the 3D view of the window draws with, for the drawing on the phone: the colour and the
+     * legend text of every kind of pallet ({@link Labels}), which kinds are drawn see-through,
+     * and the height of a pallet's deck.
+     */
+    private static Map<String, Object> scene(Map<String, Object> project) {
+        Map<String, Object> colors = new LinkedHashMap<>(Labels.KIND_COLOR);
+        colors.put("deck", Labels.DECK_COLOR);
+        colors.put("unverified", Labels.UNVERIFIED);
+        colors.put("airbag", Labels.AIRBAG_COLOR);
+        Map<String, Object> labels = new LinkedHashMap<>(Labels.KIND_LABEL);
+        labels.put("deck", "Pallet (deck)");
+        labels.put("unverified", "UNVERIFIED stack (upper pallet)");
+        labels.put("airbag", Labels.AIRBAG_LABEL);
+        List<Object> glass = new ArrayList<>();
+        for (Map.Entry<String, Boolean> e : Labels.KIND_GLASS.entrySet()) {
+            if (e.getValue()) {
+                glass.add(e.getKey());
+            }
+        }
+        return Docs.of("title", "Pallet status", "deck", Docs.num(Docs.map(project, "pallet_settings"), "deck_height_cm", 0), "colors", colors,
+                "labels", labels, "glass", glass);
     }
 
     /** What the three kinds of stack are called (the words of the Load Planner's list); null for none. */
@@ -226,6 +251,16 @@ public final class PhoneState {
         s.put("box", box(u, seq.isLoaded(u) ? loadedAt(pallets, label) : null));
         if (top != null) {
             s.put("top_box", box(top, seq.isLoaded(top) ? loadedAt(pallets, Vals.str(top, "label")) : null));
+        }
+        if (Vals.truthy(u, "loose")) {
+            s.put("loose", true);
+        }
+        // the upper pallet of a stack nobody verified is drawn in a colour of its own, as in the window
+        if ("unverified".equals(u.get("stack")) && "upper".equals(u.get("tier"))) {
+            s.put("unverified", true);
+        }
+        if (top != null && "unverified".equals(top.get("stack")) && "upper".equals(top.get("tier"))) {
+            s.put("top_unverified", true);
         }
         // may a problem with it be reported: the rule of "Cannot load it" in Loading Mode
         s.put("reportable", seq.mayGoElsewhere(u));

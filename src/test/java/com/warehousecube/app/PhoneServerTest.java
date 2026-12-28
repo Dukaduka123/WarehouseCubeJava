@@ -277,11 +277,35 @@ class PhoneServerTest {
     void thePageSaysWhatItMust() {
         String page = PhoneServer.page();
         // large targets: the buttons are at least 56 px high
-        assertTrue(page.contains(".btn {") && page.contains("min-height: 58px"));
-        assertTrue(page.contains(".tab { flex: 1; min-height: 56px"));
+        assertTrue(page.contains(".btn {") && page.contains("width: 100%; min-height: 56px"));
+        assertTrue(page.contains(".btn.big { min-height: 68px"));
         assertTrue(page.contains("prefers-color-scheme: dark"));
         assertTrue(page.contains("NOT recorded"), "a confirmation that did not arrive is said to be lost");
         assertFalse(page.toLowerCase(java.util.Locale.ROOT).contains("is safe"), "nothing is called safe");
+    }
+
+    @Test
+    void thePageCarriesTheTypeAndTheColoursOfTheProgram() throws Exception {
+        String page = PhoneServer.page();
+        assertFalse(page.contains("/*@fonts*/"), "the place for the type is filled");
+        assertEquals(3, page.split("@font-face \\{ font-family: \"Geist\"", -1).length - 1, "regular, medium and semibold");
+        byte[] regular;
+        try (java.io.InputStream in = PhoneServer.class.getResourceAsStream("/com/warehousecube/ui/fonts/Geist-Regular.ttf")) {
+            regular = in.readAllBytes();
+        }
+        assertTrue(page.contains("font-weight: 400; font-display: swap; src: url(data:font/ttf;base64," + java.util.Base64.getEncoder().encodeToString(regular) + ")"),
+                "the font file of the window, unchanged");
+        assertTrue(page.length() < 700_000, "still a small page: " + page.length());
+        assertTrue(get(server.path()).headers().firstValue("Content-Security-Policy").orElse("").contains("font-src data:"));
+        // a page without the place for it, or a program without the font files, keeps the system's type
+        assertEquals("<style>a {}</style>", PhoneServer.withFonts("<style>a {}</style>"));
+        // the colours of the window's theme, light and dark, and its mark
+        for (String token : List.of("--primary: #1c64d0", "--bg: #f6f7f8", "--border: #e1e3e7", "--primary: #2f7de6", "--bg: #121315", "--border: #26282d",
+                "M16 11.2 21.6 14.4 16 17.6 10.4 14.4Z", "'Warehouse', h('b', { text: 'Cube' })")) {
+            assertTrue(page.contains(token), token);
+        }
+        // the 3D view asks nobody for anything either, and has a way without the graphics card
+        assertTrue(page.contains("getContext('webgl'") && page.contains("getContext('2d')"));
     }
 
     @Test

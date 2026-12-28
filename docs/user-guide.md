@@ -860,14 +860,28 @@ the page stays on.
   program records it exactly as *<label> is loaded as shown* in Loading Mode does, and the
   window shows it at once. When the program refuses (a pallet out of turn, a plan that needs
   review, freight that is not ready), the page shows *Not recorded* with the program's reason;
-- the drawing of the trailer *From above* (the front wall at the top, the doors at the bottom),
-  the *Whole trailer* at once, or *From the side*. Loaded pallets are dimmed, the next one is
-  highlighted, the numbers are the steps. Tap a pallet or an airbag for its details;
+- the trailer, in three views: *3D*, *Top* (from above: the front wall at the top, the doors at
+  the bottom) and *Side* (seen from the left wall). The colours are those of the 3D view in the
+  window, and *Pallet status* below the picture names them: what is confirmed loaded is solid
+  green, the next pallet has its colour and a frame with the number of its step, what is still
+  to load is see-through, and an airbag is see-through until it is due. In *Top* and *Side* the
+  numbers are the steps. *Show the whole trailer* and *Show the next step* choose how much of
+  the trailer the *3D* and *Top* views show. Tap a pallet or an airbag for its details;
 - *Something not right?*: *Record that <label> was unloaded* for the pallet loaded last (after a
   question), and *Cannot load <label>: report a problem*, which puts the pallet on hold as
   *Cannot load it: report an exception* does in Loading Mode, with the note *Reported from the
   loader's phone* and what the loader typed;
 - the airbags of the plan, and the complete list of steps.
+
+In the *3D* view, drag with one finger to turn the trailer, pinch with two fingers to come
+nearer or go farther, move two fingers together to move the picture, and tap twice to set the
+view back. The view follows the next step as the load goes on and keeps the turn and the
+distance you chose. A finger that starts on the picture moves the picture and not the page: to
+scroll the page, start beside or below it. A pallet is drawn as its deck and one block of its
+outside size, not box by box as in the window. On a phone that cannot draw 3D the page opens
+with *Top*.
+
+The page has the look of the window, light or dark as the phone is set.
 
 What is confirmed in the window appears on the phone within a few seconds.
 

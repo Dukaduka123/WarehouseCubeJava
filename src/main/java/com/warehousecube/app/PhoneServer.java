@@ -142,7 +142,49 @@ public final class PhoneServer {
 
     /** The page as it is served: it asks the desktop for the plan. */
     public static String page() {
-        try (InputStream in = PhoneServer.class.getResourceAsStream(PAGE)) {
+        String made = madePage;
+        if (made == null) {
+            made = withFonts(read(PAGE));
+            madePage = made;
+        }
+        return made;
+    }
+
+    private static volatile String madePage;
+
+    /** Where the page takes its type from; empty in the file, filled when the page is made. */
+    private static final String FONT_SLOT = "/*@fonts*/";
+    /** The program's own type, as the window uses it: weight and file. */
+    private static final String[][] FONTS = {{"400", "Geist-Regular.ttf"}, {"500", "Geist-Medium.ttf"}, {"600", "Geist-SemiBold.ttf"}};
+
+    /**
+     * The page with the type of the program inside it, so that it reads like the window and
+     * still asks no other address for anything. Without the font files the page keeps the
+     * system's type.
+     */
+    static String withFonts(String html) {
+        int at = html.indexOf(FONT_SLOT);
+        if (at < 0) {
+            return html;
+        }
+        StringBuilder css = new StringBuilder();
+        for (String[] font : FONTS) {
+            try (InputStream in = PhoneServer.class.getResourceAsStream("/com/warehousecube/ui/fonts/" + font[1])) {
+                if (in == null) {
+                    return html.substring(0, at) + html.substring(at + FONT_SLOT.length());
+                }
+                css.append("@font-face { font-family: \"Geist\"; font-style: normal; font-weight: ").append(font[0])
+                        .append("; font-display: swap; src: url(data:font/ttf;base64,")
+                        .append(Base64.getEncoder().encodeToString(in.readAllBytes())).append(") format(\"truetype\"); }\n");
+            } catch (IOException e) {
+                return html.substring(0, at) + html.substring(at + FONT_SLOT.length());
+            }
+        }
+        return html.substring(0, at) + css + html.substring(at + FONT_SLOT.length());
+    }
+
+    private static String read(String resource) {
+        try (InputStream in = PhoneServer.class.getResourceAsStream(resource)) {
             if (in == null) {
                 throw new IllegalStateException("The page for the phone is missing from the program.");
             }
@@ -349,7 +391,7 @@ public final class PhoneServer {
         headers.set("X-Content-Type-Options", "nosniff");
         headers.set("Referrer-Policy", "no-referrer");
         headers.set("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; "
-                + "img-src data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'");
+                + "img-src data:; font-src data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'");
         if (body.length == 0) {
             x.sendResponseHeaders(code, -1);
             return;

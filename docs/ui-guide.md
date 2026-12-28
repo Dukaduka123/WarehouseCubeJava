@@ -743,10 +743,42 @@ Rules that keep the phone and the window one thing:
 * `store.onProjectReplaced(listener)` tells when the project in the window is another one (new,
   opened); the link switches the page off then.
 
+* `plan.scene` carries the look of the window's 3D view for the page: `title` (*Pallet
+  status*), `colors` and `labels` by kind (`Labels.KIND_COLOR` / `KIND_LABEL`, and `deck`,
+  `unverified`, `airbag`), `glass` (the kinds the window draws see-through) and `deck`, the
+  height of a pallet's deck in centimetres. A step says `loose` for loose freight (no deck),
+  `unverified` when it is the upper pallet of a stack nobody verified, and `top_unverified`
+  when the pallet banded on it is.
+
 The page itself is `src/main/resources/com/warehousecube/app/phone.html`: one file, plain
 script without a build step, elements marked with `data-t` for looking them up from a browser
-(`next-label`, `loaded`, `refusal`, `progress`, `step`, `bags-due`, `drawing`, `sheet`,
-`offline`, `gone`). `?theme=dark` or `?theme=light` overrides the phone's setting, for pictures.
+(`next-label`, `loaded`, `refusal`, `progress`, `step`, `bags-due`, `drawing`, `v-3d`, `v-top`,
+`v-side`, `view3d`, `whole`, `legend`, `sheet`, `offline`, `gone`). `?theme=dark` or
+`?theme=light` overrides the phone's setting, for pictures.
+
+Its look is the window's: the colours of `theme.css` for both themes as CSS variables at the
+top of the page (follow `theme.css` when it changes), the mark of `LogoMark` and the name as the
+top bar writes it, the icons of `Lucide` that the window uses for the same things, and Geist.
+The server puts the three font files of `ui/fonts` (regular, medium, semibold) into the page
+at the place marked `/*@fonts*/` (`PhoneServer.withFonts`), which makes the page about 630 KB;
+without them the page uses the phone's own type. Primary buttons are at least 56 px high, the
+view buttons 48 px.
+
+The 3D view is drawn by the page itself, without a library. `buildScene` makes faces, lines and
+the boxes a tap can hit from the plan as it stands; the shade of a face is the formula of
+`ui.viewer.Shade` (the same lights and tone curve), the scene colours are those of
+`SceneData` for the two themes, the angle of view is the window's 32°. What is loaded and the
+next move are solid (a pallet as deck and body); the rest, and airbags that are not due, are
+see-through boxes drawn last, the farthest first; walls are drawn only when seen from inside;
+the frame of the next move is drawn over everything. It draws with WebGL when the phone has it
+and otherwise with the browser's 2D drawing (the same faces, painted box by box, the farthest
+first); with neither, the view is not offered and the page opens with *Top*. `?gl=0` asks for
+the 2D drawing and `?gl=none` for none, for checking. A picture is drawn only when something
+changed (a finger, a new state, another size or theme), at no more than two device pixels to
+one. A tap waits a third of a second for a second one (a double tap sets the view back) and
+then opens what the line of sight hits first among what is drawn solid, else the nearest
+see-through unit. `window.wcView` (`state()`, `where(x, y, z)`, `hit(x, y)`, `draw()`) is there
+for checks from outside the page.
 
 Checking it (test sources): `PhoneServerTest` (the server alone), `PhoneStateTest` (the
 document), `PhoneLinkTest` (the real backend and a real plan over HTTP, with `PhoneBench`: a

@@ -179,6 +179,35 @@ class PhoneStateTest {
     }
 
     @Test
+    void theDrawingIsGivenTheColoursOfTheWindowsView() {
+        Map<String, Object> project = project(record(), pallets("A"));
+        project.put("pallet_settings", Docs.of("deck_height_cm", 14.4));
+        Map<String, Object> doc = PhoneState.of(project, null, null);
+        Map<String, Object> scene = Docs.map(plan(doc), "scene");
+        assertEquals("Pallet status", scene.get("title"));
+        assertEquals(14.4, Docs.num(scene, "deck"));
+        Map<String, Object> colors = Docs.map(scene, "colors");
+        Map<String, Object> labels = Docs.map(scene, "labels");
+        for (String kind : Labels.KIND_COLOR.keySet()) {
+            assertEquals(Labels.KIND_COLOR.get(kind), colors.get(kind), kind);
+            assertEquals(Labels.KIND_LABEL.get(kind), labels.get(kind), kind);
+        }
+        assertEquals(Labels.DECK_COLOR, colors.get("deck"));
+        assertEquals(Labels.UNVERIFIED, colors.get("unverified"));
+        assertEquals(Labels.AIRBAG_COLOR, colors.get("airbag"));
+        assertEquals(Labels.AIRBAG_LABEL, labels.get("airbag"));
+        assertEquals(List.of("in_packing", "forecast"), scene.get("glass"), "what the window draws see-through");
+        assertEquals("loaded", step(doc, 1).get("kind_key"));
+        assertEquals("ready", step(doc, 2).get("kind_key"));
+        // the upper pallet of the stack nobody verified, banded on C
+        assertEquals(Boolean.TRUE, step(doc, 3).get("top_unverified"));
+        assertFalse(step(doc, 3).containsKey("unverified"));
+        assertFalse(step(doc, 2).containsKey("loose"));
+        // no deck height recorded: none is drawn
+        assertEquals(0.0, Docs.num(Docs.map(plan(PhoneState.of(project(record(), pallets()), null, null)), "scene"), "deck"));
+    }
+
+    @Test
     void whatIsNotReadyIsNotOfferedAndTheEndIsNoPromise() {
         Map<String, Object> doc = PhoneState.of(project(record(), pallets("A", "B", "C", "D")), null, null);
         Map<String, Object> plan = plan(doc);
