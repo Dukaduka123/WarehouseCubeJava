@@ -38,10 +38,15 @@ import java.util.concurrent.Executors;
  * POST /l/TOKEN/confirm     {"label": ...}            the next step is loaded
  * POST /l/TOKEN/undo        {"label": ...}            the pallet loaded last was taken off again
  * POST /l/TOKEN/problem     {"label": ..., "note": ...}   the pallet cannot be loaded
+ * POST /l/TOKEN/measure     {"label", "length_cm", "width_cm", "height_cm", "gross_kg", "check"}   a pallet was measured
+ * POST /l/TOKEN/add_box     {"name", "code", "length_cm", "width_cm", "height_cm", "weight_kg", "quantity"}   a box for the freight list
+ * POST /l/TOKEN/measure/photo   a photo (JPEG or PNG, at most {@link PhotoMeasure#MAX_PHOTO} bytes): where the measuring card and the face are
+ * POST /l/TOKEN/measure/size    {"side_mm", "card", "corners", "by_hand"}   the size of a face for corners the loader moved
+ * POST /l/TOKEN/measure/box     {"faces": [..., ...]}   the three sizes of a box from two faces
  * </pre>
  *
  * Everything else answers 404 with no content, as does every address without the right token.
- * A request body is at most {@link #MAX_BODY} bytes. No file of this computer is served.
+ * A request body is at most {@link #MAX_BODY} bytes, a photo excepted. No file of this computer is served, and no photo is kept.
  *
  * <p>What the plan is and what a confirmation does is decided by the {@link Desk}: the window
  * with the open project, which carries a confirmation out exactly as one made in Loading Mode.
@@ -69,7 +74,13 @@ public final class PhoneServer {
     public static final int MAX_BODY = 4096;
 
     /** What a loader can ask for with a POST. */
-    public static final List<String> ACTIONS = List.of("confirm", "undo", "problem");
+    public static final List<String> ACTIONS = List.of("confirm", "undo", "problem", "measure", "add_box");
+
+    /** What a loader can ask about a photo of a box; answered here, without the desk ({@link PhotoMeasure}). */
+    static final List<String> PHOTO = List.of("measure/photo", "measure/size", "measure/box");
+
+    /** One photo is looked at at a time: it takes a second or two and a good deal of memory. */
+    private final java.util.concurrent.Semaphore looking = new java.util.concurrent.Semaphore(1);
 
     private static final String PAGE = "/com/warehousecube/app/phone.html";
     /** Where the page takes an embedded plan from; empty in the page as it is served. */
@@ -307,8 +318,10 @@ public final class PhoneServer {
             send(x, 200, state(x.getRequestURI().getRawQuery()).getBytes(StandardCharsets.UTF_8), "application/json");
         } else if (ACTIONS.contains(rest) && post) {
             act(x, rest);
-        } else if (rest.isEmpty() || rest.equals("state") || ACTIONS.contains(rest)) {
-            x.getResponseHeaders().set("Allow", ACTIONS.contains(rest) ? "POST" : "GET");
+        } else if (PHOTO.contains(rest) && post) {
+            photo(x, rest);
+        } else if (rest.isEmpty() || rest.equals("state") || ACTIONS.contains(rest) || PHOTO.contains(rest)) {
+            x.getResponseHeaders().set("Allow", rest.isEmpty() || rest.equals("state") ? "GET" : "POST");
             send(x, 405, new byte[0], "text/plain");
         } else {
             send(x, 404, new byte[0], "text/plain");
@@ -348,6 +361,9 @@ public final class PhoneServer {
         Map<String, Object> out = new LinkedHashMap<>();
         boolean ok = answer != null && Boolean.TRUE.equals(answer.get("ok"));
         out.put("ok", ok);
+        if (ok && answer.get("review") instanceof Boolean review) {
+            out.put("review", review);                // a measurement: does the plan need review because of it
+        }
         Object words = answer == null ? null : answer.get(ok ? "message" : "error");
         out.put(ok ? "message" : "error", words != null ? words : ok ? "" : "The desktop program did not record it.");
         // the plan as it is now goes back with the answer, so that the phone shows at once what was recorded
@@ -356,20 +372,64 @@ public final class PhoneServer {
         send(x, 200, (text.substring(0, text.length() - 1) + ", \"state\": " + state + "}").getBytes(StandardCharsets.UTF_8), "application/json");
     }
 
+    /** A photo of a box, or a question about one that was sent before. Only the photo itself may be large. */
+    private void photo(HttpExchange x, String what) throws IOException {
+        boolean picture = what.equals("measure/photo");
+        byte[] sent = body(x, picture ? PhotoMeasure.MAX_PHOTO : MAX_BODY);
+        if (sent == null) {
+            send(x, 413, json(refusal(picture ? "The photo is too large." : "The request is too large.")), "application/json");
+            return;
+        }
+        Map<String, Object> answer;
+        if (picture) {
+            boolean mine = false;
+            try {
+                mine = looking.tryAcquire(40, java.util.concurrent.TimeUnit.SECONDS);
+                answer = mine ? PhotoMeasure.photo(sent) : refusal("The desktop program is busy with another photo. Try again.");
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                answer = refusal("The page for the phone was switched off.");
+            } catch (OutOfMemoryError e) {
+                answer = refusal("The desktop program has too little memory for this photo.");
+            } finally {
+                if (mine) {
+                    looking.release();
+                }
+            }
+        } else {
+            Object request;
+            try {
+                request = Json.loads(new String(sent, StandardCharsets.UTF_8));
+            } catch (RuntimeException e) {
+                request = null;
+            }
+            if (!(request instanceof Map<?, ?>)) {
+                send(x, 400, json(refusal("The request could not be read.")), "application/json");
+                return;
+            }
+            answer = what.equals("measure/size") ? PhotoMeasure.size(Py.map(request)) : PhotoMeasure.box(Py.map(request));
+        }
+        send(x, 200, json(answer), "application/json");
+    }
+
     /** The body of a request; null when it is larger than {@link #MAX_BODY}. */
     private static byte[] body(HttpExchange x) throws IOException {
+        return body(x, MAX_BODY);
+    }
+
+    private static byte[] body(HttpExchange x, int most) throws IOException {
         String length = x.getRequestHeaders().getFirst("Content-Length");
         if (length != null) {
             try {
-                if (Long.parseLong(length.trim()) > MAX_BODY) {
+                if (Long.parseLong(length.trim()) > most) {
                     return null;
                 }
             } catch (NumberFormatException e) {
                 return null;
             }
         }
-        byte[] read = x.getRequestBody().readNBytes(MAX_BODY + 1);
-        return read.length > MAX_BODY ? null : read;
+        byte[] read = x.getRequestBody().readNBytes(most + 1);
+        return read.length > most ? null : read;
     }
 
     private static Map<String, Object> refusal(String why) {

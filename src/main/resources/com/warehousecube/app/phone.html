@@ -190,6 +190,24 @@ svg text.wall { fill: var(--muted-fg); font-weight: 500; }
 .veil { position: fixed; inset: 0; background: var(--veil); z-index: 20; display: flex; align-items: flex-end; justify-content: center; }
 .sheet { background: var(--popover); width: 100%; max-width: 540px; max-height: 88vh; overflow: auto; border-radius: 12px 12px 0 0; padding: 16px 14px calc(16px + env(safe-area-inset-bottom)); border: 1px solid var(--fg-10); border-bottom: 0; }
 .sheet .label { font-size: 26px; }
+.sheet.tall { max-height: 96vh; min-height: 70vh; }
+.sheet .btn.big { margin-top: 12px; }
+.how { margin: 10px 0 0; padding-left: 22px; font-size: 16px; }
+.how li + li { margin-top: 6px; }
+.shotbox { margin-top: 10px; display: flex; justify-content: center; background: var(--scene); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+.shot { display: block; touch-action: none; user-select: none; -webkit-user-select: none; }
+.fields { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+.field { flex: 1 1 140px; min-width: 0; display: block; font-size: 13px; color: var(--muted-fg); }
+.fields .wide { flex: 1 1 100%; }
+.field span { display: block; margin-bottom: 3px; }
+.field input { width: 100%; min-height: 52px; padding: 8px 10px; border-radius: 6px; border: 1px solid var(--input); background: var(--card); color: var(--fg);
+  font-family: inherit; font-size: 20px; font-weight: 500; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.field input:focus { outline: 3px solid var(--ring); outline-offset: 1px; }
+.field small { display: block; margin-top: 3px; font-size: 12px; }
+.sheet .mini { margin-top: 10px; }
+.found { display: block; width: 100%; min-height: 56px; margin-top: 10px; padding: 8px 12px; text-align: left; border-radius: 6px; border: 1px solid var(--input); background: var(--outline-bg); }
+.found b { display: block; font-weight: 500; font-size: 15px; }
+.found span { display: block; font-size: 13px; color: var(--muted-fg); }
 .sheet textarea { width: 100%; min-height: 84px; margin-top: 10px; font: inherit; padding: 10px; border-radius: 6px; border: 1px solid var(--input); background: var(--card); color: var(--fg); }
 .sheet .btn { margin-top: 12px; }
 </style>
@@ -445,6 +463,10 @@ svg text.wall { fill: var(--muted-fg); font-weight: 500; }
       [icon('check', 24), h('span', null, [ui.busy ? 'Recording…' : 'Loaded', h('small', { text: sub })])]));
     if (ui.refusal) { add(kids, h('div', { 'data-t': 'refusal' }, call('danger', ui.refusal.title, ui.refusal.text))); }
     add(kids, h('p', { 'class': 'note', text: p.confirm_note || '' }));
+    if (!OFFLINE) {
+      add(kids, h('button', { 'class': 'btn', type: 'button', 'data-t': 'measure-open', disabled: conn.gone, click: function () { startMeasure('unit', s); } },
+        'Measure ' + s.label + ' with the camera'));
+    }
     return h('section', { 'data-t': 'next' }, kids);
   }
 
@@ -1290,6 +1312,485 @@ svg text.wall { fill: var(--muted-fg); font-weight: 500; }
     return veil;
   }
 
+  // ------------------------------------------------------------------ measuring a box with the camera
+  //
+  // The phone takes the photo and shows it; the desktop program finds the measuring card and the
+  // face in it and says how large the face is. Nothing is used before the loader has seen the
+  // outline on the photo and said so. Two faces that meet in an edge give the three sizes.
+  var MS = null;                                            // the measurement in hand; null: none
+  var over = document.createElement('div');                 // what it shows lies over the page and is not rebuilt with it
+  document.body.appendChild(over);
+  var picker = h('input', { type: 'file', accept: 'image/*', capture: 'environment', style: 'display:none', 'data-t': 'camera' });
+  document.body.appendChild(picker);
+  picker.addEventListener('change', function () {
+    var file = picker.files && picker.files[0];
+    if (file && MS) { takePhoto(file); }
+    picker.value = '';
+  });
+
+  var CM_PER = { 'in': 2.54, ft: 30.48, cm: 1, m: 100, mm: 0.1 };
+  var KG_PER = { lb: 0.45359237, kg: 1 };
+  function lengthUnit() { return S && S.units && CM_PER[S.units.length] ? S.units.length : 'in'; }
+  function weightUnit() { return S && S.units && KG_PER[S.units.weight] ? S.units.weight : 'lb'; }
+  function tidy(v, places) { return String(parseFloat(v.toFixed(places))); }
+  function lengthText(cm, bare) {
+    var u = lengthUnit();
+    return tidy(cm / CM_PER[u], u === 'mm' ? 0 : u === 'm' ? 3 : u === 'ft' ? 2 : 1) + (bare ? '' : ' ' + u);
+  }
+  function weightText(kg, bare) { return tidy(kg / KG_PER[weightUnit()], 1) + (bare ? '' : ' ' + weightUnit()); }
+  /** A number someone typed; null when it is none. */
+  function typed(text) {
+    var t = String(text === null || text === undefined ? '' : text).replace(/\s/g, '').replace(',', '.');
+    if (!/^\d*\.?\d+$/.test(t) && !/^\d+\.$/.test(t)) { return null; }
+    var v = parseFloat(t);
+    return isFinite(v) ? v : null;
+  }
+
+  function startMeasure(mode, step) {
+    MS = { mode: mode, label: step ? step.label : null, n: step ? step.n : null, at: 'intro', faces: [], busy: null, error: null, box: null,
+      f: { l: '', w: '', h: '', kg: '', name: '', qty: '1', code: '' }, off: [null, null, null], check: null, result: null };
+    drawMeasure();
+  }
+  function stopMeasure() {
+    MS = null;
+    drawMeasure();
+    render();
+  }
+  /** Ask the desktop program something: a photo, or a small question. {@code then(answer)}; answer null when it could not be reached. */
+  function ask(what, body, then) {
+    var x = new XMLHttpRequest();
+    x.open('POST', what, true);
+    var picture = typeof body !== 'string';
+    x.setRequestHeader('Content-Type', picture ? 'image/jpeg' : 'application/json');
+    x.timeout = picture ? 120000 : 75000;
+    x.onload = function () {
+      var a = null;
+      try { a = JSON.parse(x.responseText); } catch (e) { a = null; }
+      if (x.status === 404) { conn.gone = true; then({ ok: false, error: 'This address no longer works: the page was switched off on the desktop.' }); return; }
+      if (x.status === 413) { then({ ok: false, error: 'The photo is too large for the desktop program.' }); return; }
+      then(a);
+    };
+    x.onerror = function () { then(null); };
+    x.ontimeout = function () { then(null); };
+    x.send(body);
+  }
+  var NO_ANSWER = 'The desktop program could not be reached. Check the connection and try again.';
+
+  /** A photo was taken: make it smaller, show it, and send it to be looked at. */
+  function takePhoto(file) {
+    MS.busy = 'Reading the photo…';
+    MS.error = null;
+    drawMeasure();
+    var reader = new FileReader();
+    reader.onerror = function () { MS.busy = null; MS.error = 'The photo could not be read. Take it again.'; drawMeasure(); };
+    reader.onload = function () {
+      var image = new Image();
+      image.onerror = reader.onerror;
+      image.onload = function () {
+        var longer = Math.max(image.naturalWidth, image.naturalHeight);
+        var k = Math.min(1, 2400 / longer);
+        var canvas = document.createElement('canvas');
+        canvas.width = Math.round(image.naturalWidth * k);
+        canvas.height = Math.round(image.naturalHeight * k);
+        canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
+        MS.busy = 'The desktop program is looking at the photo…';
+        drawMeasure();
+        var sent = function (blob) {
+          if (!blob) { MS.busy = null; MS.error = 'The photo could not be prepared. Take it again.'; drawMeasure(); return; }
+          ask('measure/photo', blob, function (a) {
+            if (!MS) { return; }
+            MS.busy = null;
+            if (!a || !a.ok) { MS.error = a ? a.error : NO_ANSWER; drawMeasure(); return; }
+            var which = MS.at === 'second' || (MS.at === 'check' && MS.faces.length === 2) ? 1 : 0;
+            MS.faces.length = which;
+            MS.faces.push({ canvas: canvas, card: a.card, refused: a.refused ? a.refused.text : null, corners: a.face ? a.face.corners : null,
+              sure: a.face ? a.face.sure : false, why: a.face ? a.face.why : '', size: a.size || null, codes: a.codes || [], text: a.text || null, moved: false });
+            MS.at = 'check';
+            // a corner that would lie outside the photo is put on its edge, where a finger can reach it
+            var face = MS.faces[which], out = false;
+            if (face.card && face.corners) {
+              for (var i = 0; i < 4; i++) {
+                var c = face.corners[i], x = Math.max(0, Math.min(canvas.width - 1, c[0])), y = Math.max(0, Math.min(canvas.height - 1, c[1]));
+                if (x !== c[0] || y !== c[1]) { face.corners[i] = [x, y]; out = true; }
+              }
+            }
+            if (out) { face.sure = false; face.why = face.why || 'The face does not seem to be in the photo completely.'; askSize(face); } else { drawMeasure(); }
+          });
+        };
+        if (canvas.toBlob) { canvas.toBlob(sent, 'image/jpeg', 0.86); } else { sent(null); }
+      };
+      image.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  /** The size of the face for the corners as they are now. */
+  function askSize(face) {
+    face.asking = true;
+    drawMeasure();
+    ask('measure/size', JSON.stringify({ side_mm: face.card.side_mm, card: face.card.corners, corners: face.corners }), function (a) {
+      if (!MS) { return; }
+      face.asking = false;
+      if (a && a.ok) { face.size = a; face.sizeError = null; } else { face.size = null; face.sizeError = a ? a.error : NO_ANSWER; }
+      drawMeasure();
+    });
+  }
+
+  // ---- the photo with the outline on it, and the corners to drag
+  function photoView(face) {
+    var src = face.canvas, wide = Math.min(516, document.documentElement.clientWidth - 30);
+    var high = Math.min(wide * src.height / src.width, Math.max(260, window.innerHeight * 0.56));
+    wide = high * src.width / src.height;
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var c = h('canvas', { 'class': 'shot', 'data-t': 'photo', style: 'width:' + wide.toFixed(1) + 'px;height:' + high.toFixed(1) + 'px' });
+    c.width = Math.round(wide * dpr);
+    c.height = Math.round(high * dpr);
+    var k = c.width / src.width, drag = -1, finger = null;
+    function at(p) { return [p[0] * k, p[1] * k]; }
+    function path(g, pts) {
+      g.beginPath();
+      for (var i = 0; i < pts.length; i++) { var q = at(pts[i]); if (i) { g.lineTo(q[0], q[1]); } else { g.moveTo(q[0], q[1]); } }
+      g.closePath();
+    }
+    function tag(g, text, x, y) {
+      g.font = '600 ' + Math.round(13 * dpr) + 'px Geist, system-ui, sans-serif';
+      var w = g.measureText(text).width + 12 * dpr, hh = 22 * dpr;
+      x = Math.max(w / 2 + 2, Math.min(c.width - w / 2 - 2, x));
+      y = Math.max(hh / 2 + 2, Math.min(c.height - hh / 2 - 2, y));
+      g.fillStyle = 'rgba(15,23,34,0.88)';
+      g.fillRect(x - w / 2, y - hh / 2, w, hh);
+      g.fillStyle = '#ffffff';
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.fillText(text, x, y + dpr);
+    }
+    function paint() {
+      var g = c.getContext('2d'), i;
+      g.drawImage(src, 0, 0, c.width, c.height);
+      if (face.card) {
+        path(g, face.card.corners);
+        g.lineWidth = 2 * dpr;
+        g.strokeStyle = '#b8f02a';
+        g.stroke();
+      }
+      if (!face.corners) { return; }
+      path(g, face.corners);
+      g.lineWidth = 5 * dpr;
+      g.strokeStyle = 'rgba(15,23,34,0.85)';
+      g.stroke();
+      g.lineWidth = 2.5 * dpr;
+      g.strokeStyle = '#ffd400';
+      g.stroke();
+      for (i = 0; i < 4; i++) {
+        var q = at(face.corners[i]);
+        g.beginPath();
+        g.arc(q[0], q[1], 11 * dpr, 0, 2 * Math.PI);
+        g.fillStyle = i === drag ? 'rgba(255,212,0,0.35)' : 'rgba(255,255,255,0.3)';
+        g.fill();
+        g.lineWidth = 3 * dpr;
+        g.strokeStyle = '#0f1722';
+        g.stroke();
+        g.lineWidth = 1.5 * dpr;
+        g.strokeStyle = '#ffffff';
+        g.stroke();
+      }
+      if (face.size && drag < 0 && !face.asking) {
+        var p = face.corners;
+        var a = at([(p[0][0] + p[1][0]) / 2, (p[0][1] + p[1][1]) / 2]), b = at([(p[1][0] + p[2][0]) / 2, (p[1][1] + p[2][1]) / 2]);
+        tag(g, lengthText(face.size.a_cm), a[0], a[1]);
+        tag(g, lengthText(face.size.b_cm), b[0], b[1]);
+      }
+      if (drag >= 0 && finger) {
+        // the corner under the finger, three times as large, where the finger is not
+        var r = 62 * dpr, cx = finger[0] * dpr < c.width / 2 ? c.width - r - 8 * dpr : r + 8 * dpr, cy = r + 8 * dpr;
+        var spot = face.corners[drag], zoom = 3 * k, half = r / zoom;
+        g.save();
+        g.beginPath();
+        g.arc(cx, cy, r, 0, 2 * Math.PI);
+        g.clip();
+        g.fillStyle = '#0f1722';
+        g.fillRect(cx - r, cy - r, 2 * r, 2 * r);
+        g.drawImage(src, spot[0] - half, spot[1] - half, 2 * half, 2 * half, cx - r, cy - r, 2 * r, 2 * r);
+        g.restore();
+        g.beginPath();
+        g.arc(cx, cy, r, 0, 2 * Math.PI);
+        g.lineWidth = 3 * dpr;
+        g.strokeStyle = '#ffffff';
+        g.stroke();
+        g.beginPath();
+        g.moveTo(cx - 14 * dpr, cy); g.lineTo(cx - 3 * dpr, cy); g.moveTo(cx + 3 * dpr, cy); g.lineTo(cx + 14 * dpr, cy);
+        g.moveTo(cx, cy - 14 * dpr); g.lineTo(cx, cy - 3 * dpr); g.moveTo(cx, cy + 3 * dpr); g.lineTo(cx, cy + 14 * dpr);
+        g.lineWidth = 2 * dpr;
+        g.strokeStyle = '#ffd400';
+        g.stroke();
+      }
+    }
+    function where(e) { var r = c.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
+    var grab = null;
+    c.addEventListener('pointerdown', function (e) {
+      if (!face.corners) { return; }
+      var f = where(e), best = -1, d = 44;
+      for (var i = 0; i < 4; i++) {
+        var q = at(face.corners[i]), dist = Math.sqrt(Math.pow(q[0] / dpr - f[0], 2) + Math.pow(q[1] / dpr - f[1], 2));
+        if (dist < d) { d = dist; best = i; }
+      }
+      if (best < 0) { return; }
+      drag = best;
+      finger = f;
+      grab = [face.corners[best][0] - f[0] * dpr / k, face.corners[best][1] - f[1] * dpr / k];   // the corner keeps its place under the finger
+      try { c.setPointerCapture(e.pointerId); } catch (x) { /* an old browser */ }
+      e.preventDefault();
+      paint();
+    });
+    c.addEventListener('pointermove', function (e) {
+      if (drag < 0) { return; }
+      finger = where(e);
+      face.corners[drag] = [Math.max(0, Math.min(src.width - 1, finger[0] * dpr / k + grab[0])), Math.max(0, Math.min(src.height - 1, finger[1] * dpr / k + grab[1]))];
+      face.moved = true;
+      e.preventDefault();
+      paint();
+    });
+    function up() {
+      if (drag < 0) { return; }
+      drag = -1;
+      finger = null;
+      paint();
+      askSize(face);
+    }
+    c.addEventListener('pointerup', up);
+    c.addEventListener('pointercancel', up);
+    paint();
+    return c;
+  }
+
+  function field(label, key, more, after) {
+    var input = h('input', { type: 'text', inputmode: key === 'name' || key === 'code' ? 'text' : 'decimal', value: MS.f[key], 'data-t': 'f-' + key, 'aria-label': label,
+      maxlength: key === 'name' || key === 'code' ? '120' : '9', autocomplete: 'off' });
+    input.addEventListener('input', function () { MS.f[key] = input.value; });
+    input.addEventListener('change', function () { MS.f[key] = input.value; if (after) { after(); } });
+    return h('label', { 'class': 'field' }, [h('span', { text: label }), input, more ? h('small', { text: more }) : null]);
+  }
+  /** The sizes and the weight as they stand in the fields, in the program's own units; null with {@code problem} set when they are not all there. */
+  function entered(needName) {
+    var u = CM_PER[lengthUnit()], l = typed(MS.f.l), w = typed(MS.f.w), hh = typed(MS.f.h), kg = MS.f.kg.replace(/\s/g, '') === '' ? null : typed(MS.f.kg);
+    if (l === null || w === null || hh === null || l <= 0 || w <= 0 || hh <= 0) { return { problem: 'Length, width and height are needed: all three, as numbers.' }; }
+    if (MS.f.kg.replace(/\s/g, '') !== '' && (kg === null || kg <= 0)) { return { problem: 'The weight is not a number. Leave it empty when it is not on the box.' }; }
+    if (needName && !MS.f.name.replace(/\s/g, '')) { return { problem: 'Give the box a name, so that it can be found in the freight list.' }; }
+    return { l: l * u, w: w * u, h: hh * u, kg: kg === null ? null : kg * KG_PER[weightUnit()] };
+  }
+  /** What the plan would say to this size: asked without recording anything. */
+  function checkPlan() {
+    if (!MS || MS.mode !== 'unit') { return; }
+    var e = entered(false);
+    MS.check = null;
+    if (e.problem) { drawMeasure(); return; }
+    var key = [e.l, e.w, e.h, e.kg].join('|');
+    MS.checkKey = key;
+    MS.check = { text: 'Asking what the plan says to this size…', tone: 'plain' };
+    drawMeasure();
+    ask('measure', JSON.stringify({ label: MS.label, length_cm: e.l, width_cm: e.w, height_cm: e.h, gross_kg: e.kg, check: true }), function (a) {
+      if (!MS || MS.checkKey !== key || MS.at !== 'sum') { return; }
+      MS.check = !a ? { text: NO_ANSWER, tone: 'danger' } : a.ok ? { text: a.message, tone: a.review ? 'warn' : 'ok' } : { text: a.error, tone: 'danger' };
+      drawMeasure();
+    });
+  }
+  /** From the faces to the fields: the side both photos show, and the two others. */
+  function toSummary() {
+    var faces = [];
+    for (var i = 0; i < MS.faces.length; i++) { if (MS.faces[i].size) { faces.push(MS.faces[i].size); } }
+    MS.box = null;
+    function fill(l, w, hh, off) {
+      MS.f.l = l === null ? '' : lengthText(l, true);
+      MS.f.w = w === null ? '' : lengthText(w, true);
+      MS.f.h = hh === null ? '' : lengthText(hh, true);
+      MS.off = off;
+      MS.at = 'sum';
+      MS.error = null;
+      drawMeasure();
+      checkPlan();
+    }
+    if (faces.length === 0) { fill(null, null, null, [null, null, null]); return; }
+    if (faces.length === 1) {
+      // one face: its side that runs up and down in the photo is taken for the height, the other for the length; the third is typed
+      var up = faces[0].upright === 'a';
+      fill(up ? faces[0].b_cm : faces[0].a_cm, null, up ? faces[0].a_cm : faces[0].b_cm, [up ? faces[0].b_off_cm : faces[0].a_off_cm, null, up ? faces[0].a_off_cm : faces[0].b_off_cm]);
+      return;
+    }
+    MS.busy = 'Putting the two faces together…';
+    drawMeasure();
+    ask('measure/box', JSON.stringify({ faces: faces }), function (a) {
+      if (!MS) { return; }
+      MS.busy = null;
+      if (!a || !a.ok) { MS.error = a ? a.error : NO_ANSWER; drawMeasure(); return; }
+      MS.box = a;
+      var hi = a.height, rest = [];
+      for (var j = 0; j < 3; j++) { if (j !== hi) { rest.push(a.sides[j]); } }
+      rest.sort(function (p, q) { return q.cm - p.cm; });
+      fill(rest[0].cm, rest[1].cm, a.sides[hi].cm, [rest[0].off_cm, rest[1].off_cm, a.sides[hi].off_cm]);
+    });
+  }
+  /** Every weight and every code the photos showed, each once. */
+  function seenOnBox() {
+    var weights = [], codes = [], read = false, why = '', i, j;
+    for (i = 0; i < MS.faces.length; i++) {
+      var f = MS.faces[i];
+      for (j = 0; j < f.codes.length; j++) { if (codes.indexOf(f.codes[j]) < 0) { codes.push(f.codes[j]); } }
+      if (f.text && f.text.available) {
+        read = true;
+        for (j = 0; j < f.text.weights.length; j++) {
+          var w = f.text.weights[j], twice = false;
+          for (var k = 0; k < weights.length; k++) { twice = twice || (weights[k].kind === w.kind && Math.abs(weights[k].kg - w.kg) < 0.011 * w.kg); }
+          if (!twice) { weights.push(w); }
+        }
+      } else if (f.text) { why = f.text.why; }
+    }
+    return { weights: weights, codes: codes, read: read, why: why, photos: MS.faces.length };
+  }
+  function stepOfLabel(label) {
+    var steps = S && S.plan ? S.plan.steps : [];
+    for (var i = 0; i < steps.length; i++) { if (steps[i].label === label || steps[i].top === label) { return steps[i]; } }
+    return null;
+  }
+  function record() {
+    var add = MS.mode === 'add', e = entered(add);
+    if (e.problem) { MS.error = e.problem; drawMeasure(); return; }
+    MS.error = null;
+    MS.busy = 'Recording…';
+    drawMeasure();
+    var qty = typed(MS.f.qty);
+    var body = add ? { name: MS.f.name, code: MS.f.code, length_cm: e.l, width_cm: e.w, height_cm: e.h, weight_kg: e.kg, quantity: qty === null ? 0 : qty }
+      : { label: MS.label, length_cm: e.l, width_cm: e.w, height_cm: e.h, gross_kg: e.kg };
+    ask(add ? 'add_box' : 'measure', JSON.stringify(body), function (a) {
+      if (!MS) { return; }
+      MS.busy = null;
+      if (!a) { MS.error = 'The desktop program could not be reached, so this was NOT recorded. Check the connection and tap again.'; drawMeasure(); return; }
+      if (a.state && a.state.ok) { S = a.state; }
+      if (!a.ok) { MS.error = 'Not recorded. ' + (a.error || ''); drawMeasure(); return; }
+      MS.result = { text: a.message, review: !!a.review };
+      MS.at = 'done';
+      drawMeasure();
+      render();
+    });
+  }
+
+  function drawMeasure() {
+    while (over.firstChild) { over.removeChild(over.firstChild); }
+    if (!MS) { return; }
+    var kids = [], unit = MS.mode === 'unit', step = unit ? stepOfLabel(MS.label) : null;
+    var title = unit ? 'Measure ' + MS.label : 'Add a box';
+    function button(cls, t, text, click, off) { return h('button', { 'class': 'btn ' + cls, type: 'button', 'data-t': t, disabled: !!off, click: click }, text); }
+    var cancel = button('', 'm-cancel', MS.at === 'done' ? 'Done' : 'Cancel', stopMeasure);
+    kids.push(h('div', { 'class': 'eyebrow', text: MS.at === 'check' ? title + ' · photo ' + MS.faces.length + ' of 2' : title }));
+    if (MS.busy) {
+      kids.push(h('div', { 'class': 'label', text: MS.busy }), h('p', { 'class': 'facts', text: 'This takes a few seconds.' }));
+    } else if (unit && (!step || !step.measure) && MS.at !== 'done') {
+      kids.push(h('div', { 'class': 'label', text: 'Not from the phone' }));
+      kids.push(call('warn', null, step ? step.measure_no : MS.label + ' is not a move of the plan any more.'));
+    } else if (MS.at === 'intro' || MS.at === 'second') {
+      var second = MS.at === 'second';
+      kids.push(h('div', { 'class': 'label', text: second ? 'Now a face beside it' : 'Photograph one face' }));
+      if (second && MS.faces[0] && MS.faces[0].size) {
+        kids.push(call('ok', null, 'The first face measures ' + lengthText(MS.faces[0].size.a_cm, true) + ' × ' + lengthText(MS.faces[0].size.b_cm) + '.'));
+      }
+      kids.push(h('ol', { 'class': 'how' }, second ? [
+        h('li', { text: 'Move the measuring card to a face that meets the first one in an edge: flat on it, nothing over its black frame.' }),
+        h('li', { text: 'Photograph that whole face with the card on it. All four corners of the face must be in the picture.' })] : [
+        h('li', { text: 'Put the printed measuring card flat on a face of the ' + (unit ? 'pallet' : 'box') + ': no fold, nothing over its black frame.' }),
+        h('li', { text: 'Photograph the whole face with the card on it, as straight on as you can. All four corners of the face must be in the picture.' }),
+        h('li', { text: 'Then the same for a face beside it. Two faces give length, width and height.' })]));
+      if (!second) { kids.push(h('p', { 'class': 'note', text: 'The card is printed from the desktop program: Loading Mode, Loader’s phone, Measuring card. Without it a photo has no scale.' })); }
+      if (MS.error) { kids.push(h('div', { 'data-t': 'm-error' }, call('danger', null, MS.error))); }
+      kids.push(h('button', { 'class': 'btn big', type: 'button', 'data-t': 'm-photo', click: function () { picker.click(); } },
+        h('span', null, [second ? 'Take photo 2 of 2' : 'Take photo 1 of 2', h('small', { text: 'opens the camera' })])));
+      if (second) { kids.push(button('', 'm-one', 'Only this one face: I type the third side', toSummary)); }
+      kids.push(button('', 'm-type', 'Type the size instead', function () { MS.faces = []; toSummary(); }));
+    } else if (MS.at === 'check') {
+      var face = MS.faces[MS.faces.length - 1];
+      kids.push(h('div', { 'class': 'label', text: face.card ? 'Is this the face?' : 'No measuring card' }));
+      kids.push(h('div', { 'class': 'shotbox' }, photoView(face)));
+      if (!face.card) {
+        kids.push(h('div', { 'data-t': 'm-refused' }, call('danger', null, face.refused || 'The measuring card was not found in the photo.')));
+      } else {
+        kids.push(h('p', { 'class': 'facts', 'data-t': 'm-size' }, face.asking ? 'Measuring…' : face.size
+          ? [h('b', { text: lengthText(face.size.a_cm, true) + ' × ' + lengthText(face.size.b_cm) }), ' · may be off by ' + lengthText(face.size.a_off_cm, true) + ' and ' + lengthText(face.size.b_off_cm)]
+          : (face.sizeError || 'These corners cannot be measured.')));
+        if (!face.sure && !face.moved) { kids.push(h('div', { 'data-t': 'm-doubt' }, call('warn', 'Place the corners yourself', (face.why ? face.why + ' ' : '') + 'The outline is a guess here.'))); }
+        var notes = face.size ? face.size.notes : [];
+        for (var i = 0; i < notes.length; i++) { kids.push(call(face.size.rough ? 'danger' : 'warn', null, notes[i])); }
+        kids.push(h('p', { 'class': 'note', text: 'The yellow outline must lie on the four corners of the face the card is on. Drag a corner to move it; the circle shows it enlarged. The green square is the card.' }));
+        kids.push(button('accent', 'm-use', MS.faces.length === 1 ? 'The outline is right: next face' : 'The outline is right', function () {
+          if (MS.faces.length === 1) { MS.at = 'second'; MS.error = null; drawMeasure(); } else { toSummary(); }
+        }, !face.size || face.asking));
+      }
+      if (MS.error) { kids.push(h('div', { 'data-t': 'm-error' }, call('danger', null, MS.error))); }
+      kids.push(button('', 'm-again', 'Take this photo again', function () { MS.error = null; picker.click(); }));
+      kids.push(button('', 'm-type', 'Type the size instead', function () { MS.faces = []; toSummary(); }));
+    } else if (MS.at === 'sum') {
+      var seen = seenOnBox(), lu = lengthUnit(), i2;
+      kids.push(h('div', { 'class': 'label', text: unit ? 'Size of ' + MS.label : 'The box' }));
+      if (MS.box && !MS.box.agree) { kids.push(h('div', { 'data-t': 'm-disagree' }, call('danger', 'The two photos do not agree', MS.box.note))); }
+      if (seen.photos === 0) { kids.push(h('p', { 'class': 'note', text: 'Typed, not measured from a photo.' })); }
+      function off(i) { return MS.off[i] === null || MS.off[i] === undefined ? null : 'from the photo, may be off by ' + lengthText(MS.off[i]); }
+      kids.push(h('div', { 'class': 'fields' }, [field('Length (' + lu + ')', 'l', off(0), checkPlan), field('Width (' + lu + ')', 'w', off(1), checkPlan),
+        field(unit ? 'Height with the pallet (' + lu + ')' : 'Height (' + lu + ')', 'h', off(2), checkPlan)]));
+      kids.push(h('button', { 'class': 'mini', type: 'button', 'data-t': 'm-turn', text: 'Another side is the height', click: function () {
+        var f = MS.f, l = f.l, o = MS.off;
+        f.l = f.w; f.w = f.h; f.h = l;
+        MS.off = [o[1], o[2], o[0]];
+        drawMeasure();
+        checkPlan();
+      } }));
+      if (unit && step && step.dims) { kids.push(h('p', { 'class': 'facts', text: 'In the plan now: ' + step.dims })); }
+      // the weight: only what is printed on the box, and only when the loader takes it
+      var wl = 'Gross weight (' + weightUnit() + '), only if it is on the ' + (unit ? 'pallet' : 'box');
+      kids.push(h('div', { 'class': 'fields' }, field(wl, 'kg', null, checkPlan)));
+      for (i2 = 0; i2 < seen.weights.length; i2++) {
+        (function (w) {
+          var says = w.kind === 'gross' ? 'Gross weight' : w.kind === 'net' ? 'NET weight, not the gross weight' : 'A weight; the box does not say which';
+          kids.push(h('button', { 'class': 'found', type: 'button', 'data-t': 'm-weight', click: function () { MS.f.kg = weightText(w.kg, true); drawMeasure(); checkPlan(); } },
+            [h('b', { text: says + ': ' + w.value + ' ' + w.unit + (w.unit === weightUnit() ? '' : ' = ' + weightText(w.kg)) }), h('span', { text: 'Read on the box: “' + w.snippet + '”. Compare it with the box before you tap: a decimal point is easily lost in reading.' })]));
+        })(seen.weights[i2]);
+      }
+      if (seen.photos > 0 && !seen.read) { kids.push(h('p', { 'class': 'note', 'data-t': 'm-notext', text: 'The text on the box was not read: ' + (seen.why || 'the desktop program could not.') + ' Type the weight if it is printed on the box.' })); }
+      else if (seen.photos > 0 && !seen.weights.length) { kids.push(h('p', { 'class': 'note', 'data-t': 'm-noweight', text: 'No weight with its unit was found in the text on the photos. Nothing is assumed: leave it empty, or type what is printed.' })); }
+      if (!unit) {
+        kids.push(h('div', { 'class': 'fields' }, [h('div', { 'class': 'wide' }, field('Name', 'name', 'as it will stand in the freight list')), field('Code or SKU', 'code', null), field('How many of this size', 'qty', null)]));
+      }
+      for (i2 = 0; i2 < seen.codes.length; i2++) {
+        (function (code) {
+          var of = stepOfLabel(code);
+          if (unit) {
+            if (of && of.label !== MS.label && of.top !== MS.label) { kids.push(call('danger', 'Is this the right pallet?', 'The code in the photo says ' + code + ', not ' + MS.label + '.')); }
+          } else if (of) {
+            kids.push(call('warn', code + ' is in the plan', 'The code in the photo is the label of step ' + of.n + '. A pallet of the plan is measured from its step, not added as a box.'));
+          } else {
+            kids.push(h('button', { 'class': 'found', type: 'button', 'data-t': 'm-code', click: function () { MS.f.code = code; if (!MS.f.name) { MS.f.name = code; } drawMeasure(); } },
+              [h('b', { text: 'Code on the box: ' + code }), h('span', { text: 'Tap to use it as the code.' })]));
+          }
+        })(seen.codes[i2]);
+      }
+      if (unit && MS.check) { kids.push(h('div', { 'data-t': 'm-check' }, call(MS.check.tone, null, MS.check.text))); }
+      if (!unit && S && S.plan) { kids.push(call('plain', null, 'A new box is not in the approved plan. The plan has to be made again on the desktop to take it in.')); }
+      if (MS.error) { kids.push(h('div', { 'data-t': 'm-error' }, call('danger', null, MS.error))); }
+      kids.push(button('accent', 'm-record', unit ? 'Use this size for ' + MS.label : 'Add to the freight list', record));
+      kids.push(button('', 'm-restart', 'Start again with the camera', function () { startMeasure(MS.mode, unit ? step : null); }));
+    } else if (MS.at === 'done') {
+      kids.push(h('div', { 'class': 'label', text: 'Recorded' }));
+      kids.push(h('div', { 'data-t': 'm-done' }, call(MS.result.review ? 'warn' : 'ok', null, MS.result.text)));
+    }
+    if (!MS.busy) { kids.push(cancel); }
+    over.appendChild(h('div', { 'class': 'veil', 'data-t': 'measure' }, h('div', { 'class': 'sheet tall', role: 'dialog' }, kids)));
+  }
+  /** Freight that stands there and is in no list: measured and added from here. */
+  function addBoxSection() {
+    if (OFFLINE) {
+      return h('section', { 'data-t': 'no-camera' }, h('p', { 'class': 'note', text: 'Measuring with the camera needs the desktop program to look at the photo. It is not part of this saved copy.' }));
+    }
+    return h('section', { 'data-t': 'add-box' }, [h('h2', { text: 'A box that is not in the list?' }),
+      h('button', { 'class': 'btn', type: 'button', 'data-t': 'add', disabled: conn.gone, click: function () { startMeasure('add', null); } }, 'Add a box: measure it with the camera'),
+      h('p', { 'class': 'note', text: 'Two photos with the measuring card on the box give its size. It is added to the freight list on the desktop.' })]);
+  }
+
   function render() {
     if (V.gesture) { V.pending = true; return; }            // not under the loader's fingers: when they are lifted
     var old = document.getElementById('plot');
@@ -1306,11 +1807,12 @@ svg text.wall { fill: var(--muted-fg); font-weight: 500; }
     var kids = [header(M), banners(M)];
     if (!M) {
       kids.push(h('section', null, call('plain', 'Nothing to load yet', S.message || S.error || '')));
+      if (S.ok) { kids.push(addBoxSection()); }
     } else {
       kids.push(M.next ? [airbagsDue(M), nextCard(M)] : [nextCard(M), airbagsDue(M)]);
       if (ui.refusal && !M.next) { kids.push(h('div', { 'class': 'banner', 'data-t': 'refusal' }, call('danger', ui.refusal.title, ui.refusal.text))); }
       if (ui.flash) { kids.push(h('div', { 'class': 'banner', 'data-t': 'flash' }, call('ok', null, ui.flash))); }
-      kids.push(drawing(M), mistakes(M), airbagList(M), stepList(M));
+      kids.push(drawing(M), mistakes(M), airbagList(M), stepList(M), addBoxSection());
       kids.push(h('div', { 'class': 'safety', 'data-t': 'safety', text: S.notice || '' }));
     }
     kids.push(h('p', { 'class': 'note', 'data-t': 'footer', text: OFFLINE ? LOCAL_ONLY + '.' : 'WarehouseCube · the plan comes from the desktop program and is checked there.' }));

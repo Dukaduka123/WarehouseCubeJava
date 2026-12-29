@@ -272,6 +272,133 @@ class PhoneLinkTest {
     }
 
     @Test
+    void aMeasurementFromThePhoneIsTheOneOfThePalletsScreen() throws Exception {
+        bench = program("measure");
+        other = program("measure-window");
+        String url = start(bench);
+        Map<String, Object> step = Docs.maps(Docs.map(get(url + "state"), "plan"), "steps").get(0);
+        String label = Docs.str(step, "label");
+        assertEquals(Boolean.TRUE, step.get("measure"), String.valueOf(step.get("measure_no")));
+        Map<String, Object> planned = Docs.map(step, "size_cm");
+        double l = Docs.num(planned, "l"), w = Docs.num(planned, "w"), h = Docs.num(planned, "h");
+        String before = timeless(bench.project());
+
+        // asked first what the plan would say: nothing is recorded by asking
+        Map<String, Object> asked = post(url + "measure", Docs.of("label", label, "length_cm", l + 6, "width_cm", w, "height_cm", h + 3, "check", true));
+        assertEquals(Boolean.TRUE, asked.get("ok"), String.valueOf(asked.get("error")));
+        assertEquals(Boolean.TRUE, asked.get("review"));
+        String warned = Docs.str(asked, "message");
+        assertTrue(warned.startsWith("The plan will need review on the desktop before loading goes on: "), warned);
+        assertTrue(warned.contains("The size of " + label + " changed."), warned);
+        assertEquals(before, timeless(bench.project()), "asking changes nothing");
+        assertNull(Docs.map(pallet(bench, label), "measured"));
+
+        // the window: the measured fields of the Pallets screen
+        Map<String, Object> measured = Docs.of("length_cm", l + 6, "width_cm", w, "height_cm", h + 3, "gross_kg", null);
+        assertTrue(other.act(Docs.of("type", "pallet_update", "label", label, "patch", Docs.of("measured", measured))));
+        // the phone
+        Map<String, Object> answer = post(url + "measure", Docs.of("label", label, "length_cm", l + 6, "width_cm", w, "height_cm", h + 3));
+        assertEquals(Boolean.TRUE, answer.get("ok"), String.valueOf(answer.get("error")));
+        assertEquals(timeless(other.project()), timeless(bench.project()), "the project is changed exactly as by the window");
+        assertEquals(l + 6, Docs.num(Docs.map(pallet(bench, label), "measured"), "length_cm"));
+        assertEquals(Boolean.TRUE, answer.get("review"));
+        String said = Docs.str(answer, "message");
+        assertTrue(said.startsWith("The measured size of " + label + " is recorded. The plan now needs review on the desktop before loading goes on: "), said);
+        assertTrue(said.contains("The size of " + label + " changed."), said);
+        // and loading does not go on by the phone either, as it does not in the window
+        Map<String, Object> refused = post(url + "confirm", Docs.of("label", label));
+        assertEquals(Boolean.FALSE, refused.get("ok"), "a plan under review is not loaded from");
+
+        // a weight that is sent is recorded with the size; the size that was measured stays when only it is sent again
+        Map<String, Object> weighed = post(url + "measure", Docs.of("label", label, "length_cm", l + 6, "width_cm", w, "height_cm", h + 3, "gross_kg", 312.5));
+        assertEquals(Boolean.TRUE, weighed.get("ok"), String.valueOf(weighed.get("error")));
+        assertEquals(312.5, Docs.num(Docs.map(pallet(bench, label), "measured"), "gross_kg"));
+        assertEquals(Boolean.TRUE, post(url + "measure", Docs.of("label", label, "length_cm", l + 5, "width_cm", w, "height_cm", h + 3)).get("ok"));
+        assertEquals(312.5, Docs.num(Docs.map(pallet(bench, label), "measured"), "gross_kg"), "a weight that was measured is not lost by a photo");
+        assertEquals(l + 5, Docs.num(Docs.map(pallet(bench, label), "measured"), "length_cm"));
+    }
+
+    @Test
+    void aMeasurementThatCannotBeRightOrHasNoPalletIsRefused() throws Exception {
+        bench = program("measure-refused");
+        String url = start(bench);
+        String before = timeless(bench.project());
+        Map<String, Object> size = Docs.of("length_cm", 120.0, "width_cm", 100.0, "height_cm", 150.0);
+        assertEquals("The request names no pallet.", post(url + "measure", size).get("error"));
+        assertEquals("NOPE is not a move of the plan.", post(url + "measure", Docs.merge(size, Docs.of("label", "NOPE"))).get("error"));
+        assertEquals("Length, width and height are needed: all three.", post(url + "measure", Docs.of("label", "PLT-001", "length_cm", 120.0)).get("error"));
+        assertEquals("Length, width and height are needed: all three.",
+                post(url + "measure", Docs.of("label", "PLT-001", "length_cm", "120", "width_cm", 100.0, "height_cm", 150.0)).get("error"));
+        String tooLarge = Docs.str(post(url + "measure", Docs.merge(size, Docs.of("label", "PLT-001", "height_cm", 4000.0))), "error");
+        assertTrue(tooLarge.startsWith("A side of 4000 cm cannot be right"), tooLarge);
+        assertTrue(Docs.str(post(url + "measure", Docs.merge(size, Docs.of("label", "PLT-001", "width_cm", 0.0))), "error").contains("cannot be right"));
+        assertEquals("That weight cannot be right.", post(url + "measure", Docs.merge(size, Docs.of("label", "PLT-001", "gross_kg", -3.0))).get("error"));
+        assertEquals("That weight cannot be right.", post(url + "measure", Docs.merge(size, Docs.of("label", "PLT-001", "gross_kg", "35"))).get("error"));
+        assertEquals(before, timeless(bench.project()), "nothing is recorded");
+
+        // a pallet that is loaded is not measured any more
+        assertEquals(Boolean.TRUE, post(url + "confirm", Docs.of("label", "PLT-001")).get("ok"));
+        Map<String, Object> step = Docs.maps(Docs.map(get(url + "state"), "plan"), "steps").get(0);
+        assertEquals(Boolean.FALSE, step.get("measure"));
+        assertEquals("PLT-001 is recorded as loaded. A pallet is measured before it is loaded.", step.get("measure_no"));
+        String loaded = timeless(bench.project());
+        assertEquals(step.get("measure_no"), post(url + "measure", Docs.merge(size, Docs.of("label", "PLT-001"))).get("error"));
+        assertEquals(step.get("measure_no"), post(url + "measure", Docs.merge(size, Docs.of("label", "PLT-001", "check", true))).get("error"));
+        assertEquals(loaded, timeless(bench.project()));
+
+        // what the other kinds of move are told
+        assertNull(PhoneState.measureRefusal("PLT-002", "ready", null));
+        assertTrue(PhoneState.measureRefusal("PLT-002", "ready", "PLT-003").contains("banded on top"));
+        assertTrue(PhoneState.measureRefusal("Line 4", "loose", null).contains("loose freight"));
+        assertTrue(PhoneState.measureRefusal("PLT-009", "forecast", null).contains("not built yet"));
+        assertTrue(PhoneState.measureRefusal("PLT-009", "consolidated", null).contains("does not exist yet"));
+        assertTrue(PhoneState.measureRefusal("PLT-009", "in_packing", null).contains("still in packing"));
+    }
+
+    @Test
+    void aBoxFromThePhoneIsALineOfTheFreightList() throws Exception {
+        bench = program("add-box");
+        String url = start(bench);
+        int lines = Docs.maps(bench.project(), "lines").size();
+        Map<String, Object> box = Docs.of("name", " Crate of fittings ", "code", "FIT-77", "length_cm", 61.2, "width_cm", 40.4, "height_cm", 35.0, "weight_kg", 16.1, "quantity", 2.0);
+        Map<String, Object> answer = post(url + "add_box", box);
+        assertEquals(Boolean.TRUE, answer.get("ok"), String.valueOf(answer.get("error")));
+        List<Map<String, Object>> now = Docs.maps(bench.project(), "lines");
+        assertEquals(lines + 1, now.size());
+        Map<String, Object> line = now.get(now.size() - 1);
+        assertEquals("Crate of fittings", line.get("name"));
+        assertEquals("FIT-77", line.get("sku"));
+        assertEquals(61.2, Docs.num(line, "length_cm"));
+        assertEquals(40.4, Docs.num(line, "width_cm"));
+        assertEquals(35.0, Docs.num(line, "height_cm"));
+        assertEquals(16.1, Docs.num(line, "weight_kg"));
+        assertEquals(2.0, Docs.num(line, "quantity"));
+        assertTrue(Docs.str(line, "description").startsWith("Measured with the camera of the loader's phone on "), Docs.str(line, "description"));
+        // a line as the Freight screen makes it: the same fields, no others
+        assertEquals(com.warehousecube.ui.lib.Project.newLine(Docs.of()).keySet(), line.keySet());
+        String said = Docs.str(answer, "message");
+        assertTrue(said.startsWith("Crate of fittings is added to the freight list: "), said);
+        assertTrue(said.contains("2 pieces") && said.contains("It is not in the loading plan"), said);
+
+        // without a weight: none is made up
+        assertEquals(Boolean.TRUE, post(url + "add_box", Docs.of("name", "Bare box", "length_cm", 30.0, "width_cm", 20.0, "height_cm", 25.0)).get("ok"));
+        now = Docs.maps(bench.project(), "lines");
+        assertEquals(lines + 2, now.size());
+        assertEquals(com.warehousecube.ui.lib.Project.newLine(Docs.of()).get("weight_kg"), now.get(now.size() - 1).get("weight_kg"), "as an empty line has it");
+        assertEquals(1.0, Docs.num(now.get(now.size() - 1), "quantity"));
+
+        // refused, and nothing added
+        assertEquals("Give the box a name, so that it can be found in the freight list.",
+                post(url + "add_box", Docs.of("name", "  ", "length_cm", 30.0, "width_cm", 20.0, "height_cm", 25.0)).get("error"));
+        assertEquals("Length, width and height are needed: all three.", post(url + "add_box", Docs.of("name", "Box", "length_cm", 30.0)).get("error"));
+        assertEquals("The quantity is a whole number from 1 to 9999.",
+                post(url + "add_box", Docs.of("name", "Box", "length_cm", 30.0, "width_cm", 20.0, "height_cm", 25.0, "quantity", 0.0)).get("error"));
+        assertEquals("That weight cannot be right.",
+                post(url + "add_box", Docs.of("name", "Box", "length_cm", 30.0, "width_cm", 20.0, "height_cm", 25.0, "weight_kg", 0.0)).get("error"));
+        assertEquals(lines + 2, Docs.maps(bench.project(), "lines").size());
+    }
+
+    @Test
     void offMeansThePortIsClosed() throws Exception {
         bench = program("off");
         PhoneLink link = bench.link();

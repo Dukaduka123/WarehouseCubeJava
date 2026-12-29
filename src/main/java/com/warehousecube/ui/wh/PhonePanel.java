@@ -55,6 +55,11 @@ public final class PhonePanel {
     private final Callout failed = new Callout(Tone.DANGER, "It could not be switched on").tid("phone-error");
     private final VBox shown = new VBox(12);
     private final Btn save = new Btn("Save page for offline use", Lucide.DOWNLOAD).variant(Btn.Variant.OUTLINE).tid("phone-save-offline");
+    static final String CARD = "For measuring with the phone's camera: a square of 150 mm with a code, which gives a photo its scale. Print it "
+            + "at 100 % (actual size, not fitted to the page) and check the 100 mm line on it with a ruler. The loader lays it flat on the "
+            + "face that is photographed.";
+    private final Btn cardLetter = new Btn("Measuring card · Letter", Lucide.DOWNLOAD).variant(Btn.Variant.OUTLINE).tid("phone-card-letter");
+    private final Btn cardA4 = new Btn("Measuring card · A4", Lucide.DOWNLOAD).variant(Btn.Variant.OUTLINE).tid("phone-card-a4");
     private String drawn;
 
     private PhonePanel(Store store) {
@@ -135,7 +140,16 @@ public final class PhonePanel {
         });
         save.setMaxWidth(Double.MAX_VALUE);
         VBox offline = new VBox(8, Ui.hline(), save, Ui.wrapped(OFFLINE, "text-xs text-muted-foreground"));
-        VBox all = new VBox(14, row, failed, shown, offline, new SafetyNote());
+        for (Btn card : List.of(cardLetter, cardA4)) {
+            card.onClick(() -> {
+                card.disabled(true);
+                link.saveCard(card == cardA4 ? "a4" : "letter").finallyDo(() -> card.disabled(false));
+            });
+            card.setMaxWidth(Double.MAX_VALUE);
+        }
+        HBox cards = new HBox(8, Ui.grow(cardLetter), Ui.grow(cardA4));
+        VBox measuring = new VBox(8, Ui.hline(), cards, Ui.wrapped(CARD, "text-xs text-muted-foreground"));
+        VBox all = new VBox(14, row, failed, shown, measuring, offline, new SafetyNote());
         WhStyles.add(all);
         all.setFillWidth(true);
         return all;

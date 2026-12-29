@@ -48,6 +48,12 @@ class PhoneServerTest {
         @Override
         public Map<String, Object> act(String what, Map<String, Object> request) {
             asked.add(what + " " + Json.dumps(request));
+            if ("measure".equals(what)) {
+                return Py.dict("ok", true, "message", "The plan will need review.", "review", true, "secret", "not for the phone");
+            }
+            if ("add_box".equals(what)) {
+                return Py.dict("ok", true, "message", "Added.");
+            }
             if ("confirm".equals(what) && "PLT-001".equals(request.get("label"))) {
                 version = "v2";
                 return Py.dict("ok", true, "message", "PLT-001 is confirmed as loaded (step 1).");
@@ -152,8 +158,97 @@ class PhoneServerTest {
         assertEquals(405, send("POST", p, "{}").statusCode());
         assertEquals(405, send("PUT", p + "confirm", "{\"label\":\"PLT-001\"}").statusCode());
         assertEquals(405, send("DELETE", p + "state", null).statusCode());
-        assertEquals(List.of("confirm", "undo", "problem"), PhoneServer.ACTIONS);
+        assertEquals(List.of("confirm", "undo", "problem", "measure", "add_box"), PhoneServer.ACTIONS);
+        // a photo is sent, never fetched
+        for (String rest : PhoneServer.PHOTO) {
+            HttpResponse<String> r = get(p + rest);
+            assertEquals(405, r.statusCode(), rest);
+            assertEquals("POST", r.headers().firstValue("Allow").orElse(""));
+            assertEquals(404, send("POST", "/l/" + "x".repeat(22) + "/" + rest, "{}").statusCode(), "not without the token: " + rest);
+            assertEquals(404, send("POST", p + rest + "/x", "{}").statusCode());
+        }
+        assertEquals(404, send("POST", p + "measure/", "{}").statusCode());
+        assertEquals(404, send("POST", p + "measure/card", "{}").statusCode());
         assertTrue(desk.asked.isEmpty());
+    }
+
+    private HttpResponse<String> sendBytes(String path, byte[] body) throws IOException, InterruptedException {
+        return client.send(HttpRequest.newBuilder(URI.create(host + path)).POST(HttpRequest.BodyPublishers.ofByteArray(body)).build(),
+                HttpResponse.BodyHandlers.ofString());
+    }
+
+    @Test
+    void aPhotoMayBeLargeAndIsAnsweredWithoutTheDesk() throws Exception {
+        java.util.function.Function<java.awt.image.BufferedImage, BoxText.Read> before = PhotoMeasure.reader;
+        PhotoMeasure.reader = image -> new BoxText.Read(true, "", List.of("GW 12 kg"));
+        try {
+            MeasureScene scene = new MeasureScene();
+            scene.noise = 6;                             // grain makes the file large: far more than a request may be
+            byte[] photo = scene.photo();
+            assertTrue(photo.length > 20 * PhoneServer.MAX_BODY, "a photo of " + photo.length + " bytes");
+            HttpResponse<String> r = sendBytes(server.path() + "measure/photo", photo);
+            assertEquals(200, r.statusCode());
+            assertEquals("application/json", r.headers().firstValue("Content-Type").orElse(""));
+            Map<String, Object> answer = doc(r);
+            assertEquals(Boolean.TRUE, answer.get("ok"));
+            assertEquals(150.0, ((Number) Py.map(answer.get("card")).get("side_mm")).doubleValue());
+            assertEquals(4, ((List<?>) Py.map(answer.get("face")).get("corners")).size());
+            assertEquals(12.0, ((Number) Py.map(((List<?>) Py.map(answer.get("text")).get("weights")).get(0)).get("kg")).doubleValue());
+            assertFalse(answer.containsKey("state"), "a photo changes nothing: no plan comes back with it");
+
+            // the corners moved, and two faces put together: small questions
+            String size = Json.dumps(Py.dict("side_mm", 150.0, "card", Py.map(answer.get("card")).get("corners"), "corners", Py.map(answer.get("face")).get("corners")));
+            Map<String, Object> sized = doc(send("POST", server.path() + "measure/size", size));
+            assertEquals(Boolean.TRUE, sized.get("ok"), String.valueOf(sized));
+            Map<String, Object> box = doc(send("POST", server.path() + "measure/box", Json.dumps(Py.dict("faces", List.of(sized, sized)))));
+            assertEquals(Boolean.TRUE, box.get("ok"), String.valueOf(box));
+            assertEquals(3, ((List<?>) box.get("sides")).size());
+
+            // what is no picture
+            Map<String, Object> bad = doc(sendBytes(server.path() + "measure/photo", "this is not a photo".getBytes()));
+            assertEquals(Boolean.FALSE, bad.get("ok"));
+            assertFalse(String.valueOf(bad.get("error")).isEmpty());
+            assertEquals(Boolean.FALSE, doc(sendBytes(server.path() + "measure/photo", new byte[0])).get("ok"));
+            // a picture without the card: an answer that says so
+            scene.card = false;
+            Map<String, Object> none = doc(sendBytes(server.path() + "measure/photo", scene.photo()));
+            assertEquals(Boolean.TRUE, none.get("ok"));
+            assertEquals("no_card", Py.map(none.get("refused")).get("code"));
+        } finally {
+            PhotoMeasure.reader = before;
+        }
+        assertTrue(desk.asked.isEmpty(), "the desk is not asked about photos");
+    }
+
+    @Test
+    void onlyThePhotoItselfMayBeLarge() throws Exception {
+        HttpResponse<String> r = sendBytes(server.path() + "measure/photo", new byte[PhotoMeasure.MAX_PHOTO + 1]);
+        assertEquals(413, r.statusCode());
+        assertEquals("The photo is too large.", doc(r).get("error"));
+        String large = "{\"faces\": \"" + "x".repeat(PhoneServer.MAX_BODY) + "\"}";
+        for (String rest : List.of("measure/size", "measure/box", "measure", "add_box")) {
+            assertEquals(413, send("POST", server.path() + rest, large).statusCode(), rest);
+        }
+        for (String rest : List.of("measure/size", "measure/box")) {
+            assertEquals(400, send("POST", server.path() + rest, "not json").statusCode(), rest);
+            assertEquals(400, send("POST", server.path() + rest, "[1]").statusCode(), rest);
+            Map<String, Object> empty = doc(send("POST", server.path() + rest, "{}"));
+            assertEquals(Boolean.FALSE, empty.get("ok"));
+            assertEquals("The request could not be read.", empty.get("error"));
+        }
+        assertTrue(desk.asked.isEmpty());
+    }
+
+    @Test
+    void aMeasurementGoesToTheDeskAndSaysWhatThePlanSays() throws Exception {
+        Map<String, Object> answer = doc(send("POST", server.path() + "measure", "{\"label\": \"PLT-001\", \"length_cm\": 120, \"check\": true}"));
+        assertEquals(Boolean.TRUE, answer.get("ok"));
+        assertEquals("The plan will need review.", answer.get("message"));
+        assertEquals(Boolean.TRUE, answer.get("review"));
+        assertFalse(answer.containsKey("secret"), "nothing else of the desk's answer is passed on");
+        assertEquals(Boolean.TRUE, doc(send("POST", server.path() + "add_box", "{\"name\": \"Crate\"}")).get("ok"));
+        assertEquals(2, desk.asked.size());
+        assertTrue(desk.asked.get(0).startsWith("measure {"), desk.asked.get(0));
     }
 
     @Test

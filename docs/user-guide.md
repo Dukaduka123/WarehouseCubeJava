@@ -909,6 +909,64 @@ ticks the step on that phone, in the order of the plan, and nothing reaches the 
 the pallets in Loading Mode afterwards. A later change of the plan is not in a file saved
 earlier: save it again.
 
+**Measuring with the phone's camera.** The loader can measure a pallet or a box with two photos.
+A photo by itself has no scale, so a printed *measuring card* must lie on the face that is
+photographed: a black square frame of 150 mm with a code in it.
+
+* *Printing the card.* In the dialog *Loader's phone*, *Measuring card · Letter* or *Measuring
+  card · A4* saves a one-page PDF. Print it at 100 % (*actual size*, not *fit to page*) and check
+  it with a ruler: the page has a line of exactly 100 mm and one of exactly 4 in. If they are not
+  that long, every measurement will be wrong by the same share. Cut the card out along the dotted
+  line or use the whole sheet; glue it on cardboard so that it stays flat.
+* *Measuring a pallet of the plan.* On the card of the next step tap *Measure <label> with the
+  camera*. Lay the card flat on one face, photograph the whole face with the card on it (all four
+  corners of the face in the picture, as straight on as possible), and wait a few seconds. The
+  page shows the photo with a yellow outline on the face, the card marked in green, and the two
+  sides it measures with how far each may be off. Check that the outline lies on the four corners
+  of the face. If it does not, drag a corner; a circle shows the place enlarged. The program
+  proposes the outline and often gets it wrong on taped, printed or cluttered faces, so this
+  check is not optional. When the program doubts its own outline it says *Place the corners
+  yourself*. Then tap *The outline is right: next face*, move the card to a face that meets the
+  first in an edge, and do the same. The summary shows length, width and height (*Another side is
+  the height* turns them), what the plan has now, and what the plan will say to the new size.
+  Nothing is recorded until *Use this size for <label>* is tapped.
+* *What it does to the plan.* The size is recorded exactly as if it were typed into the measured
+  fields of the pallet in Pallets. If it differs from the size the plan was approved with, the
+  plan needs review, as after any such change: loading does not go on, on the phone or in the
+  window, until the plan is made and approved again on the desktop (section 7, *Review and
+  replanning*). The page says so before the tap and after it.
+* *Adding a box.* *Add a box: measure it with the camera*, lower on the page, measures a box in
+  the same way and adds it to the freight list as a new line, with a name, an optional code,
+  the quantity, and the description *Measured with the camera of the loader's phone on <date>*.
+  A box added like this is not in the approved plan; the plan has to be made again to take it in.
+* *The weight.* A weight is never measured or estimated. If the photos show text with a weight
+  and its unit (*GROSS WT: 35.5 LB*, *G.W. 16 kg*, *Net 14 kg*), the page offers it with the text
+  it was read from, and says whether the text calls it gross or net. Compare it with the box
+  before tapping it: text recognition can lose a decimal point. The weight field can also be
+  typed, or left empty. Reading text uses the text recognition of Windows; where Windows has no
+  language installed for it, the page says so and the size is still measured.
+* *A code on the box.* A barcode or QR code in the photo is offered as the code of a new box. If
+  it is the label of another pallet of the plan, the page warns.
+* *Without the card, or when a photo does not work.* *Type the size instead* opens the same
+  summary with empty fields. *Only this one face* uses one photo and leaves the third side to be
+  typed.
+* *How exact it is.* With the card printed at the right size, lying flat, and the corners placed
+  well, the sides are usually within a few millimetres on a carton and within one to two
+  centimetres on a pallet face; the page states the allowance for each side, which grows when the
+  card is small in the picture or seen at a slant. The program refuses to measure when the card
+  is too small in the photo (under about 60 pixels) or seen too much from the side (over about
+  60°). Not covered by the allowance: a card printed at the wrong scale, a card that is bent or
+  not on the face, a bulging or leaning face (a photo measures the flat face the card lies on),
+  and the distortion of a wide-angle lens near the edge of the picture. A pallet that must fit
+  to the centimetre should be checked with a tape measure.
+* *What cannot be measured from the phone.* A stack that goes in banded (measure each pallet
+  before banding, in Pallets), loose freight (its size is the size in the freight list), a pallet
+  that is not built or still in packing, and a pallet already recorded as loaded. The page gives
+  the reason. The saved offline page cannot measure at all, because the photo is looked at by the
+  desktop program.
+* *Photos are not kept.* A photo is sent to the desktop program, looked at, and discarded. It is
+  not stored in the project or anywhere else.
+
 The phone shows the planning-aid notice of every screen. It never says that a load is safe.
 
 ---

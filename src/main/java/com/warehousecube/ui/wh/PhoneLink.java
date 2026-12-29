@@ -3,6 +3,8 @@ package com.warehousecube.ui.wh;
 import com.warehousecube.app.PhoneServer;
 import com.warehousecube.ui.lib.Docs;
 import com.warehousecube.ui.lib.Js;
+import com.warehousecube.ui.lib.Project;
+import com.warehousecube.ui.lib.Units;
 import com.warehousecube.ui.state.Api;
 import com.warehousecube.ui.state.AppState;
 import com.warehousecube.ui.state.Promise;
@@ -255,6 +257,20 @@ public final class PhoneLink implements PhoneServer.Desk {
         });
     }
 
+    /** Save the measuring card as a page to print; the path it was saved to, null when cancelled. */
+    public Promise<String> saveCard(String paper) {
+        return store.api().call("measure_card", Docs.of("paper", paper)).then(answer -> {
+            String saved = Docs.str(answer, "saved");
+            if (saved != null && !saved.isEmpty()) {
+                store.toasts().success("Measuring card saved", "Print it at 100 %, not fitted to the page: " + saved);
+            }
+            return saved;
+        }).rescue(e -> {
+            store.toasts().error("The measuring card could not be saved", Api.errorText(e));
+            return null;
+        });
+    }
+
     // ------------------------------------------------------------------ PhoneServer.Desk (server threads)
 
     @Override
@@ -296,6 +312,9 @@ public final class PhoneLink implements PhoneServer.Desk {
 
     /** The pallet action a request of the phone stands for; a text instead when it is refused here. Interface thread. */
     Object actionOf(String what, Map<String, Object> request) {
+        if (store.get().whJob() != null && "measure".equals(what)) {
+            return "The desktop program is calculating. Try again when it has finished.";
+        }
         String label = request.get("label") instanceof String text ? Js.trim(text) : "";
         if (label.isEmpty() || label.length() > 200) {
             return "The request names no pallet.";
@@ -330,20 +349,148 @@ public final class PhoneLink implements PhoneServer.Desk {
                 return Docs.of("type", "pallet_exception", "label", label, "reason", "hold",
                         "note", "Reported from the loader's phone" + (note.isEmpty() ? "" : ": " + note));
             }
+            case "measure": {
+                LoadingModel.Sequence seq = LoadingModel.sequence(record, pallets);
+                Map<String, Object> unit = Docs.find(seq.steps(), u -> label.equals(Vals.str(u, "label")));
+                if (unit == null) {
+                    return label + " is not a move of the plan.";
+                }
+                Map<String, Object> top = seq.topOf(unit);
+                String no = PhoneState.measureRefusal(label, Labels.showKind(unit, seq.kinds().get(label)), top == null ? null : Vals.str(top, "label"));
+                Map<String, Object> pallet = Docs.find(pallets, p -> label.equals(Vals.str(p, "label")));
+                if (no != null || pallet == null) {
+                    return no != null ? no : label + " is not a pallet of the project.";
+                }
+                Object size = sizeOf(request);
+                if (size instanceof String why) {
+                    return why;
+                }
+                double[] cm = (double[]) size;
+                Object weight = weightOf(request.get("gross_kg"));
+                if (weight instanceof String why) {
+                    return why;
+                }
+                // what was measured before stays where the phone sends nothing: a weight from the scale, say
+                Map<String, Object> before = Docs.map(pallet, "measured");
+                Map<String, Object> measured = Docs.of("length_cm", cm[0], "width_cm", cm[1], "height_cm", cm[2],
+                        "gross_kg", weight != null ? weight : before == null ? null : before.get("gross_kg"));
+                // exactly what the measured fields of the Pallets screen send
+                return Docs.of("type", "pallet_update", "label", label, "patch", Docs.of("measured", measured));
+            }
             default:
                 return "That cannot be done from the phone.";
         }
     }
 
+    /** The smallest and the largest side a measurement from the phone may have, in centimetres. */
+    static final double MIN_SIDE_CM = 1;
+    static final double MAX_SIDE_CM = 400;
+    static final double MAX_KG = 5000;
+
+    /** Length, width and height of a request in centimetres; a text when they are not three sensible sizes. */
+    static Object sizeOf(Map<String, Object> request) {
+        double[] cm = new double[3];
+        String[] keys = {"length_cm", "width_cm", "height_cm"};
+        for (int i = 0; i < 3; i++) {
+            Object v = request.get(keys[i]);
+            if (!(v instanceof Number n) || !Double.isFinite(n.doubleValue())) {
+                return "Length, width and height are needed: all three.";
+            }
+            cm[i] = Math.rint(n.doubleValue() * 100) / 100;
+            if (cm[i] < MIN_SIDE_CM || cm[i] > MAX_SIDE_CM) {
+                return "A side of " + Units.tidy(cm[i], 1) + " cm cannot be right: a size from the phone is between "
+                        + Units.tidy(MIN_SIDE_CM) + " and " + Units.tidy(MAX_SIDE_CM) + " cm.";
+            }
+        }
+        return cm;
+    }
+
+    /** The weight of a request in kilograms, null when none was sent; a text when it is no sensible weight. */
+    static Object weightOf(Object sent) {
+        if (sent == null) {
+            return null;
+        }
+        if (!(sent instanceof Number n) || !Double.isFinite(n.doubleValue()) || n.doubleValue() <= 0 || n.doubleValue() > MAX_KG) {
+            return "That weight cannot be right.";
+        }
+        return Math.rint(n.doubleValue() * 1000) / 1000;
+    }
+
+    /** What the plan says to a change, in a sentence for the loader. */
+    static String reviewSentence(Map<String, Object> review, boolean done) {
+        if (Vals.truthy(review, "needs_review")) {
+            return (done ? "The plan now needs review on the desktop before loading goes on: " : "The plan will need review on the desktop before loading goes on: ")
+                    + LoadingModel.reviewText(review);
+        }
+        return done ? "The approved plan stands as it is." : "The approved plan stands as it is with this size.";
+    }
+
+    /** Add a box that was measured on the phone to the freight list. Interface thread. */
+    private Map<String, Object> addBox(Map<String, Object> request) {
+        Object size = sizeOf(request);
+        if (size instanceof String why) {
+            return refusal(why);
+        }
+        double[] cm = (double[]) size;
+        Object weight = weightOf(request.get("weight_kg"));
+        if (weight instanceof String why) {
+            return refusal(why);
+        }
+        String name = request.get("name") instanceof String text ? Js.trim(text) : "";
+        String code = request.get("code") instanceof String text ? Js.trim(text) : "";
+        if (name.isEmpty()) {
+            return refusal("Give the box a name, so that it can be found in the freight list.");
+        }
+        if (name.length() > 120 || code.length() > 120) {
+            return refusal("The name is too long.");
+        }
+        long quantity = request.get("quantity") instanceof Number n && Double.isFinite(n.doubleValue()) ? Math.round(n.doubleValue()) : 1;
+        if (quantity < 1 || quantity > 9999) {
+            return refusal("The quantity is a whole number from 1 to 9999.");
+        }
+        AppState s = store.get();
+        String day = java.time.LocalDate.now().toString();
+        store.addLine(Project.newLine(Docs.of("name", name, "sku", code, "description", "Measured with the camera of the loader's phone on " + day + ".",
+                "length_cm", cm[0], "width_cm", cm[1], "height_cm", cm[2], "weight_kg", weight, "quantity", quantity)));
+        String lengthUnit = Store.lengthUnit(s);
+        boolean plan = Docs.map(Docs.map(s.project(), "load"), "plan") != null;
+        return Docs.of("ok", true, "message", name + " is added to the freight list: " + Units.formatDims(cm[0], cm[1], cm[2], lengthUnit)
+                + (weight == null ? ", weight not known" : ", " + Units.formatWeight((Double) weight, Store.weightUnit(s)))
+                + (quantity > 1 ? ", " + quantity + " pieces" : "") + ". "
+                + (plan ? "It is not in the loading plan: the plan has to be made again on the desktop to take it in." : "It will be in the next loading plan."));
+    }
+
     @SuppressWarnings("unchecked")
     private void perform(String what, Map<String, Object> request, CompletableFuture<Map<String, Object>> done) {
+        if ("add_box".equals(what)) {
+            done.complete(addBox(request));
+            return;
+        }
         Object action = actionOf(what, request);
         if (action instanceof String why) {
             done.complete(refusal(why));
             return;
         }
+        boolean measure = "measure".equals(what);
+        if (measure && Boolean.TRUE.equals(request.get("check"))) {
+            // only asked what would happen: the backend carries it out on a copy, and the copy is thrown away
+            store.api().whApply(Api.whProject(store.get().project()), (Map<String, Object>) action).thenRun(answer -> {
+                Map<String, Object> review = Docs.map(answer, "review");
+                done.complete(Docs.of("ok", true, "message", reviewSentence(review, false), "review", Vals.truthy(review, "needs_review")));
+            }).rescue(e -> {
+                done.complete(refusal(Api.errorText(e)));
+                return null;
+            });
+            return;
+        }
         store.whActTold((Map<String, Object>) action).thenRun(outcome -> {
             String words = outcome.message() == null ? "" : outcome.message();
+            if (measure && outcome.done()) {
+                Map<String, Object> review = Docs.map(store.get().wh(), "review");
+                done.complete(Docs.of("ok", true, "message", "The measured size of " + Vals.str((Map<String, Object>) action, "label")
+                        + " is recorded. " + reviewSentence(review, true), "review", Vals.truthy(review, "needs_review")));
+                return;
+            }
             done.complete(outcome.done() ? Docs.of("ok", true, "message", words)
                     : refusal(words.isEmpty() ? "The desktop program did not record it." : words));
         }).rescue(e -> {

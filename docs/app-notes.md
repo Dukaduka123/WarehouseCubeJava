@@ -7,7 +7,7 @@ server.
 | Class | What it is |
 |---|---|
 | `Backend` | the one method the interface calls: `String call(String method, String paramsJson)` |
-| `Api` | the backend: 32 methods (the 30 of the earlier application, `wh_airbags` and `phone_page`), every answer a JSON object with `ok` |
+| `Api` | the backend: 33 methods (the 30 of the earlier application, `wh_airbags`, `phone_page` and `measure_card`), every answer a JSON object with `ok` |
 | `Args` | reading the parts of a request (what is missing, what is of the wrong kind) |
 | `Jobs`, `Jobs.Job` | optimizations and pallet jobs in the background, with progress and cancellation |
 | `Desktop`, `FxDesktop` | the system's file dialogs, as the API sees them, and on the JavaFX window |
@@ -266,6 +266,68 @@ Without a document: `There is no plan to save for the phone.`
 
 The packaged runtime needs the module `jdk.httpserver` (`scripts/build.ps1`). The QR code of
 the address is drawn with `com.google.zxing:core` (Apache License 2.0), in `ui.wh.Qr`.
+
+## Measuring from a photo
+
+The loader's phone can send a photo of a face of a box with the measuring card on it. Everything
+is worked out in the desktop program, in plain Java; no library was added and nothing native is
+used. A page served over plain HTTP in a local network cannot open the camera as a stream, so
+the page uses a file input with `capture="environment"`, which opens the phone's camera app,
+scales the photo to at most 2,400 px on its longer side and sends it as JPEG.
+
+| Class | What it is |
+|---|---|
+| `MeasureCard` | the card: a black square frame of 150 mm (`SIDE_MM`), 10 mm thick, with a QR code of 100 mm in it that says `WCM1 150` (version 2, error correction H). `pdf(Paper)` is the page to print (Letter or A4), with a line of 100 mm and one of 4 in to check the print |
+| `Measure` | `card(gray)` finds the card: the code is read with zxing (several sizes and binarizers), its three corner marks give a first projection, and the outer edge of the frame is then located to a fraction of a pixel along each side. `size(card, corners)` is the size of a four-cornered face in the plane of the card, with an allowance for each side. `face(gray, card)` proposes the outline of the face. `codes(gray)` reads other barcodes |
+| `PhotoMeasure` | what the server answers: `photo(bytes)`, `size(request)`, `box(request)` |
+| `BoxText` | text in the photo through `Windows.Media.Ocr`, and the weights in it |
+
+Refusals of `Measure.card` (`Measure.Refused`, with a code): `no_card`, `card_unclear`
+(the frame is not found all around), `card_small` (shortest side under `MIN_CARD_PX`, 60 px),
+`card_steep` (seen more than `MAX_TILT`, 62°, from straight on). The allowance of a side is the
+root of the summed squares of what moving each corner of the card by 0.4 px and each corner of
+the face by 2 px does to it, plus 0.4 % and 1 mm. It says nothing about a card printed at the
+wrong scale, a card that is not flat on the face, or lens distortion.
+
+The outline is a proposal and nothing more. The photo is laid flat in the plane of the card,
+turned to the main direction of its edges, and from the card outward on each side the first
+long edge is taken, skipping tape and the white sheet of the card. `Face.sure` is false, with
+the reason, when an edge is weak or the face runs out of the photo. On the drawn photos of the
+tests it is right on plain faces and wrong often enough on taped, printed and cluttered ones
+that the page never uses it without the loader's confirmation.
+
+`PhotoMeasure.box` puts two faces together: the pair of sides that agree best is the edge both
+show, and `agree` is false with a note when the two photos measure it differently by more
+than their allowances.
+
+`BoxText.read` writes the picture to a temporary PNG, runs `powershell.exe` with a script that
+loads the picture into `Windows.Media.Ocr.OcrEngine` (from the user's languages) and prints the
+lines, and deletes the file. No engine (no language for text recognition installed): the answer
+is `available: false` with the reason, and the size is measured all the same.
+`BoxText.weights` takes only a number directly followed by a unit of weight (kg, lb and their
+long forms); the words before it on the line decide between gross and net. A number without a
+unit is never a weight. The recognition has been seen to drop a decimal point on a label seen at
+an angle, which is why a weight is offered with its text and never entered.
+
+Addresses of `PhoneServer` for this (all need the token, all are POST):
+
+| Request | Answer |
+|---|---|
+| `measure/photo`, body: the picture, at most 6 MiB (`PhotoMeasure.MAX_PHOTO`) | `{ok, width, height, card, refused, face, size, codes, text}`. One photo is looked at at a time. Nothing of the project is read or changed, and the photo is not kept |
+| `measure/size` `{side_mm, card, corners, by_hand}` | the size for corners the loader moved |
+| `measure/box` `{faces: [..., ...]}` | three sides, which is the height, whether the photos agree |
+| `measure` `{label, length_cm, width_cm, height_cm, gross_kg, check}` | to the desk. `check: true` carries the action out on a copy and only says what the plan review would say |
+| `add_box` `{name, code, length_cm, width_cm, height_cm, weight_kg, quantity}` | to the desk |
+
+All but `measure/photo` keep the limit of 4,096 bytes. The API method `measure_card`
+(`{"paper": "letter" | "a4"}`) saves the card like every method that saves a file.
+
+Checking it (test sources): `MeasureScene` draws photos of a box of known size with the card on
+a face (a small ray caster: view, blur, grain, uneven light, tape, print, clutter, JPEG).
+`MeasureTest`, `MeasureCardTest`, `BoxTextTest` are the unit tests; the tests of text
+recognition are skipped where Windows has none. `com.warehousecube.app.MeasureBench --out DIR`
+measures 72 such photos and prints the errors; `--demo DIR` writes four photos for trying the
+page by hand. No photo from a real camera is part of the tests.
 
 ## Reference tests
 

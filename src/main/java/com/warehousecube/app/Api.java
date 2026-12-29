@@ -174,6 +174,7 @@ public final class Api implements Backend {
             case "wh_job_start": return whJobStart(p);
             case "wh_airbags": return whAirbags(p);
             case "phone_page": return phonePage(p);
+            case "measure_card": return measureCard(p);
             case "export_pallets_xlsx": return exportPalletsXlsx(p);
             case "print_pallets": return printPallets(p);
             case "project_save": return projectSave(p);
@@ -757,6 +758,12 @@ public final class Api implements Backend {
         }
         byte[] data = PhoneServer.offlinePage(Json.dumps(state, Json.style().noNan())).getBytes(StandardCharsets.UTF_8);
         return save(data, (Py.truthy(state.get("project")) ? Py.str(state.get("project")) : "Load") + " - loading on the phone", "Web page", ".html", null);
+    }
+
+    /** The measuring card for the loader's phone, as a page to print: {@code paper} letter or a4. */
+    private Map<String, Object> measureCard(Map<String, Object> p) {
+        MeasureCard.Paper paper = MeasureCard.Paper.of(p.get("paper") instanceof String name ? name : null);
+        return save(MeasureCard.pdf(paper), "Measuring card - " + (paper == MeasureCard.Paper.A4 ? "A4" : "Letter"), "PDF document", ".pdf", null);
     }
 
     /** The project of a request about pallets: prepared, with the estimate of every pallet up to date. */

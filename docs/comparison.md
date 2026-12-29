@@ -219,6 +219,24 @@ unchanged. One library was added for the QR code (`com.google.zxing:core`, Apach
 and the packaged runtime includes the module `jdk.httpserver`. Source: `app-notes.md`, "The
 loader's phone"; `ui-guide.md`, "Pallet workflow screens"; `user-guide.md`, section 8.
 
+**D4. Measuring with the camera of the loader's phone (from version 1.2.0).**
+The earlier application has nothing of the kind. On the page of D3 a loader can photograph a
+pallet or a box with a printed measuring card on it (a 150 mm square frame with a QR code, saved
+as a PDF from the dialog *Loader's phone* by the new API method `measure_card`). The desktop
+program finds the card and the face in the photo and returns the size of the face
+(`app.Measure`, `app.PhotoMeasure`); the loader checks the outline on the photo and confirms.
+Text with a weight and its unit is read with the text recognition of Windows (`app.BoxText`)
+and only offered, never entered. Nothing new is stored and no stored format changed: a
+measurement of a pallet is the existing action `pallet_update` with the patch `measured`, as
+the measured fields of Pallets send it, so the plan review that follows is the existing one; a
+new box is an ordinary line of the freight list (`description` says how it was measured).
+Photos are not kept. The server has two more requests of the first kind (`measure`,
+`add_box`) and three addresses that answer about a photo without touching the project
+(`measure/photo`, `measure/size`, `measure/box`); only `measure/photo` accepts a large
+body. `app.Api` has 33 methods. No library was added (the card is read with the
+`com.google.zxing:core` of D3). Source: `app-notes.md`, "Measuring from a photo";
+`user-guide.md`, section 8.
+
 ### Technical differences
 
 These follow from the other technology. The functions are meant to be the same.

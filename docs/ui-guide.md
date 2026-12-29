@@ -712,7 +712,7 @@ dialog `PhonePanel.DIALOG` ("phone", registered by `WhScreens`).
 |---|---|
 | `PhoneLink` | one per `Store` (`PhoneLink.of(store)`): switches `app.PhoneServer` on and off (`start()`, `stop()`, `running()`, `url()`, `otherUrls()`, `port()`, `error()`, `onChange`), is the server's `Desk`, and saves the offline page (`saveOffline()`). `PhoneLink.closeAll()` runs when the program stops (`MainApp.stop`) |
 | `PhoneState` | `PhoneState.of(project, review, airbags)`: the document the phone is shown. No control, no state |
-| `PhonePanel` | the dialog: `phone-dialog`, the switch `phone-switch`, `phone-state`, the code `phone-qr`, `phone-url`, `phone-copy`, `phone-others`, `phone-error`, `phone-save-offline` |
+| `PhonePanel` | the dialog: `phone-dialog`, the switch `phone-switch`, `phone-state`, the code `phone-qr`, `phone-url`, `phone-copy`, `phone-others`, `phone-error`, `phone-save-offline`, and the measuring card as a PDF: `phone-card-letter`, `phone-card-a4` (`PhoneLink.saveCard`) |
 | `Qr` | `Qr.image(text, size)`: a QR code as a JavaFX image, black on white with its quiet zone |
 
 Rules that keep the phone and the window one thing:
@@ -779,6 +779,28 @@ one. A tap waits a third of a second for a second one (a double tap sets the vie
 then opens what the line of sight hits first among what is drawn solid, else the nearest
 see-through unit. `window.wcView` (`state()`, `where(x, y, z)`, `hit(x, y)`, `draw()`) is there
 for checks from outside the page.
+
+Measuring with the camera (`app-notes.md`, "Measuring from a photo"). The page has two ways in:
+`measure-open` on the card of the next step and `add` in the section `add-box`; the saved
+offline page has neither and says why (`no-camera`). The flow lies over the page (`measure`):
+how to take the photo (`m-photo` opens the hidden file input `camera`), the photo with the
+outline and four corners to drag (`photo`, `m-size`, `m-doubt`, `m-refused`, `m-use`,
+`m-again`), the second face (`m-one` for one face only), the summary with the fields
+`f-l`, `f-w`, `f-h`, `f-kg` (and `f-name`, `f-code`, `f-qty` for a new box), what was read on
+the box (`m-weight`, `m-code`), what the plan says (`m-check`), and `m-record`. `m-type`
+skips the camera. The page converts between the project's units and centimetres and kilograms
+itself; the server speaks only the latter.
+
+* A measurement is no rule of the phone either. `PhoneLink.actionOf("measure", …)` builds the
+  `pallet_update` with the patch `measured` that `PalletDetail` sends, keeping a weight that
+  was measured before when the phone sends none. With `check` the action is carried out by
+  `Api.whApply` on a copy and only its review is told. `add_box` is `Store.addLine` with
+  `Project.newLine`.
+* `PhoneState.measureRefusal` says for each move whether it can be measured (`measure`,
+  `measure_no` in the document): only a finished pallet that goes in by itself and is not
+  loaded yet.
+* Nothing is used without a tap on a button that says what it does, and the page says what the
+  plan review will be before that tap.
 
 Checking it (test sources): `PhoneServerTest` (the server alone), `PhoneStateTest` (the
 document), `PhoneLinkTest` (the real backend and a real plan over HTTP, with `PhoneBench`: a

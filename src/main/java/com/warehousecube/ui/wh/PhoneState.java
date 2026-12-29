@@ -175,6 +175,34 @@ public final class PhoneState {
                 "labels", labels, "glass", glass);
     }
 
+    /**
+     * Why a size measured on the phone cannot be recorded for this move; null when it can. A
+     * measurement belongs to one finished pallet that stands there to be measured: {@code kind}
+     * is what the pallet is now ({@link Labels#showKind}), {@code top} the pallet banded on it.
+     */
+    public static String measureRefusal(String label, String kind, String top) {
+        if ("loaded".equals(kind)) {
+            return label + " is recorded as loaded. A pallet is measured before it is loaded.";
+        }
+        if ("loose".equals(kind)) {
+            return label + " is loose freight: its size is the size in the freight list, for every piece of that line. Change it in Freight on the desktop.";
+        }
+        if ("consolidated".equals(kind)) {
+            return label + " does not exist yet: it is the result of a consolidation that is not carried out. There is nothing to measure.";
+        }
+        if ("forecast".equals(kind)) {
+            return label + " is not built yet: there is nothing to measure.";
+        }
+        if ("in_packing".equals(kind)) {
+            return label + " is still in packing. Measure it when it is finished and marked as packed.";
+        }
+        if (top != null) {
+            return label + " goes in with " + top + " banded on top, as one stack. A measurement belongs to one pallet: "
+                    + "measure the two before they are banded, in Pallets on the desktop.";
+        }
+        return "ready".equals(kind) ? null : label + " cannot be measured from the phone.";
+    }
+
     /** What the three kinds of stack are called (the words of the Load Planner's list); null for none. */
     public static String stackText(Map<String, Object> u) {
         Object stack = u.get("stack");
@@ -254,6 +282,21 @@ public final class PhoneState {
         }
         if (Vals.truthy(u, "loose")) {
             s.put("loose", true);
+        }
+        // measuring with the camera: what the plan has for it now, and whether a measurement can be recorded for it
+        Double pl = Docs.num(u, "l");
+        Double pw = Docs.num(u, "w");
+        Double ph = Docs.num(u, "h");
+        if (pl != null && pw != null && ph != null) {
+            s.put("size_cm", Docs.of("l", pl, "w", pw, "h", ph));
+        }
+        if (Docs.num(u, "gross_kg") != null) {
+            s.put("gross_kg", Docs.num(u, "gross_kg"));
+        }
+        String no = measureRefusal(label, shown, top == null ? null : Vals.str(top, "label"));
+        s.put("measure", no == null);
+        if (no != null) {
+            s.put("measure_no", no);
         }
         // the upper pallet of a stack nobody verified is drawn in a colour of its own, as in the window
         if ("unverified".equals(u.get("stack")) && "upper".equals(u.get("tier"))) {
