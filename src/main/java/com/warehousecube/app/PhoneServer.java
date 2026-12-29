@@ -43,6 +43,8 @@ import java.util.concurrent.Executors;
  * POST /l/TOKEN/measure/photo   a photo (JPEG or PNG, at most {@link PhotoMeasure#MAX_PHOTO} bytes): where the measuring card and the face are
  * POST /l/TOKEN/measure/size    {"side_mm", "card", "corners", "by_hand"}   the size of a face for corners the loader moved
  * POST /l/TOKEN/measure/box     {"faces": [..., ...]}   the three sizes of a box from two faces
+ * POST /l/TOKEN/measure/shot?h=&dh=   one photo of a box on the floor, without the card: its corners and its size from the camera's height
+ * POST /l/TOKEN/measure/fit     {"width", "height", "focal_px", "h_cm", "dh_cm", "corners"}   the same for corners the loader moved
  * </pre>
  *
  * Everything else answers 404 with no content, as does every address without the right token.
@@ -77,7 +79,7 @@ public final class PhoneServer {
     public static final List<String> ACTIONS = List.of("confirm", "undo", "problem", "measure", "add_box");
 
     /** What a loader can ask about a photo of a box; answered here, without the desk ({@link PhotoMeasure}). */
-    static final List<String> PHOTO = List.of("measure/photo", "measure/size", "measure/box");
+    static final List<String> PHOTO = List.of("measure/photo", "measure/size", "measure/box", "measure/shot", "measure/fit");
 
     /** One photo is looked at at a time: it takes a second or two and a good deal of memory. */
     private final java.util.concurrent.Semaphore looking = new java.util.concurrent.Semaphore(1);
@@ -374,9 +376,18 @@ public final class PhoneServer {
 
     /** A photo of a box, or a question about one that was sent before. Only the photo itself may be large. */
     private void photo(HttpExchange x, String what) throws IOException {
-        boolean picture = what.equals("measure/photo");
+        boolean picture = what.equals("measure/photo") || what.equals("measure/shot");
+        String query = x.getRequestURI().getRawQuery();
         byte[] sent = body(x, picture ? PhotoMeasure.MAX_PHOTO : MAX_BODY);
         if (sent == null) {
+            if (picture) {
+                // a phone that is still sending would not read the answer: take what it sends, up to a limit, and drop it
+                byte[] drop = new byte[65536];
+                long left = 4L * PhotoMeasure.MAX_PHOTO;
+                for (int n; left > 0 && (n = x.getRequestBody().read(drop)) > 0; left -= n) {
+                    // nothing is kept
+                }
+            }
             send(x, 413, json(refusal(picture ? "The photo is too large." : "The request is too large.")), "application/json");
             return;
         }
@@ -385,7 +396,8 @@ public final class PhoneServer {
             boolean mine = false;
             try {
                 mine = looking.tryAcquire(40, java.util.concurrent.TimeUnit.SECONDS);
-                answer = mine ? PhotoMeasure.photo(sent) : refusal("The desktop program is busy with another photo. Try again.");
+                answer = !mine ? refusal("The desktop program is busy with another photo. Try again.")
+                        : what.equals("measure/shot") ? PhotoMeasure.shot(sent, query) : PhotoMeasure.photo(sent);
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
                 answer = refusal("The page for the phone was switched off.");
@@ -407,7 +419,8 @@ public final class PhoneServer {
                 send(x, 400, json(refusal("The request could not be read.")), "application/json");
                 return;
             }
-            answer = what.equals("measure/size") ? PhotoMeasure.size(Py.map(request)) : PhotoMeasure.box(Py.map(request));
+            answer = what.equals("measure/size") ? PhotoMeasure.size(Py.map(request))
+                    : what.equals("measure/fit") ? PhotoMeasure.fit(Py.map(request)) : PhotoMeasure.box(Py.map(request));
         }
         send(x, 200, json(answer), "application/json");
     }

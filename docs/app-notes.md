@@ -309,17 +309,62 @@ long forms); the words before it on the line decide between gross and net. A num
 unit is never a weight. The recognition has been seen to drop a decimal point on a label seen at
 an angle, which is why a weight is offered with its text and never entered.
 
+### One photo without the card
+
+`Cuboid` measures a box standing on the floor from one photo taken from a corner. The one known
+length is the height of the camera above the floor, which the page keeps in the phone's
+`localStorage` (`wc.hold`, centimetres) and sends with the photo.
+
+* The corners are named `b0` (near, on the floor), `b1`, `b2` (its neighbours on the floor, left
+  and right), `t0`, `t1`, `t2` (above them) and `t3` (the far corner of the top). Six are needed:
+  the three on the floor, `t1`, `t2`, and `t0` or `t3`.
+* `Cuboid.solve` fits one cuboid to all given corners together (Levenberg-Marquardt over the
+  camera's tilt and roll, the place and turn of the box, and its three sizes, in units of the
+  camera's height; the first guess comes from where the upright edges meet and from the rays to
+  the floor). The device's motion sensors are not used: a page served over plain HTTP does not
+  get them.
+* The focal length is the 35 mm equivalent of the photo's EXIF data (`Exif`, tag 0xA405) turned
+  into pixels by the photo's diagonal. A browser drops this data when it scales a photo, so the
+  page cuts the EXIF segment out of the original file and sends it in front of the picture
+  (`WCX1`, a four-byte length, the segment, the JPEG). `Cuboid.notOneX` sends back a photo with
+  a digital zoom over 1.05 or an equivalent outside 20–32 mm. Without the data the focal length
+  is fitted with the box, which needs all seven corners and gets a wider allowance; with six it
+  is refused (`no_focal`).
+* The allowance of a side: what the stated error of the camera height does (every side by the
+  same share), what moving each given corner by 2.5 px does, what 3 % of focal length do (10 %
+  when it was fitted), as the root of the summed squares, plus 3 mm. A side whose allowance is
+  over 12 % of it is refused (`poor`). Other refusals: `corners`, `box_small`, `no_floor`,
+  `face_on` (a side seen at under 6°), `far`, `no_box` (the corners are far from any cuboid).
+  Lens distortion is not corrected; a floor that is not level and flat between the loader and
+  the box is not known to the program at all.
+* `Cuboid.find` proposes the corners: the area around the middle of the photo that has the
+  colour of the middle (chromaticity, grown from the centre), its convex hull reduced to six
+  corners, each side refitted as a line through the rim, the corners named by where they lie, and
+  both readings of the top corner (`t3` or `t0`) fitted. It says it is not sure when the area
+  touches the rim of the photo, is not a hexagon, or does not fit a cuboid on the floor. On the
+  24 drawn photos of `ShotBench` it was right 11 times and said it was not sure the other 13
+  (white film, freight of the same colour behind or beside it); the page never uses it without
+  the loader's confirmation.
+* Finding the height from a known object: the page measures the object with the camera taken to
+  be 100 cm high and scales by the true sizes the loader types.
+
+`ShotScene` draws such photos (26 mm equivalent, 4:3, a camera at a known height); `CuboidTest`
+and `ExifTest` are the unit tests; `ShotBench` prints what 3 cm of camera height, 3 px at every
+corner and 3 % of focal length do to a 48 × 40 × 50 in pallet, and the rates of the proposal.
+
 Addresses of `PhoneServer` for this (all need the token, all are POST):
 
 | Request | Answer |
 |---|---|
 | `measure/photo`, body: the picture, at most 6 MiB (`PhotoMeasure.MAX_PHOTO`) | `{ok, width, height, card, refused, face, size, codes, text}`. One photo is looked at at a time. Nothing of the project is read or changed, and the photo is not kept |
+| `measure/shot?h=<cm>&dh=<cm>`, body as above or `WCX1` + EXIF + picture | one photo without the card: `{ok, width, height, focal_px, focal_35, corners, sure, why, size, problem, refused, codes, text}` |
+| `measure/fit` `{width, height, focal_px, h_cm, dh_cm, corners}` | the size for the corners of the box the loader moved |
 | `measure/size` `{side_mm, card, corners, by_hand}` | the size for corners the loader moved |
 | `measure/box` `{faces: [..., ...]}` | three sides, which is the height, whether the photos agree |
 | `measure` `{label, length_cm, width_cm, height_cm, gross_kg, check}` | to the desk. `check: true` carries the action out on a copy and only says what the plan review would say |
 | `add_box` `{name, code, length_cm, width_cm, height_cm, weight_kg, quantity}` | to the desk |
 
-All but `measure/photo` keep the limit of 4,096 bytes. The API method `measure_card`
+All but `measure/photo` and `measure/shot` keep the limit of 4,096 bytes. The API method `measure_card`
 (`{"paper": "letter" | "a4"}`) saves the card like every method that saves a file.
 
 Checking it (test sources): `MeasureScene` draws photos of a box of known size with the card on

@@ -1324,7 +1324,7 @@ svg text.wall { fill: var(--muted-fg); font-weight: 500; }
   document.body.appendChild(picker);
   picker.addEventListener('change', function () {
     var file = picker.files && picker.files[0];
-    if (file && MS) { takePhoto(file); }
+    if (file && MS) { if (MS.how === 'shot') { takeShot(file); } else { takePhoto(file); } }
     picker.value = '';
   });
 
@@ -1348,7 +1348,9 @@ svg text.wall { fill: var(--muted-fg); font-weight: 500; }
 
   function startMeasure(mode, step) {
     MS = { mode: mode, label: step ? step.label : null, n: step ? step.n : null, at: 'intro', faces: [], busy: null, error: null, box: null,
-      f: { l: '', w: '', h: '', kg: '', name: '', qty: '1', code: '' }, off: [null, null, null], check: null, result: null };
+      how: 'shot', shot: null, calib: false, held: null,
+      f: { l: '', w: '', h: '', kg: '', name: '', qty: '1', code: '', hold: '', ka: '', kb: '' }, off: [null, null, null], check: null, result: null };
+    if (!hold()) { MS.at = 'setup'; }
     drawMeasure();
   }
   function stopMeasure() {
@@ -1563,6 +1565,316 @@ svg text.wall { fill: var(--muted-fg); font-weight: 500; }
     return c;
   }
 
+  // ---- one photo, no card: the scale is the height the phone is held at, set once on this phone
+  function hold() {
+    try { var v = parseFloat(window.localStorage.getItem('wc.hold')); return isFinite(v) && v >= 50 && v <= 250 ? v : null; } catch (e) { return MS && MS.held ? MS.held : null; }
+  }
+  function setHold(cm) {
+    if (MS) { MS.held = cm; }
+    try { window.localStorage.setItem('wc.hold', String(cm)); } catch (e) { /* kept for this measurement only */ }
+  }
+  /** The EXIF data of a photo as the camera stored it: making the photo smaller drops it, and it says the focal length. */
+  function exifOf(file, then) {
+    var reader = new FileReader();
+    reader.onerror = function () { then(null); };
+    reader.onload = function () {
+      try {
+        var b = new Uint8Array(reader.result), at = 2;
+        if (b[0] !== 0xFF || b[1] !== 0xD8) { then(null); return; }
+        while (at + 4 <= b.length && b[at] === 0xFF) {
+          var marker = b[at + 1], size = b[at + 2] << 8 | b[at + 3];
+          if (marker === 0xDA || marker === 0xD9 || size < 2) { break; }
+          if (marker === 0xE1 && b[at + 4] === 0x45 && b[at + 5] === 0x78 && b[at + 6] === 0x69 && b[at + 7] === 0x66 && at + 2 + size <= b.length) {
+            then(b.slice(at + 4, at + 2 + size));
+            return;
+          }
+          at += 2 + size;
+        }
+      } catch (e) { /* no data */ }
+      then(null);
+    };
+    reader.readAsArrayBuffer(file.slice(0, 262144));
+  }
+  function takeShot(file) {
+    MS.busy = 'Reading the photo…';
+    MS.error = null;
+    drawMeasure();
+    var failed = function () { if (MS) { MS.busy = null; MS.error = 'The photo could not be read. Take it again.'; drawMeasure(); } };
+    exifOf(file, function (exif) {
+      var reader = new FileReader();
+      reader.onerror = failed;
+      reader.onload = function () {
+        var image = new Image();
+        image.onerror = failed;
+        image.onload = function () {
+          var k = Math.min(1, 2400 / Math.max(image.naturalWidth, image.naturalHeight));
+          var canvas = document.createElement('canvas');
+          canvas.width = Math.round(image.naturalWidth * k);
+          canvas.height = Math.round(image.naturalHeight * k);
+          canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
+          if (!MS) { return; }
+          MS.busy = 'The desktop program is looking at the photo…';
+          drawMeasure();
+          canvas.toBlob(function (blob) {
+            if (!blob) { failed(); return; }
+            var n = exif ? exif.length : 0;
+            var head = new Uint8Array([0x57, 0x43, 0x58, 0x31, n >>> 24 & 255, n >>> 16 & 255, n >>> 8 & 255, n & 255]);
+            var height = MS.calib ? 100 : hold();
+            ask('measure/shot?h=' + height + '&dh=3', new Blob(exif ? [head, exif, blob] : [head, blob]), function (a) {
+              if (!MS) { return; }
+              MS.busy = null;
+              if (!a || !a.ok) { MS.error = a ? a.error : NO_ANSWER; drawMeasure(); return; }
+              MS.shot = { canvas: canvas, corners: a.corners || null, size: a.size || null, problem: a.problem ? a.problem.text : null, sure: !!a.sure, why: a.why || '',
+                refused: a.refused ? a.refused.text : null, focal: a.focal_px, height: height, codes: a.codes || [], text: a.text || null, moved: false };
+              MS.at = 'check';
+              drawMeasure();
+            });
+          }, 'image/jpeg', 0.86);
+        };
+        image.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+  function askFit(shot) {
+    shot.asking = true;
+    drawMeasure();
+    ask('measure/fit', JSON.stringify({ width: shot.canvas.width, height: shot.canvas.height, focal_px: shot.focal, h_cm: shot.height, dh_cm: 3, corners: shot.corners }), function (a) {
+      if (!MS) { return; }
+      shot.asking = false;
+      if (a && a.ok) { shot.size = a.size || null; shot.problem = a.problem ? a.problem.text : null; } else { shot.size = null; shot.problem = a ? a.error : NO_ANSWER; }
+      drawMeasure();
+    });
+  }
+  var SHOT_EDGES = [['b1', 'b0'], ['b0', 'b2'], ['b0', 't0'], ['b1', 't1'], ['b2', 't2'], ['t1', 't0'], ['t0', 't2'], ['t1', 't3'], ['t2', 't3']];
+  var SHOT_RING = ['b0', 'b2', 't2', 't3', 't0', 't1', 'b1'];
+  /** The photo with the box drawn on it, and its corners to drag. */
+  function shotView(shot) {
+    var src = shot.canvas, wide = Math.min(516, document.documentElement.clientWidth - 30);
+    var high = Math.min(wide * src.height / src.width, Math.max(260, window.innerHeight * 0.56));
+    wide = high * src.width / src.height;
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var c = h('canvas', { 'class': 'shot', 'data-t': 'photo', style: 'width:' + wide.toFixed(1) + 'px;height:' + high.toFixed(1) + 'px' });
+    c.width = Math.round(wide * dpr);
+    c.height = Math.round(high * dpr);
+    var k = c.width / src.width, drag = null, finger = null, grab = null;
+    function at(p) { return [p[0] * k, p[1] * k]; }
+    function tag(g, text, x, y) {
+      g.font = '600 ' + Math.round(13 * dpr) + 'px Geist, system-ui, sans-serif';
+      var w = g.measureText(text).width + 12 * dpr, hh = 22 * dpr;
+      x = Math.max(w / 2 + 2, Math.min(c.width - w / 2 - 2, x));
+      y = Math.max(hh / 2 + 2, Math.min(c.height - hh / 2 - 2, y));
+      g.fillStyle = 'rgba(15,23,34,0.88)';
+      g.fillRect(x - w / 2, y - hh / 2, w, hh);
+      g.fillStyle = '#ffffff';
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.fillText(text, x, y + dpr);
+    }
+    function strokes(g, lines) {
+      for (var pass = 0; pass < 2; pass++) {
+        g.beginPath();
+        for (var i = 0; i < lines.length; i++) { g.moveTo(lines[i][0][0], lines[i][0][1]); g.lineTo(lines[i][1][0], lines[i][1][1]); }
+        g.lineWidth = (pass ? 2.5 : 5) * dpr;
+        g.strokeStyle = pass ? '#ffd400' : 'rgba(15,23,34,0.85)';
+        g.stroke();
+      }
+    }
+    function paint() {
+      var g = c.getContext('2d'), i, name, lines = [];
+      g.drawImage(src, 0, 0, c.width, c.height);
+      if (!shot.corners) { return; }
+      var model = shot.size && drag === null ? shot.size.model : null;
+      if (model) {
+        for (i = 0; i < SHOT_EDGES.length; i++) { lines.push([at(model[SHOT_EDGES[i][0]]), at(model[SHOT_EDGES[i][1]])]); }
+      } else {
+        var ring = [];
+        for (i = 0; i < SHOT_RING.length; i++) { if (shot.corners[SHOT_RING[i]]) { ring.push(at(shot.corners[SHOT_RING[i]])); } }
+        for (i = 0; i < ring.length; i++) { lines.push([ring[i], ring[(i + 1) % ring.length]]); }
+      }
+      strokes(g, lines);
+      for (name in shot.corners) {
+        var q = at(shot.corners[name]);
+        g.beginPath();
+        g.arc(q[0], q[1], 11 * dpr, 0, 2 * Math.PI);
+        g.fillStyle = name === drag ? 'rgba(255,212,0,0.35)' : name.charAt(0) === 'b' ? 'rgba(120,200,255,0.45)' : 'rgba(255,255,255,0.3)';
+        g.fill();
+        g.lineWidth = 3 * dpr;
+        g.strokeStyle = '#0f1722';
+        g.stroke();
+        g.lineWidth = 1.5 * dpr;
+        g.strokeStyle = '#ffffff';
+        g.stroke();
+      }
+      if (model && !shot.asking && !MS.calib) {
+        var mid = function (a, b) { return at([(model[a][0] + model[b][0]) / 2, (model[a][1] + model[b][1]) / 2]); };
+        var l = mid('b0', 'b2'), w = mid('b0', 'b1'), hh = mid('b2', 't2');
+        tag(g, lengthText(shot.size.l_cm), l[0], l[1] + 14 * dpr);
+        tag(g, lengthText(shot.size.w_cm), w[0], w[1] + 14 * dpr);
+        tag(g, lengthText(shot.size.h_cm), hh[0] + 20 * dpr, hh[1]);
+      }
+      if (drag !== null && finger) {
+        var r = 62 * dpr, cx = finger[0] * dpr < c.width / 2 ? c.width - r - 8 * dpr : r + 8 * dpr, cy = r + 8 * dpr;
+        var spot = shot.corners[drag], half = r / (3 * k);
+        g.save();
+        g.beginPath();
+        g.arc(cx, cy, r, 0, 2 * Math.PI);
+        g.clip();
+        g.fillStyle = '#0f1722';
+        g.fillRect(cx - r, cy - r, 2 * r, 2 * r);
+        g.drawImage(src, spot[0] - half, spot[1] - half, 2 * half, 2 * half, cx - r, cy - r, 2 * r, 2 * r);
+        g.restore();
+        g.beginPath();
+        g.arc(cx, cy, r, 0, 2 * Math.PI);
+        g.lineWidth = 3 * dpr;
+        g.strokeStyle = '#ffffff';
+        g.stroke();
+        g.beginPath();
+        g.moveTo(cx - 14 * dpr, cy); g.lineTo(cx - 3 * dpr, cy); g.moveTo(cx + 3 * dpr, cy); g.lineTo(cx + 14 * dpr, cy);
+        g.moveTo(cx, cy - 14 * dpr); g.lineTo(cx, cy - 3 * dpr); g.moveTo(cx, cy + 3 * dpr); g.lineTo(cx, cy + 14 * dpr);
+        g.lineWidth = 2 * dpr;
+        g.strokeStyle = '#ffd400';
+        g.stroke();
+      }
+    }
+    function where(e) { var r = c.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
+    c.addEventListener('pointerdown', function (e) {
+      if (!shot.corners) { return; }
+      var f = where(e), best = null, d = 44;
+      for (var name in shot.corners) {
+        var q = at(shot.corners[name]), dist = Math.sqrt(Math.pow(q[0] / dpr - f[0], 2) + Math.pow(q[1] / dpr - f[1], 2));
+        if (dist < d) { d = dist; best = name; }
+      }
+      if (best === null) { return; }
+      drag = best;
+      finger = f;
+      grab = [shot.corners[best][0] - f[0] * dpr / k, shot.corners[best][1] - f[1] * dpr / k];
+      try { c.setPointerCapture(e.pointerId); } catch (x) { /* an old browser */ }
+      e.preventDefault();
+      paint();
+    });
+    c.addEventListener('pointermove', function (e) {
+      if (drag === null) { return; }
+      finger = where(e);
+      shot.corners[drag] = [Math.max(0, Math.min(src.width - 1, finger[0] * dpr / k + grab[0])), Math.max(0, Math.min(src.height - 1, finger[1] * dpr / k + grab[1]))];
+      shot.moved = true;
+      e.preventDefault();
+      paint();
+    });
+    function up() {
+      if (drag === null) { return; }
+      drag = null;
+      finger = null;
+      askFit(shot);
+    }
+    c.addEventListener('pointerup', up);
+    c.addEventListener('pointercancel', up);
+    paint();
+    return c;
+  }
+  /** The screens of measuring with one photo; true when one was drawn. */
+  function drawShot(kids, unit, button) {
+    var thing = unit ? 'pallet' : 'box', held = hold(), shot = MS.shot;
+    if (MS.at === 'setup') {
+      kids.push(h('div', { 'class': 'label', text: 'How high do you hold the phone?' }));
+      kids.push(h('p', { 'class': 'facts', text: 'A photo has no scale of its own. The program measures from the height of the phone’s camera above the floor, so it must know that height. It is asked once and kept on this phone.' }));
+      kids.push(h('ol', { 'class': 'how' }, [
+        h('li', { text: 'Hold the phone upright in front of your eyes, as you will for every measuring photo. Eye level is the height you repeat best.' }),
+        h('li', { text: 'Measure from the floor to the phone’s camera with a tape measure, or have someone do it.' })]));
+      kids.push(h('div', { 'class': 'fields' }, field('Height of the camera above the floor (' + lengthUnit() + ')', 'hold', 'taken to be right within ' + lengthText(3) + '; every size is off by the same share as this height')));
+      if (MS.error) { kids.push(h('div', { 'data-t': 'm-error' }, call('danger', null, MS.error))); }
+      kids.push(button('accent', 'm-hold', 'Use this height', function () {
+        var v = typed(MS.f.hold), cm = v === null ? null : v * CM_PER[lengthUnit()];
+        if (cm === null || cm < 50 || cm > 250) { MS.error = 'Type the height of the camera above the floor: between ' + lengthText(50) + ' and ' + lengthText(250) + '.'; drawMeasure(); return; }
+        setHold(Math.round(cm * 10) / 10);
+        MS.error = null;
+        MS.at = 'intro';
+        drawMeasure();
+      }));
+      kids.push(button('', 'm-calib', 'Find it from a pallet of known size instead', function () { MS.calib = true; MS.error = null; MS.at = 'intro'; drawMeasure(); }));
+      kids.push(button('', 'm-card', 'Measure with the measuring card instead', function () { MS.how = 'card'; MS.error = null; MS.at = 'intro'; drawMeasure(); }));
+      kids.push(button('', 'm-type', 'Type the size instead', function () { MS.faces = []; MS.shot = null; toSummary(); }));
+      return true;
+    }
+    if (MS.at === 'intro') {
+      kids.push(h('div', { 'class': 'label', text: MS.calib ? 'Photograph something of known size' : 'One photo from a corner' }));
+      kids.push(h('ol', { 'class': 'how' }, [
+        h('li', { text: MS.calib ? 'Put an empty pallet, or anything box-shaped whose length and width you know, flat on the floor.'
+          : 'The ' + thing + ' must stand on the floor. Stand back at one of its corners, so that two sides show, and the top if you are taller than it.' }),
+        h('li', { text: 'Hold the phone upright ' + (MS.calib ? 'exactly as you will when measuring' : 'at the height you set') + ', with the main camera at 1x: no zoom, no wide angle.' }),
+        h('li', { text: 'Get all of it into the picture, with the floor around its foot. It should fill about half of the picture.' })]));
+      if (!MS.calib) {
+        kids.push(h('p', { 'class': 'note', 'data-t': 'm-held' }, ['Phone held at ' + lengthText(held) + ' above the floor. ',
+          h('button', { 'class': 'mini', type: 'button', 'data-t': 'm-change', text: 'Change', click: function () { MS.f.hold = lengthText(held, true); MS.at = 'setup'; drawMeasure(); } })]));
+      }
+      if (MS.error) { kids.push(h('div', { 'data-t': 'm-error' }, call('danger', null, MS.error))); }
+      kids.push(h('button', { 'class': 'btn big', type: 'button', 'data-t': 'm-photo', click: function () { picker.click(); } },
+        h('span', null, ['Take the photo', h('small', { text: 'opens the camera' })])));
+      if (MS.calib) {
+        kids.push(button('', 'm-back', 'Back', function () { MS.calib = false; MS.at = 'setup'; drawMeasure(); }));
+      } else {
+        kids.push(button('', 'm-card', 'More exact: with the measuring card', function () { MS.how = 'card'; MS.error = null; drawMeasure(); }));
+        kids.push(button('', 'm-type', 'Type the size instead', function () { MS.faces = []; MS.shot = null; toSummary(); }));
+      }
+      return true;
+    }
+    if (MS.at === 'check') {
+      kids.push(h('div', { 'class': 'label', text: shot.refused ? 'Not at 1x' : 'Is this the ' + (MS.calib ? 'object' : thing) + '?' }));
+      kids.push(h('div', { 'class': 'shotbox' }, shotView(shot)));
+      if (shot.refused) {
+        kids.push(h('div', { 'data-t': 'm-refused' }, call('danger', null, shot.refused)));
+      } else {
+        if (!MS.calib) {
+          kids.push(h('p', { 'class': 'facts', 'data-t': 'm-size' }, shot.asking ? 'Measuring…' : shot.size
+            ? [h('b', { text: lengthText(shot.size.l_cm, true) + ' × ' + lengthText(shot.size.w_cm, true) + ' × ' + lengthText(shot.size.h_cm) + ' high' }),
+              ' · may be off by ' + lengthText(shot.size.l_off_cm, true) + ', ' + lengthText(shot.size.w_off_cm, true) + ' and ' + lengthText(shot.size.h_off_cm)]
+            : 'No size from these corners.'));
+        }
+        if (shot.problem && !shot.asking) { kids.push(h('div', { 'data-t': 'm-problem' }, call('danger', null, shot.problem))); }
+        if (!shot.sure && !shot.moved) { kids.push(h('div', { 'data-t': 'm-doubt' }, call('warn', 'Place the corners yourself', (shot.why ? shot.why + ' ' : '') + 'The corners are a guess here.'))); }
+        var notes = shot.size && !MS.calib ? shot.size.notes : [];
+        for (var i = 0; i < notes.length; i++) { kids.push(call('warn', null, notes[i])); }
+        kids.push(h('p', { 'class': 'note', text: 'The yellow lines must lie on the edges. The three blue corners belong where it stands on the floor, the others straight above them. Drag a corner to move it; the circle shows it enlarged.' }));
+        kids.push(button('accent', 'm-use', MS.calib ? 'The corners are right' : 'The corners are right', function () {
+          if (MS.calib) { MS.f.ka = ''; MS.f.kb = ''; MS.at = 'calib'; MS.error = null; drawMeasure(); } else { toSummary(); }
+        }, !shot.size || shot.asking));
+      }
+      if (MS.error) { kids.push(h('div', { 'data-t': 'm-error' }, call('danger', null, MS.error))); }
+      kids.push(button('', 'm-again', 'Take the photo again', function () { MS.error = null; picker.click(); }));
+      if (!MS.calib) {
+        kids.push(button('', 'm-card', 'More exact: with the measuring card', function () { MS.how = 'card'; MS.shot = null; MS.error = null; MS.at = 'intro'; drawMeasure(); }));
+        kids.push(button('', 'm-type', 'Type the size instead', function () { MS.faces = []; MS.shot = null; toSummary(); }));
+      }
+      return true;
+    }
+    if (MS.at === 'calib') {
+      // measured with the camera taken to be 100 cm high: the true sizes say how high it really was
+      var longer = Math.max(shot.size.l_cm, shot.size.w_cm), shorter = Math.min(shot.size.l_cm, shot.size.w_cm);
+      kids.push(h('div', { 'class': 'label', text: 'How large is it really?' }));
+      kids.push(h('p', { 'class': 'facts', text: 'Type the true length and width of what you photographed. A standard pallet has its size stamped or is known to you; measure it if you are not sure.' }));
+      kids.push(h('div', { 'class': 'fields' }, [field('Its longer side on the floor (' + lengthUnit() + ')', 'ka', null), field('Its shorter side (' + lengthUnit() + ')', 'kb', null)]));
+      var a = typed(MS.f.ka), b = typed(MS.f.kb), found = null;
+      if (a !== null && b !== null && a > 0 && b > 0) {
+        var ra = Math.max(a, b) * CM_PER[lengthUnit()] / longer, rb = Math.min(a, b) * CM_PER[lengthUnit()] / shorter;
+        found = 100 * (ra + rb) / 2;
+        kids.push(h('div', { 'data-t': 'm-found' }, call(Math.abs(ra - rb) > 0.06 * ra || found < 50 || found > 250 ? 'danger' : 'ok', null,
+          found < 50 || found > 250 ? 'That gives a height of ' + lengthText(found) + ', which cannot be right. Check the sizes and the corners.'
+            : Math.abs(ra - rb) > 0.06 * ra ? 'The two sides do not give the same height (' + lengthText(100 * ra) + ' and ' + lengthText(100 * rb) + '). Check the corners in the photo and the sizes typed.'
+              : 'You held the phone ' + lengthText(found) + ' above the floor.')));
+        if (found < 50 || found > 250 || Math.abs(ra - rb) > 0.06 * ra) { found = null; }
+      }
+      kids.push(button('', 'm-work', 'Work it out', function () { drawMeasure(); }));
+      kids.push(button('accent', 'm-hold', 'Use this height', function () {
+        setHold(Math.round(found * 10) / 10);
+        MS.calib = false; MS.shot = null; MS.at = 'intro';
+        drawMeasure();
+      }, found === null));
+      kids.push(button('', 'm-back', 'Back to the photo', function () { MS.at = 'check'; drawMeasure(); }));
+      return true;
+    }
+    return false;
+  }
+
   function field(label, key, more, after) {
     var input = h('input', { type: 'text', inputmode: key === 'name' || key === 'code' ? 'text' : 'decimal', value: MS.f[key], 'data-t': 'f-' + key, 'aria-label': label,
       maxlength: key === 'name' || key === 'code' ? '120' : '9', autocomplete: 'off' });
@@ -1609,6 +1921,11 @@ svg text.wall { fill: var(--muted-fg); font-weight: 500; }
       drawMeasure();
       checkPlan();
     }
+    if (MS.how === 'shot' && MS.shot && MS.shot.size) {
+      var z = MS.shot.size, turned = z.w_cm > z.l_cm;
+      fill(turned ? z.w_cm : z.l_cm, turned ? z.l_cm : z.w_cm, z.h_cm, [turned ? z.w_off_cm : z.l_off_cm, turned ? z.l_off_cm : z.w_off_cm, z.h_off_cm]);
+      return;
+    }
     if (faces.length === 0) { fill(null, null, null, [null, null, null]); return; }
     if (faces.length === 1) {
       // one face: its side that runs up and down in the photo is taken for the height, the other for the length; the third is typed
@@ -1631,9 +1948,9 @@ svg text.wall { fill: var(--muted-fg); font-weight: 500; }
   }
   /** Every weight and every code the photos showed, each once. */
   function seenOnBox() {
-    var weights = [], codes = [], read = false, why = '', i, j;
-    for (i = 0; i < MS.faces.length; i++) {
-      var f = MS.faces[i];
+    var weights = [], codes = [], read = false, why = '', i, j, photos = MS.how === 'shot' ? (MS.shot ? [MS.shot] : []) : MS.faces;
+    for (i = 0; i < photos.length; i++) {
+      var f = photos[i];
       for (j = 0; j < f.codes.length; j++) { if (codes.indexOf(f.codes[j]) < 0) { codes.push(f.codes[j]); } }
       if (f.text && f.text.available) {
         read = true;
@@ -1644,7 +1961,7 @@ svg text.wall { fill: var(--muted-fg); font-weight: 500; }
         }
       } else if (f.text) { why = f.text.why; }
     }
-    return { weights: weights, codes: codes, read: read, why: why, photos: MS.faces.length };
+    return { weights: weights, codes: codes, read: read, why: why, photos: photos.length };
   }
   function stepOfLabel(label) {
     var steps = S && S.plan ? S.plan.steps : [];
@@ -1680,12 +1997,14 @@ svg text.wall { fill: var(--muted-fg); font-weight: 500; }
     var title = unit ? 'Measure ' + MS.label : 'Add a box';
     function button(cls, t, text, click, off) { return h('button', { 'class': 'btn ' + cls, type: 'button', 'data-t': t, disabled: !!off, click: click }, text); }
     var cancel = button('', 'm-cancel', MS.at === 'done' ? 'Done' : 'Cancel', stopMeasure);
-    kids.push(h('div', { 'class': 'eyebrow', text: MS.at === 'check' ? title + ' · photo ' + MS.faces.length + ' of 2' : title }));
+    kids.push(h('div', { 'class': 'eyebrow', text: MS.at === 'check' && MS.how === 'card' ? title + ' · photo ' + MS.faces.length + ' of 2' : title }));
     if (MS.busy) {
       kids.push(h('div', { 'class': 'label', text: MS.busy }), h('p', { 'class': 'facts', text: 'This takes a few seconds.' }));
     } else if (unit && (!step || !step.measure) && MS.at !== 'done') {
       kids.push(h('div', { 'class': 'label', text: 'Not from the phone' }));
       kids.push(call('warn', null, step ? step.measure_no : MS.label + ' is not a move of the plan any more.'));
+    } else if (MS.how === 'shot' && drawShot(kids, unit, button)) {
+      // one photo, no card
     } else if (MS.at === 'intro' || MS.at === 'second') {
       var second = MS.at === 'second';
       kids.push(h('div', { 'class': 'label', text: second ? 'Now a face beside it' : 'Photograph one face' }));
@@ -1698,11 +2017,12 @@ svg text.wall { fill: var(--muted-fg); font-weight: 500; }
         h('li', { text: 'Put the printed measuring card flat on a face of the ' + (unit ? 'pallet' : 'box') + ': no fold, nothing over its black frame.' }),
         h('li', { text: 'Photograph the whole face with the card on it, as straight on as you can. All four corners of the face must be in the picture.' }),
         h('li', { text: 'Then the same for a face beside it. Two faces give length, width and height.' })]));
-      if (!second) { kids.push(h('p', { 'class': 'note', text: 'The card is printed from the desktop program: Loading Mode, Loader’s phone, Measuring card. Without it a photo has no scale.' })); }
+      if (!second) { kids.push(h('p', { 'class': 'note', text: 'The card is printed from the desktop program: Loading Mode, Loader’s phone, Measuring card. With it the size does not depend on how the phone is held.' })); }
       if (MS.error) { kids.push(h('div', { 'data-t': 'm-error' }, call('danger', null, MS.error))); }
       kids.push(h('button', { 'class': 'btn big', type: 'button', 'data-t': 'm-photo', click: function () { picker.click(); } },
         h('span', null, [second ? 'Take photo 2 of 2' : 'Take photo 1 of 2', h('small', { text: 'opens the camera' })])));
       if (second) { kids.push(button('', 'm-one', 'Only this one face: I type the third side', toSummary)); }
+      else { kids.push(button('', 'm-nocard', 'Measure without the card: one photo', function () { MS.how = 'shot'; MS.faces = []; MS.error = null; MS.at = hold() ? 'intro' : 'setup'; drawMeasure(); })); }
       kids.push(button('', 'm-type', 'Type the size instead', function () { MS.faces = []; toSummary(); }));
     } else if (MS.at === 'check') {
       var face = MS.faces[MS.faces.length - 1];
@@ -1788,7 +2108,7 @@ svg text.wall { fill: var(--muted-fg); font-weight: 500; }
     }
     return h('section', { 'data-t': 'add-box' }, [h('h2', { text: 'A box that is not in the list?' }),
       h('button', { 'class': 'btn', type: 'button', 'data-t': 'add', disabled: conn.gone, click: function () { startMeasure('add', null); } }, 'Add a box: measure it with the camera'),
-      h('p', { 'class': 'note', text: 'Two photos with the measuring card on the box give its size. It is added to the freight list on the desktop.' })]);
+      h('p', { 'class': 'note', text: 'One photo of the box on the floor, taken from a corner, gives its size. It is added to the freight list on the desktop.' })]);
   }
 
   function render() {

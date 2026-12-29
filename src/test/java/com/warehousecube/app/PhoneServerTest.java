@@ -204,6 +204,17 @@ class PhoneServerTest {
             assertEquals(Boolean.TRUE, box.get("ok"), String.valueOf(box));
             assertEquals(3, ((List<?>) box.get("sides")).size());
 
+            // one photo without the card: the height of the camera comes with the address
+            ShotScene corner = new ShotScene();
+            Map<String, Object> shot = doc(sendBytes(server.path() + "measure/shot?h=160&dh=3", withData(corner.photo())));
+            assertEquals(Boolean.TRUE, shot.get("ok"), String.valueOf(shot));
+            assertEquals(26.0, ((Number) shot.get("focal_35")).doubleValue());
+            assertEquals(127.0, ((Number) Py.map(shot.get("size")).get("h_cm")).doubleValue(), 2.0);
+            Map<String, Object> fitted = doc(send("POST", server.path() + "measure/fit", Json.dumps(Py.dict("width", 1600.0, "height", 1200.0,
+                    "focal_px", shot.get("focal_px"), "h_cm", 160.0, "corners", shot.get("corners")))));
+            assertEquals(((Number) Py.map(shot.get("size")).get("h_cm")).doubleValue(), ((Number) Py.map(fitted.get("size")).get("h_cm")).doubleValue(), 0.05);
+            assertEquals(Boolean.FALSE, doc(sendBytes(server.path() + "measure/shot", corner.photo())).get("ok"), "not without the height");
+
             // what is no picture
             Map<String, Object> bad = doc(sendBytes(server.path() + "measure/photo", "this is not a photo".getBytes()));
             assertEquals(Boolean.FALSE, bad.get("ok"));
@@ -220,16 +231,27 @@ class PhoneServerTest {
         assertTrue(desk.asked.isEmpty(), "the desk is not asked about photos");
     }
 
+    /** A photo as the page sends it: the data of the camera in front of the picture. */
+    private static byte[] withData(byte[] photo) {
+        java.io.ByteArrayOutputStream body = new java.io.ByteArrayOutputStream();
+        byte[] exif = ExifTest.segment(true, 1, 26, 1, 1);
+        body.writeBytes(new byte[] {'W', 'C', 'X', '1', 0, 0, (byte) (exif.length >> 8), (byte) exif.length});
+        body.writeBytes(exif);
+        body.writeBytes(photo);
+        return body.toByteArray();
+    }
+
     @Test
     void onlyThePhotoItselfMayBeLarge() throws Exception {
         HttpResponse<String> r = sendBytes(server.path() + "measure/photo", new byte[PhotoMeasure.MAX_PHOTO + 1]);
         assertEquals(413, r.statusCode());
         assertEquals("The photo is too large.", doc(r).get("error"));
         String large = "{\"faces\": \"" + "x".repeat(PhoneServer.MAX_BODY) + "\"}";
-        for (String rest : List.of("measure/size", "measure/box", "measure", "add_box")) {
+        assertEquals(413, sendBytes(server.path() + "measure/shot?h=160", new byte[PhotoMeasure.MAX_PHOTO + 1]).statusCode());
+        for (String rest : List.of("measure/size", "measure/box", "measure/fit", "measure", "add_box")) {
             assertEquals(413, send("POST", server.path() + rest, large).statusCode(), rest);
         }
-        for (String rest : List.of("measure/size", "measure/box")) {
+        for (String rest : List.of("measure/size", "measure/box", "measure/fit")) {
             assertEquals(400, send("POST", server.path() + rest, "not json").statusCode(), rest);
             assertEquals(400, send("POST", server.path() + rest, "[1]").statusCode(), rest);
             Map<String, Object> empty = doc(send("POST", server.path() + rest, "{}"));

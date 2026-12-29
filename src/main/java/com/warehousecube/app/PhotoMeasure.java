@@ -198,6 +198,158 @@ public final class PhotoMeasure {
         return out;
     }
 
+    // ------------------------------------------------------------------ one photo, no card
+
+    /** The height of the camera a measurement may be made with, centimetres. */
+    public static final double MIN_CAMERA_CM = 50;
+    public static final double MAX_CAMERA_CM = 250;
+
+    /**
+     * Look at one photo of a box standing on the floor, taken from a corner ({@link Cuboid}).
+     * {@code body}: the picture, or {@code WCX1}, four bytes with a length, that many bytes of
+     * the EXIF data of the photo as the camera stored it, and then the picture (a browser that
+     * makes a photo smaller drops its data). {@code query}: {@code h} the height of the camera
+     * over the floor and {@code dh} how far that may be off, centimetres.
+     */
+    public static Map<String, Object> shot(byte[] body, String query) {
+        byte[] picture = body;
+        Exif.Info exif;
+        if (body.length > 8 && body[0] == 'W' && body[1] == 'C' && body[2] == 'X' && body[3] == '1') {
+            int n = (body[4] & 255) << 24 | (body[5] & 255) << 16 | (body[6] & 255) << 8 | (body[7] & 255);
+            if (n < 0 || n > 70000 || 8 + n > body.length) {
+                return refusal("The photo could not be read.");
+            }
+            exif = Exif.read(java.util.Arrays.copyOfRange(body, 8, 8 + n));
+            picture = java.util.Arrays.copyOfRange(body, 8 + n, body.length);
+        } else {
+            exif = Exif.read(body);
+        }
+        Double camera = null, cameraOff = null;
+        for (String part : (query == null ? "" : query).split("&")) {
+            try {
+                if (part.startsWith("h=")) {
+                    camera = Double.parseDouble(part.substring(2));
+                } else if (part.startsWith("dh=")) {
+                    cameraOff = Double.parseDouble(part.substring(3));
+                }
+            } catch (NumberFormatException e) {
+                return refusal("The request could not be read.");
+            }
+        }
+        if (camera == null || !(camera >= MIN_CAMERA_CM && camera <= MAX_CAMERA_CM)) {
+            return refusal("The height the phone is held at is needed, between " + tidy(MIN_CAMERA_CM) + " and " + tidy(MAX_CAMERA_CM) + " cm.");
+        }
+        cameraOff = cameraOff == null || !(cameraOff >= 0.5 && cameraOff <= 30) ? 3.0 : cameraOff;
+        BufferedImage image;
+        try {
+            image = Measure.read(picture);
+        } catch (Measure.Refused e) {
+            return refusal(e.getMessage());
+        }
+        BufferedImage read = image;
+        Function<BufferedImage, BoxText.Read> how = reader;
+        CompletableFuture<BoxText.Read> text = CompletableFuture.supplyAsync(() -> how.apply(read));
+        int w = image.getWidth(), h = image.getHeight();
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("ok", true);
+        out.put("width", (long) w);
+        out.put("height", (long) h);
+        Double focal = exif.focal35() == null ? null : Cuboid.focalPx(exif.focal35(), w, h);
+        out.put("focal_px", focal == null ? null : round(focal, 1));
+        out.put("focal_35", exif.focal35());
+        String zoomed = Cuboid.notOneX(exif);
+        if (zoomed != null) {
+            out.put("refused", Py.dict("code", "not_1x", "text", zoomed));
+        } else {
+            Cuboid.Found found = Cuboid.find(image, focal != null ? focal : Cuboid.focalPx(26, w, h));
+            out.put("corners", named(found.given()));
+            out.put("sure", found.sure());
+            out.put("why", found.why());
+            putSize(out, w, h, focal, camera, cameraOff, found.given());
+        }
+        out.put("codes", new ArrayList<Object>(Measure.codes(Measure.gray(image))));
+        BoxText.Read lines;
+        try {
+            lines = text.get(30, TimeUnit.SECONDS);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            lines = new BoxText.Read(false, BoxText.FAILED, List.of());
+        } catch (Exception e) {
+            lines = new BoxText.Read(false, BoxText.FAILED, List.of());
+        }
+        List<Object> weights = new ArrayList<>();
+        for (BoxText.Weight wt : BoxText.weights(lines.lines())) {
+            weights.add(Py.dict("kg", round(wt.kg(), 3), "value", wt.value(), "unit", wt.unit(), "kind", wt.kind(), "snippet", wt.snippet()));
+        }
+        out.put("text", Py.dict("available", lines.available(), "why", lines.why(), "weights", weights));
+        return out;
+    }
+
+    /**
+     * The size for corners the loader moved:
+     * {@code {width, height, focal_px, h_cm, dh_cm, corners: {b0: [x, y], …}}}; a corner that is not marked is left out.
+     */
+    public static Map<String, Object> fit(Map<String, Object> request) {
+        Double w = number(request.get("width")), h = number(request.get("height")), camera = number(request.get("h_cm")), off = number(request.get("dh_cm"));
+        Double focal = number(request.get("focal_px"));
+        if (w == null || h == null || w < 100 || h < 100 || w > 20000 || h > 20000 || camera == null || !(camera >= MIN_CAMERA_CM && camera <= MAX_CAMERA_CM)
+                || !(request.get("corners") instanceof Map<?, ?> sent) || (focal != null && (focal < 0.2 * Math.max(w, h) || focal > 5 * Math.max(w, h)))) {
+            return refusal("The request could not be read.");
+        }
+        double[][] given = new double[7][];
+        for (int i = 0; i < 7; i++) {
+            Object point = sent.get(Cuboid.NAMES.get(i));
+            if (point == null) {
+                continue;
+            }
+            if (!(point instanceof List<?> pair) || pair.size() != 2 || number(pair.get(0)) == null || number(pair.get(1)) == null
+                    || Math.abs(number(pair.get(0))) > 50000 || Math.abs(number(pair.get(1))) > 50000) {
+                return refusal("The request could not be read.");
+            }
+            given[i] = new double[] {number(pair.get(0)), number(pair.get(1))};
+        }
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("ok", true);
+        putSize(out, (int) Math.round(w), (int) Math.round(h), focal, camera, off == null || !(off >= 0.5 && off <= 30) ? 3.0 : off, given);
+        return out;
+    }
+
+    private static Map<String, Object> named(double[][] corners) {
+        Map<String, Object> out = new LinkedHashMap<>();
+        for (int i = 0; i < 7; i++) {
+            if (corners[i] != null) {
+                out.put(Cuboid.NAMES.get(i), Py.listOf(round(corners[i][0], 2), round(corners[i][1], 2)));
+            }
+        }
+        return out;
+    }
+
+    /** Put {@code size}, or {@code problem} with the reason there is none. */
+    private static void putSize(Map<String, Object> out, int w, int h, Double focal, double camera, double cameraOff, double[][] given) {
+        try {
+            double[][] copy = new double[7][];
+            for (int i = 0; i < 7; i++) {
+                copy[i] = given[i] == null ? null : given[i].clone();
+            }
+            Cuboid.Result r = Cuboid.solve(w, h, focal, camera, cameraOff, copy, 2.5);
+            Map<String, Object> size = new LinkedHashMap<>();
+            String[] keys = {"l", "w", "h"};
+            for (int k = 0; k < 3; k++) {
+                size.put(keys[k] + "_cm", round(r.cm()[k], 2));
+                size.put(keys[k] + "_off_cm", round(r.offCm()[k], 2));
+            }
+            size.put("notes", new ArrayList<Object>(r.notes()));
+            size.put("rough", r.rough());
+            size.put("distance_cm", round(r.distanceCm(), 0));
+            size.put("focal_from", r.focalFrom());
+            size.put("model", named(r.model()));
+            out.put("size", size);
+        } catch (Measure.Refused e) {
+            out.put("size", null);
+            out.put("problem", Py.dict("code", e.code(), "text", e.getMessage()));
+        }
+    }
+
     private static String tidy(double v) {
         return String.valueOf(round(v, 1));
     }

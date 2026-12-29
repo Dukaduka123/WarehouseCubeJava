@@ -220,8 +220,11 @@ and the packaged runtime includes the module `jdk.httpserver`. Source: `app-note
 loader's phone"; `ui-guide.md`, "Pallet workflow screens"; `user-guide.md`, section 8.
 
 **D4. Measuring with the camera of the loader's phone (from version 1.2.0).**
-The earlier application has nothing of the kind. On the page of D3 a loader can photograph a
-pallet or a box with a printed measuring card on it (a 150 mm square frame with a QR code, saved
+The earlier application has nothing of the kind. On the page of D3 a loader can measure a
+pallet or a box from one photo taken from a corner: the scale is the height at which the phone
+is held above the floor, set once on the phone, and the box is fitted as a cuboid standing on
+the floor (`app.Cuboid`; the focal length comes from the photo's EXIF data, `app.Exif`). As
+the more exact way the loader can photograph two faces with a printed measuring card on them (a 150 mm square frame with a QR code, saved
 as a PDF from the dialog *Loader's phone* by the new API method `measure_card`). The desktop
 program finds the card and the face in the photo and returns the size of the face
 (`app.Measure`, `app.PhotoMeasure`); the loader checks the outline on the photo and confirms.
@@ -232,8 +235,8 @@ the measured fields of Pallets send it, so the plan review that follows is the e
 new box is an ordinary line of the freight list (`description` says how it was measured).
 Photos are not kept. The server has two more requests of the first kind (`measure`,
 `add_box`) and three addresses that answer about a photo without touching the project
-(`measure/photo`, `measure/size`, `measure/box`); only `measure/photo` accepts a large
-body. `app.Api` has 33 methods. No library was added (the card is read with the
+(`measure/photo`, `measure/size`, `measure/box`, and for one photo without the card
+`measure/shot`, `measure/fit`); only the two that take a photo accept a large body. `app.Api` has 33 methods. No library was added (the card is read with the
 `com.google.zxing:core` of D3). Source: `app-notes.md`, "Measuring from a photo";
 `user-guide.md`, section 8.
 

@@ -909,17 +909,54 @@ ticks the step on that phone, in the order of the plan, and nothing reaches the 
 the pallets in Loading Mode afterwards. A later change of the plan is not in a file saved
 earlier: save it again.
 
-**Measuring with the phone's camera.** The loader can measure a pallet or a box with two photos.
-A photo by itself has no scale, so a printed *measuring card* must lie on the face that is
-photographed: a black square frame of 150 mm with a code in it.
+**Measuring with the phone's camera.** The loader can measure a pallet or a box with one photo.
+A photo by itself has no scale: something of known length must be part of it. Here that is the
+height at which the loader holds the phone above the floor, set once on each phone.
+
+* *The height of the phone.* The first time, the page asks *How high do you hold the phone?*
+  Hold the phone upright in front of your eyes, as you will for every measuring photo (eye level
+  is the height a person repeats best), and measure from the floor to the phone's camera. Type
+  it; the phone keeps it. *Change* on the next screen opens it again. Instead of typing it,
+  *Find it from a pallet of known size* works it out: photograph an empty pallet (or anything
+  box-shaped on the floor whose length and width you know), check its corners, type its true
+  length and width, and the page says how high the phone was held. Every size the program
+  measures is wrong by the same share as this height: 3 cm (1.2 in) in 160 cm is about 2 %, or
+  about 1 in on a 48 in pallet. A loader who uses another person's phone must set their own.
+* *Taking the photo.* On the card of the next step tap *Measure <label> with the camera* (or
+  *Add a box*, lower on the page). The pallet must stand on the floor. Stand back at one of its
+  corners, so that two sides show (and the top, if you are taller than it), with all of it in the
+  picture and the floor around its foot; it should fill about half of the picture. Hold the phone
+  upright at your set height and use the main camera at 1x: no zoom and no wide angle. A photo
+  that the phone marks as zoomed or as taken with another lens is sent back.
+* *Checking the corners.* The page shows the photo with the box drawn on it in yellow, its
+  corners as handles (blue: the three where it stands on the floor), and length, width and height
+  with how far each may be off. Check that the lines lie on the edges. If they do not, drag the
+  corners; a circle shows the place enlarged, and the drawn box follows. The program finds the
+  box by its colour against the floor. That works for a plain box on a floor of another colour
+  and fails for film-wrapped or grey freight, and where other freight of the same colour shows
+  behind it; then it says *Place the corners yourself* and the six corners must be dragged into
+  place. Corners that do not make a box standing on the floor give no size. Then tap *The corners
+  are right*; the summary and everything after it are as described below.
+* *How exact one photo is.* Less exact than the measuring card. With the corners placed well, a
+  48 × 40 × 50 in pallet photographed from 2 to 3 m is usually within 1 to 1.5 in on each side,
+  and the page states the allowance. Most of it comes from the height of the phone; the rest from
+  the corners and the lens. Not covered by the allowance: a floor that slopes or steps between
+  you and the pallet, a pallet that leans or bulges, standing on something, and holding the phone
+  at another height than the one set. For a pallet that must fit to the inch, use the measuring
+  card or a tape measure.
+
+**The measuring card: the more exact way.** *More exact: with the measuring card* on the same
+screens uses two photos and a printed card instead of the height of the phone: a black square
+frame of 150 mm with a code in it, which lies on the face that is photographed. The size then
+does not depend on how the phone is held, and the box need not stand on the floor.
 
 * *Printing the card.* In the dialog *Loader's phone*, *Measuring card · Letter* or *Measuring
   card · A4* saves a one-page PDF. Print it at 100 % (*actual size*, not *fit to page*) and check
   it with a ruler: the page has a line of exactly 100 mm and one of exactly 4 in. If they are not
   that long, every measurement will be wrong by the same share. Cut the card out along the dotted
   line or use the whole sheet; glue it on cardboard so that it stays flat.
-* *Measuring a pallet of the plan.* On the card of the next step tap *Measure <label> with the
-  camera*. Lay the card flat on one face, photograph the whole face with the card on it (all four
+* *Measuring with the card.* Tap *Measure <label> with the camera* (or *Add a box*) and then
+  *More exact: with the measuring card*. Lay the card flat on one face, photograph the whole face with the card on it (all four
   corners of the face in the picture, as straight on as possible), and wait a few seconds. The
   page shows the photo with a yellow outline on the face, the card marked in green, and the two
   sides it measures with how far each may be off. Check that the outline lies on the four corners

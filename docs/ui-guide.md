@@ -780,7 +780,15 @@ then opens what the line of sight hits first among what is drawn solid, else the
 see-through unit. `window.wcView` (`state()`, `where(x, y, z)`, `hit(x, y)`, `draw()`) is there
 for checks from outside the page.
 
-Measuring with the camera (`app-notes.md`, "Measuring from a photo"). The page has two ways in:
+Measuring with the camera starts with one photo and no card (`app-notes.md`, "One photo without
+the card"): `m-hold` with the field `f-hold` sets the height the phone is held at (kept on the
+phone), `m-calib` finds it from an object of known size (`f-ka`, `f-kb`, `m-found`), `m-held`
+and `m-change` show and reopen it, `m-photo` takes the photo, and the check screen draws the
+fitted box over the photo with a handle for each corner (`m-size`, `m-problem`, `m-doubt`,
+`m-refused` for a photo not taken at 1x, `m-use`). `m-card` switches to the measuring card and
+`m-nocard` back.
+
+Measuring with the card (`app-notes.md`, "Measuring from a photo"). The page has two ways in:
 `measure-open` on the card of the next step and `add` in the section `add-box`; the saved
 offline page has neither and says why (`no-camera`). The flow lies over the page (`measure`):
 how to take the photo (`m-photo` opens the hidden file input `camera`), the photo with the
