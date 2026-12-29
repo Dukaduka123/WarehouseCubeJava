@@ -1,0 +1,5 @@
+// WarehouseCube Scan: the Android companion of the WarehouseCube desktop program.
+// A build of its own: the desktop's Maven build knows nothing of it.
+plugins {
+    id 'com.android.application' version '8.7.3' apply false
+}
