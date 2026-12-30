@@ -175,6 +175,33 @@ final class FoundationTests: XCTestCase {
         XCTAssertFalse(found.find())
     }
 
+    func testDigestsAndSmallHelpersBehaveAsInJava() throws {
+        XCTAssertEqual(jHexText(jSha1(jUtf8("abc"))), "a9993e364706816aba3e25717850c26c9cd0d89d")
+        XCTAssertEqual(jHexText(jSha1(jUtf8(""))), "da39a3ee5e6b4b0d3255bfef95601890afd80709")
+        XCTAssertEqual(jHexText(jSha1([UInt8](repeating: 97, count: 1000))), "291e9a6c66994949b57ba5e650361e98fc36b1ba")
+        XCTAssertEqual(jRandomHex().count, 32)
+        XCTAssertEqual(jHex(255, 4), "00ff")
+        XCTAssertEqual(jHex(-1), "ffffffff")
+        XCTAssertEqual(jPad(7, 3), "007")
+        XCTAssertEqual(jHash(1, 2, 3), 30817)
+        XCTAssertEqual(jHashCode(1.5), 1073217536)
+        let bits = JBitSet()
+        bits.set(3)
+        bits.set(70)
+        XCTAssertEqual(bits.nextSetBit(4), 70)
+        XCTAssertEqual(bits.cardinality(), 2)
+        XCTAssertEqual(bits.nextClearBit(3), 4)
+        let queue = JPriorityQueue<Int> { x, y in jCompare(x, y) }
+        for v in [5, 1, 4, 1, 3] {
+            queue.add(v)
+        }
+        var taken: [Int] = []
+        while let v = queue.poll() {
+            taken.append(v)
+        }
+        XCTAssertEqual(taken, [1, 1, 3, 4, 5])
+    }
+
     func testAStoppedSearchEndsAtTheClock() throws {
         var ended = false
         var thread: Py.Stoppable? = nil

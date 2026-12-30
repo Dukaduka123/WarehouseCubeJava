@@ -140,6 +140,10 @@ Swift's own conversions differ from Java's. Use the helpers of `Util/Java.swift`
 - A loop over code points (`codePointAt`, `Character.charCount`) loops over `jCodePoints(s)`;
   `appendCodePoint`/`Character.toChars` are `jFromCodePoint(c)`.
 
+- `MessageDigest.getInstance("SHA-1")` is `jSha1(bytes)`, `text.getBytes(UTF_8)` is `jUtf8(text)`,
+  bytes as hexadecimal are `jHexText(bytes)`; `UUID.randomUUID().toString().replace("-", "")` is
+  `jRandomHex()` (`Util/Digest.swift`).
+
 ## Documents
 
 `Py` and `Json` are ported (`Util/Py.swift`, `Util/Json.swift`) with one difference: the typed
