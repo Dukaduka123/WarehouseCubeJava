@@ -1,0 +1,41 @@
+name: Apple app
+
+# The Swift version of the program (apple/): the logic is built and tested against the reference
+# results on Linux, which is quick and always to be had.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'apple/**'
+      - '.github/workflows/apple.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: apple-app
+  cancel-in-progress: true
+
+jobs:
+  logic:
+    name: Logic (build and reference tests)
+    runs-on: ubuntu-latest
+    container: swift:6.1
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        working-directory: apple/WarehouseCubeKit
+        run: swift build --build-tests 2>&1 | tee build.log | grep -E "error|warning: unre|Compiling|Build complete" | tail -n 300; exit ${PIPESTATUS[0]}
+        shell: bash
+      - name: Test
+        working-directory: apple/WarehouseCubeKit
+        run: swift test --skip-build 2>&1 | tee test.log | grep -vE "^Test Case .* (started|passed)" | tail -n 400; exit ${PIPESTATUS[0]}
+        shell: bash
+      - name: Keep the logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: logs
+          path: |
+            apple/WarehouseCubeKit/build.log
+            apple/WarehouseCubeKit/test.log
