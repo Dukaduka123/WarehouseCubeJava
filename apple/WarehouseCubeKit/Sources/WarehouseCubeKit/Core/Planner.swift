@@ -1039,9 +1039,9 @@ public enum Planner {
     }
 
     public static func duplicateKey(_ line: PyDict) throws -> DuplicateKey {
-        let sku: String = try Py.s(line.get("sku")).lowercased()
-        let order: String = try Py.s(line.get("order_number")).lowercased()
-        let destination: String = try Py.s(line.get("destination")).lowercased()
+        let sku: String = try Py.s(line.get("sku")).jToLowerCase()
+        let order: String = try Py.s(line.get("order_number")).jToLowerCase()
+        let destination: String = try Py.s(line.get("destination")).jToLowerCase()
         return DuplicateKey(sku, order, destination, line.get("delivery_stop"))
     }
 

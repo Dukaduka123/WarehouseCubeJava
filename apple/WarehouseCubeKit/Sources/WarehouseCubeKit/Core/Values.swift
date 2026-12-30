@@ -537,7 +537,7 @@ public enum Values {
             neg = u[0] == 45
             i = 1
         }
-        let rest = s.jSubstring(i).lowercased()
+        let rest = s.jSubstring(i).jToLowerCase()
         if rest == "inf" || rest == "infinity" {
             return neg ? -Double.infinity : Double.infinity
         }

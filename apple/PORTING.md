@@ -133,7 +133,8 @@ Swift's own conversions differ from Java's. Use the helpers of `Util/Java.swift`
   separator is `jSplit` (of a pattern `jSplitPattern`), `matches` is `jMatches`,
   `replaceAll` is `jReplaceAll`, `equalsIgnoreCase` is `jEqualsIgnoreCase`, `startsWith(p, at)` is
   `jStartsWith`, `hashCode` is `jHashCode`. `isEmpty`, `hasPrefix`, `hasSuffix`, `==`,
-  `lowercased()`/`uppercased()` (Java's `toLowerCase(Locale.ROOT)`) are Swift's own.
+  `toLowerCase(Locale.ROOT)` is `jToLowerCase()` (never `lowercased()`, which misses the final sigma on
+  Linux); `toUpperCase` is Swift's `uppercased()`.
   In a loop over characters take `let u = Array(s.utf16)` once and index that.
   A character literal `'x'` is its number as a `UInt16` (`120`), with the character in a comment,
   or `jChar`-built text when it is appended.

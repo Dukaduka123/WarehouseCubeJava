@@ -118,10 +118,7 @@ public enum CsvIo {
     }
 
     static func lower(_ s: String) -> String {
-        // PORT: Java's `toLowerCase(Locale.ROOT)` writes a capital sigma at the end of a word as the
-        // final sigma; Swift's `lowercased()` may not. Column names and the words read here are not
-        // touched by that.
-        return s.lowercased()
+        return s.jToLowerCase()
     }
 
     private static func printable(_ c: Int) -> Bool {
@@ -221,7 +218,7 @@ public enum CsvIo {
             negative = u[i] == 45
             i += 1
         }
-        let word = t.jSubstring(i).lowercased()
+        let word = t.jSubstring(i).jToLowerCase()
         if word == "inf" || word == "infinity" {
             return negative ? -Double.infinity : Double.infinity
         }

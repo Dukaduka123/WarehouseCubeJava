@@ -800,6 +800,40 @@ extension String {
         return Int(h)
     }
 
+    /**
+     * Java's `toLowerCase(Locale.ROOT)`. Swift's `lowercased()` on Linux has no rule for the Greek
+     * sigma at the end of a word (ΣΟΣ is σος, not σοσ), so that rule is applied here.
+     */
+    public func jToLowerCase() -> String {
+        let sigma: UInt32 = 0x3A3
+        let source = Array(unicodeScalars)
+        if !source.contains(where: { $0.value == sigma }) {
+            return lowercased()
+        }
+        // is there a letter with case next to position i, looked for in steps of `step`?
+        func casedBeside(_ i: Int, _ step: Int) -> Bool {
+            var k = i + step
+            while k >= 0 && k < source.count {
+                let p = source[k].properties
+                if !p.isCaseIgnorable {
+                    return p.isCased
+                }
+                k += step
+            }
+            return false
+        }
+        var out = String.UnicodeScalarView()
+        for i in 0..<source.count {
+            if source[i].value == sigma {
+                let last: Bool = casedBeside(i, -1) && !casedBeside(i, 1)
+                out.append(last ? "\u{3C2}" : "\u{3C3}")
+            } else {
+                out.append(contentsOf: source[i].properties.lowercaseMapping.unicodeScalars)
+            }
+        }
+        return String(out)
+    }
+
     /** Java's `repeat(n)`. */
     public func jRepeat(_ n: Int) -> String {
         return String(repeating: self, count: Swift.max(0, n))

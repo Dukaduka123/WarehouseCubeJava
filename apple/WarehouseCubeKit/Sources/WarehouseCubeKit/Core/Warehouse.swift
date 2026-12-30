@@ -1874,7 +1874,7 @@ public enum Warehouse {
         let note: String = try Labels.first(text(a.get("note")), 500)
         pallet.put("exception", Py.dict("reason", reason, "note", note, "at", now()))
         var m: String = "Pallet " + jStr(pallet.get("label")) + " is marked as an exception: "
-        m += try jNeed(EXCEPTIONS.get(reason)).lowercased() + "."
+        m += try jNeed(EXCEPTIONS.get(reason)).jToLowerCase() + "."
         return m
     }
 

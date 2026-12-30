@@ -773,7 +773,7 @@ enum LoadPlan {
             if Py.truthy(p.get("exception")) {
                 let ex = try Py.map(p.get("exception"))
                 var reason = "Exception: "
-                reason += try jNeed(Warehouse.EXCEPTIONS.get(Py.s(ex.get("reason")))).lowercased()
+                reason += try jNeed(Warehouse.EXCEPTIONS.get(Py.s(ex.get("reason")))).jToLowerCase()
                 if Py.truthy(ex.get("note")) {
                     reason += " (" + (try Values.str(ex.get("note"))) + ")"
                 }
@@ -939,7 +939,7 @@ enum LoadPlan {
         if !ok && forecastAll {
             var weightMissing = false
             for m in missing {
-                let low = m.lowercased()
+                let low = m.jToLowerCase()
                 if low.jContains("weight") && low.jContains("gross") {
                     weightMissing = true
                 }

@@ -175,6 +175,13 @@ final class FoundationTests: XCTestCase {
         XCTAssertFalse(found.find())
     }
 
+    func testLowerCaseKnowsTheFinalSigma() {
+        XCTAssertEqual("STRASSE \u{1E9E} \u{3A3}\u{39F}\u{3A3}".jToLowerCase(), "strasse \u{DF} \u{3C3}\u{3BF}\u{3C2}")
+        XCTAssertEqual("\u{3A3}".jToLowerCase(), "\u{3C3}")
+        XCTAssertEqual("A\u{3A3}. \u{3A3}A".jToLowerCase(), "a\u{3C2}. \u{3C3}a")
+        XCTAssertEqual("\u{130}X".jToLowerCase(), "i\u{307}x")
+    }
+
     func testDigestsAndSmallHelpersBehaveAsInJava() throws {
         XCTAssertEqual(jHexText(jSha1(jUtf8("abc"))), "a9993e364706816aba3e25717850c26c9cd0d89d")
         XCTAssertEqual(jHexText(jSha1(jUtf8(""))), "da39a3ee5e6b4b0d3255bfef95601890afd80709")
