@@ -1,0 +1,88 @@
+# The Xcode project of WarehouseCube for iPhone, iPad and Mac is made from this file with XcodeGen
+# (brew install xcodegen; xcodegen generate), so that no project file is kept by hand.
+# The logic is the package WarehouseCubeKit; the scanner (iPhone and iPad only) is the one of the
+# scan app, with its measuring library.
+name: WarehouseCube
+options:
+  bundleIdPrefix: com.warehousecube
+  deploymentTarget:
+    iOS: "16.0"
+    macOS: "13.0"
+  createIntermediateGroups: true
+packages:
+  WarehouseCubeKit:
+    path: ../WarehouseCubeKit
+  Measure:
+    path: ../../mobile/ios/Measure
+targets:
+  WarehouseCube:
+    type: application
+    platform: iOS
+    sources:
+      - path: Sources/Shared
+      - path: Sources/Phone
+      - path: ../../mobile/ios/App/Sources
+        group: Scanner
+        excludes:
+          - AppDelegate.swift
+      - path: Fonts
+        optional: true
+        buildPhase: resources
+    dependencies:
+      - package: WarehouseCubeKit
+      - package: Measure
+    scheme: {}
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.warehousecube.app
+        PRODUCT_NAME: WarehouseCube
+        MARKETING_VERSION: "0.1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        TARGETED_DEVICE_FAMILY: "1,2"
+        SWIFT_VERSION: "5.0"
+        GENERATE_INFOPLIST_FILE: "NO"
+        ENABLE_BITCODE: "NO"
+    info:
+      path: Info-iOS.plist
+      properties:
+        CFBundleDisplayName: WarehouseCube
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        LSRequiresIPhoneOS: true
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        NSCameraUsageDescription: The app measures a box by looking at it with the camera. The picture stays on this device.
+        NSLocalNetworkUsageDescription: A size you confirm can be sent to a WarehouseCube computer on the same network.
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+          NSAllowsArbitraryLoads: true
+        UIAppFonts: [Geist-Regular.ttf, Geist-Medium.ttf, GeistTnum-Medium.ttf]
+  WarehouseCubeMac:
+    type: application
+    platform: macOS
+    sources:
+      - path: Sources/Shared
+      - path: Fonts
+        optional: true
+        buildPhase: resources
+    dependencies:
+      - package: WarehouseCubeKit
+    scheme: {}
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.warehousecube.app
+        PRODUCT_NAME: WarehouseCube
+        MARKETING_VERSION: "0.1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        SWIFT_VERSION: "5.0"
+        GENERATE_INFOPLIST_FILE: "NO"
+    info:
+      path: Info-macOS.plist
+      properties:
+        CFBundleDisplayName: WarehouseCube
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        LSApplicationCategoryType: public.app-category.business
+        NSHighResolutionCapable: true
+        ATSApplicationFontsPath: .

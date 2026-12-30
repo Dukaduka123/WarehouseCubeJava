@@ -1,0 +1,6 @@
+WarehouseCube.xcodeproj/
+build/
+Fonts/
+Info-iOS.plist
+Info-macOS.plist
+Payload/
