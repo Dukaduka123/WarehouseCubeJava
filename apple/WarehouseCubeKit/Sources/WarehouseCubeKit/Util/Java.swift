@@ -1188,3 +1188,297 @@ extension String {
         return JPattern.compile(pattern).split(self)
     }
 }
+
+// ---------------------------------------------------------------------------------- smaller things
+
+/** Java's `String.format("%0<width>x", v)` (and `%x` with a width of 0): lower-case hexadecimal, a negative number as its 32 bits. */
+public func jHex(_ v: Int, _ width: Int = 0) -> String {
+    let s = v < 0 ? String(UInt32(truncatingIfNeeded: v), radix: 16) : String(v, radix: 16)
+    return s.count >= width ? s : String(repeating: "0", count: width - s.count) + s
+}
+
+/** Java's `String.format("%0<width>d", v)`. */
+public func jPad(_ v: Int, _ width: Int) -> String {
+    let s = String(v.magnitude)
+    let body = s.count >= width - (v < 0 ? 1 : 0) ? s : String(repeating: "0", count: width - (v < 0 ? 1 : 0) - s.count) + s
+    return (v < 0 ? "-" : "") + body
+}
+
+/** The code points of a text: what a Java loop with `codePointAt` and `Character.charCount` walks over. */
+public func jCodePoints(_ s: String) -> [Int] {
+    return s.unicodeScalars.map { Int($0.value) }
+}
+
+/** The text of one code point: Java's `Character.toChars`, `appendCodePoint`. */
+public func jFromCodePoint(_ c: Int) -> String {
+    guard let s = Unicode.Scalar(UInt32(c)) else {
+        return "\u{FFFD}"
+    }
+    return String(Character(s))
+}
+
+/** Java's `Character.getType` of a code point, as Swift's category. Compare with `.control`, `.format`, `.unassigned`, `.privateUse`, `.surrogate`, `.lineSeparator`, `.paragraphSeparator`, `.spaceSeparator`, `.decimalNumber`. */
+public func jCharType(_ c: Int) -> Unicode.GeneralCategory {
+    guard let s = Unicode.Scalar(UInt32(c)) else {
+        return .surrogate
+    }
+    return s.properties.generalCategory
+}
+
+/** Java's `Character.digit(c, radix)`: -1 when it is no digit of that radix. */
+public func jDigit(_ c: Int, _ radix: Int) -> Int {
+    var d = -1
+    if c >= 48 && c <= 57 {
+        d = c - 48
+    } else if c >= 97 && c <= 122 {
+        d = c - 97 + 10
+    } else if c >= 65 && c <= 90 {
+        d = c - 65 + 10
+    } else if let s = Unicode.Scalar(UInt32(c)), s.properties.generalCategory == .decimalNumber, let n = s.properties.numericType, n == .decimal, let v = s.properties.numericValue {
+        d = Int(v)
+    }
+    return d >= 0 && d < radix ? d : -1
+}
+
+/** Java's `Objects.hash(...)` and `List.hashCode()`: 31 times the hash so far plus the next, in 32 bits. */
+public func jHash(_ parts: Int...) -> Int {
+    var h: Int32 = 1
+    for p in parts {
+        h = h &* 31 &+ Int32(truncatingIfNeeded: p)
+    }
+    return Int(h)
+}
+
+/** Java's `Double.hashCode`. */
+public func jHashCode(_ d: Double) -> Int {
+    let bits = d.isNaN ? UInt64(0x7ff8000000000000) : d.bitPattern
+    return Int(Int32(truncatingIfNeeded: bits ^ (bits >> 32)))
+}
+
+/** Java's `Long.hashCode`. */
+public func jHashCode(_ v: Int) -> Int {
+    let bits = UInt64(bitPattern: Int64(v))
+    return Int(Int32(truncatingIfNeeded: bits ^ (bits >> 32)))
+}
+
+public func jHashCode(_ v: Bool) -> Int {
+    return v ? 1231 : 1237
+}
+
+/** Java's `int` arithmetic that wraps around in 32 bits: the value an `int` would hold. */
+public func jInt32(_ v: Int) -> Int {
+    return Int(Int32(truncatingIfNeeded: v))
+}
+
+/** Java's `BitSet`. */
+public final class JBitSet {
+    private var words: [UInt64] = []
+
+    public init() {
+    }
+
+    public init(_ bits: Int) {
+        words = [UInt64](repeating: 0, count: (Swift.max(bits, 0) + 63) / 64)
+    }
+
+    public func get(_ i: Int) -> Bool {
+        let w = i >> 6
+        return w < words.count && (words[w] >> UInt64(i & 63)) & 1 == 1
+    }
+
+    public func set(_ i: Int) {
+        let w = i >> 6
+        while words.count <= w {
+            words.append(0)
+        }
+        words[w] |= UInt64(1) << UInt64(i & 63)
+    }
+
+    public func set(_ i: Int, _ on: Bool) {
+        if on {
+            set(i)
+        } else {
+            clear(i)
+        }
+    }
+
+    public func clear(_ i: Int) {
+        let w = i >> 6
+        if w < words.count {
+            words[w] &= ~(UInt64(1) << UInt64(i & 63))
+        }
+    }
+
+    public func clear() {
+        words.removeAll()
+    }
+
+    public func cardinality() -> Int {
+        var n = 0
+        for w in words {
+            n += w.nonzeroBitCount
+        }
+        return n
+    }
+
+    public func isEmpty() -> Bool {
+        for w in words where w != 0 {
+            return false
+        }
+        return true
+    }
+
+    /** The first set bit at or after `from`; -1 when there is none. */
+    public func nextSetBit(_ from: Int) -> Int {
+        var i = Swift.max(from, 0)
+        while i < words.count * 64 {
+            let w = words[i >> 6] >> UInt64(i & 63)
+            if w != 0 {
+                return i + w.trailingZeroBitCount
+            }
+            i = ((i >> 6) + 1) << 6
+        }
+        return -1
+    }
+
+    /** The first clear bit at or after `from`. */
+    public func nextClearBit(_ from: Int) -> Int {
+        var i = Swift.max(from, 0)
+        while get(i) {
+            i += 1
+        }
+        return i
+    }
+
+    public func or(_ other: JBitSet) {
+        while words.count < other.words.count {
+            words.append(0)
+        }
+        for i in 0..<other.words.count {
+            words[i] |= other.words[i]
+        }
+    }
+
+    public func and(_ other: JBitSet) {
+        for i in 0..<words.count {
+            words[i] &= i < other.words.count ? other.words[i] : 0
+        }
+    }
+
+    public func andNot(_ other: JBitSet) {
+        for i in 0..<Swift.min(words.count, other.words.count) {
+            words[i] &= ~other.words[i]
+        }
+    }
+
+    public func intersects(_ other: JBitSet) -> Bool {
+        for i in 0..<Swift.min(words.count, other.words.count) where words[i] & other.words[i] != 0 {
+            return true
+        }
+        return false
+    }
+
+    public func copy() -> JBitSet {
+        let out = JBitSet()
+        out.words = words
+        return out
+    }
+
+    public func equals(_ other: JBitSet) -> Bool {
+        let n = Swift.max(words.count, other.words.count)
+        for i in 0..<n {
+            if (i < words.count ? words[i] : 0) != (i < other.words.count ? other.words[i] : 0) {
+                return false
+            }
+        }
+        return true
+    }
+}
+
+/** Java's `PriorityQueue`: the least element first, by a comparator. Among equal ones Java's order is the order of its heap, which this heap repeats. */
+public final class JPriorityQueue<T> {
+    private var heap: [T] = []
+    private let cmp: (T, T) -> Int
+
+    public init(_ cmp: @escaping (T, T) -> Int) {
+        self.cmp = cmp
+    }
+
+    public func size() -> Int {
+        return heap.count
+    }
+
+    public func isEmpty() -> Bool {
+        return heap.isEmpty
+    }
+
+    @discardableResult
+    public func add(_ v: T) -> Bool {
+        heap.append(v)
+        var k = heap.count - 1
+        while k > 0 {
+            let parent = (k - 1) >> 1
+            if cmp(v, heap[parent]) >= 0 {
+                break
+            }
+            heap[k] = heap[parent]
+            k = parent
+        }
+        heap[k] = v
+        return true
+    }
+
+    public func peek() -> T? {
+        return heap.first
+    }
+
+    /** Takes the least element; nil when the queue is empty. */
+    public func poll() -> T? {
+        if heap.isEmpty {
+            return nil
+        }
+        let result = heap[0]
+        let x = heap.removeLast()
+        let n = heap.count
+        if n > 0 {
+            var k = 0
+            let half = n >> 1
+            while k < half {
+                var child = 2 * k + 1
+                let right = child + 1
+                if right < n && cmp(heap[child], heap[right]) > 0 {
+                    child = right
+                }
+                if cmp(x, heap[child]) <= 0 {
+                    break
+                }
+                heap[k] = heap[child]
+                k = child
+            }
+            heap[k] = x
+        }
+        return result
+    }
+
+    public func clear() {
+        heap.removeAll()
+    }
+}
+
+/** The bytes of a file: Java's `Files.readAllBytes`. */
+public func jReadBytes(_ path: String) throws -> [UInt8] {
+    do {
+        return [UInt8](try Data(contentsOf: URL(fileURLWithPath: path)))
+    } catch {
+        throw IOException(path, error)
+    }
+}
+
+/** Writes a file anew: Java's `Files.write`. */
+public func jWriteBytes(_ path: String, _ bytes: [UInt8]) throws {
+    do {
+        try Data(bytes).write(to: URL(fileURLWithPath: path))
+    } catch {
+        throw IOException(path, error)
+    }
+}

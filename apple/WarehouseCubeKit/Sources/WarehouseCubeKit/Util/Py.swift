@@ -375,6 +375,14 @@ public enum Py {
         if let m = x as? PyDict {
             return m
         }
+        if let m = x as? AnyJMap {
+            // a map of one kind of thing that was put into a document: its entries, in a new document
+            let out = PyDict()
+            for k in m.anyKeys() {
+                out.put(jStr(k.base), m.anyGet(k))
+            }
+            return out
+        }
         throw wrongKind(x, "a document")
     }
 
@@ -394,6 +402,10 @@ public enum Py {
         if let l = x as? PyList {
             return l
         }
+        if let l = x as? AnyJList {
+            // a list of one kind of thing that was put into a document: its items, in a new list
+            return PyList(l.anyItems())
+        }
         throw wrongKind(x, "a list")
     }
 
@@ -410,6 +422,9 @@ public enum Py {
      * To add to the list or take from it, change `Py.list(v)`.
      */
     public static func maps(_ v: Any?) throws -> JList<PyDict> {
+        if let typed = jValue(v) as? JList<PyDict> {
+            return typed
+        }
         let out = JList<PyDict>()
         for x in try list(v) {
             out.add(try map(x))
