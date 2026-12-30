@@ -532,33 +532,39 @@ public enum Py {
      * thread that has been told to stop ends here, with `Stopped`.
      */
     public static func perfCounter() throws -> Double {
-        if let s = Thread.current as? Stoppable, s.stopRequested() {
+        if let s = Thread.current.threadDictionary[Stoppable.key] as? Stoppable, s.stopRequested() {
             throw Stopped()
         }
         return Double(DispatchTime.now().uptimeNanoseconds) / 1e9
     }
 
     /** A thread whose work can be ended from outside: the work stops where it next looks at the clock. */
-    public final class Stoppable: Thread {
-        private let work: () -> Void
+    public final class Stoppable {
+        static let key = "WarehouseCube.Stoppable"
+        private var thread: Thread? = nil
         private let flag = NSLock()
         private var stopped = false
         private let done = NSCondition()
         private var finished = false
 
         public init(_ work: @escaping () -> Void, _ name: String) {
-            self.work = work
-            super.init()
-            self.name = name
-            self.stackSize = 64 << 20
+            let t = Thread { [unowned self] in
+                Thread.current.threadDictionary[Stoppable.key] = self
+                work()
+                Thread.current.threadDictionary.removeObject(forKey: Stoppable.key)
+                self.done.lock()
+                self.finished = true
+                self.done.broadcast()
+                self.done.unlock()
+            }
+            t.name = name
+            t.stackSize = 64 << 20
+            thread = t
         }
 
-        public override func main() {
-            work()
-            done.lock()
-            finished = true
-            done.broadcast()
-            done.unlock()
+        /** Begins the work on its own thread. The one who starts it keeps this object until the work has ended. */
+        public func start() {
+            thread?.start()
         }
 
         /** Ask the work to end. It ends at its next look at `Py.perfCounter()`. */
