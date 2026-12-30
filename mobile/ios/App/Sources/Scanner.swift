@@ -4,6 +4,9 @@ import Measure
 import UIKit
 import Vision
 
+/// The measured box of the measuring library, not Foundation's type of the same name.
+typealias Measurement = Measure.Measurement
+
 /// What one frame leaves for the screen: made on the camera's queue, read on the main thread, never changed.
 final class Shown {
     enum Look { case searching, scanning, stable, unreliable }

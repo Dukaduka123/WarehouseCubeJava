@@ -1,6 +1,9 @@
 import Foundation
 @testable import Measure
 
+/// The measured box of this library, not Foundation's type of the same name.
+typealias Measurement = Measure.Measurement
+
 /**
  * java.util.Random, number for number: the 48-bit linear congruential generator of the Java the
  * scenes were first drawn with, so that the noise of a scene here is the noise it has there.
