@@ -31,7 +31,7 @@ jobs:
         working-directory: apple/WarehouseCubeKit
         run: |
           set +e
-          swift build --build-tests > build.log 2>&1
+          swift build --build-tests -c release -Xswiftc -enable-testing > build.log 2>&1
           status=$?
           grep -E "error:|Build complete" build.log | sort -u | head -n 300
           tail -n 5 build.log
@@ -41,9 +41,9 @@ jobs:
         working-directory: apple/WarehouseCubeKit
         run: |
           set +e
-          swift test --skip-build > test.log 2>&1
+          swift test -c release --skip-build > test.log 2>&1
           status=$?
-          grep -vE "^Test Case .* (started|passed)" test.log | tail -n 400
+          grep -E "error:|Executed|failed" test.log | head -n 400
           exit $status
         shell: bash
       - name: Keep the logs
