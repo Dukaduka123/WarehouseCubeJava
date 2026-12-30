@@ -14,6 +14,11 @@ on:
 permissions:
   contents: write
 
+# A newer push replaces a build that is still waiting or running: only the latest result is of use.
+concurrency:
+  group: ios-scan-app
+  cancel-in-progress: true
+
 jobs:
   build:
     runs-on: macos-15
