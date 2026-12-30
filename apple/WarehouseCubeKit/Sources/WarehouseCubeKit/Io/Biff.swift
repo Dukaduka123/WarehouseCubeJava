@@ -253,7 +253,7 @@ final class CompoundFile {
             }
         }
         guard let top: BiffEntry = try self.entries.getChecked(0) else {
-            throw NullPointerException("the compound file has no root folder")
+            throw IllegalStateException("Invalid format, cannot convert property null to RootProperty")
         }
         if !top.isFolder() {
             throw IOException("Invalid format, cannot convert property " + top.name + " to DirectoryProperty")
@@ -352,7 +352,7 @@ final class CompoundFile {
     /** The root folder. */
     func root() throws -> BiffEntry {
         guard let top: BiffEntry = self.rootEntry else {
-            throw NullPointerException("the compound file has no root folder")
+            throw IllegalStateException("Invalid format, cannot convert property null to RootProperty")
         }
         if top.type != 5 {
             throw IllegalStateException("Invalid format, cannot convert property " + top.name + " to RootProperty")
@@ -747,6 +747,7 @@ private enum Sid {
         (0x0028, "TopMarginRecord"),
         (0x0029, "BottomMarginRecord"),
         (0x002A, "PrintHeadersRecord"),
+        (0x002B, "PrintGridlinesRecord"),
         (0x002F, "FilePassRecord"),
         (0x0031, "FontRecord"),
         (0x003C, "ContinueRecord"),
@@ -772,6 +773,7 @@ private enum Sid {
         (0x0084, "VCenterRecord"),
         (0x0085, "BoundSheetRecord"),
         (0x0086, "WriteProtectRecord"),
+        (0x008C, "CountryRecord"),
         (0x008D, "HideObjRecord"),
         (0x0092, "PaletteRecord"),
         (0x009c, "FnGroupCountRecord"),
@@ -797,6 +799,7 @@ private enum Sid {
         (0x00EC, "DrawingRecord"),
         (0x00ED, "DrawingSelectionRecord"),
         (0x00FC, "SSTRecord"),
+        (0x00FD, "LabelSSTRecord"),
         (0x00FF, "ExtSSTRecord"),
         (0x0100, "ExtendedPivotTableViewFieldsRecord"),
         (0x013D, "TabIdRecord"),
@@ -936,6 +939,8 @@ final class BiffSheetName {
     }
 }
 
+// PORT: beyond the end of an encrypted workbook the library goes on with bytes that it has read before;
+// here the end is the end
 /** Reads the stream of a workbook record by record, with the decryption and the pieces of long records. */
 private final class BiffInput {
     private static let NOT_READ: Int = -1
@@ -1020,8 +1025,10 @@ private final class BiffInput {
     // ------------------------------------------------------------------ records
     func hasNextRecord() throws -> Bool {
         if self.length != BiffInput.NOT_READ && self.length != self.offset {
-            throw IllegalStateException("Initialisation of record 0x" + jHex(self.sid).uppercased() + "(" + Sid.name(self.sid)
-                + ") left " + String(self.remaining()) + " bytes remaining still to be read.")
+            var why: String = "Initialisation of record 0x" + jHex(self.sid).uppercased()
+            why += "(" + Sid.name(self.sid) + ") left " + String(self.remaining())
+            why += " bytes remaining still to be read."
+            throw IllegalStateException(why)
         }
         if self.length != BiffInput.NOT_READ {
             self.nextSid = try self.readNextSid()
@@ -1139,15 +1146,19 @@ private final class BiffInput {
             var chunk: Int = Swift.min(self.remaining(), left)
             if chunk == 0 {
                 if !(try self.hasNextRecord()) {
-                    throw IllegalStateException("Can't read the remaining " + String(left) + " bytes of the requested "
-                        + String(count) + " bytes. No further record exists.")
+                    var why: String = "Can't read the remaining " + String(left)
+                    why += " bytes of the requested " + String(count)
+                    why += " bytes. No further record exists."
+                    throw IllegalStateException(why)
                 }
                 try self.nextRecord()
                 chunk = Swift.min(self.remaining(), left)
             }
             if chunk <= 0 {
-                throw IllegalStateException("Need to have a valid next chunk, but had: " + String(chunk) + " with len: "
-                    + String(left) + " and available: " + String(self.remaining()))
+                var why: String = "Need to have a valid next chunk, but had: " + String(chunk)
+                why += " with len: " + String(left)
+                why += " and available: " + String(self.remaining())
+                throw IllegalStateException(why)
             }
             let from: Int = try self.take(chunk)
             var i: Int = 0
@@ -1211,7 +1222,7 @@ final class BiffWorkbook {
     private var depth: Int = 0
     private var closed: Bool = false
 
-    /** Opens the workbook in a compound file. */
+    /** Opens the workbook in a compound file; every failure is a `JException`. */
     init(_ file: CompoundFile) throws {
         let entry: BiffEntry = try BiffWorkbook.find(try file.root())
         try self.readRecords(try file.read(entry))
@@ -1700,12 +1711,13 @@ final class BiffWorkbook {
             return try readCryptoApi(input)
         }
         // PORT: for the versions of newer files (4.4) the library fails in another way
-        throw IllegalStateException("Unknown encryption: version major: " + String(major)
-            + " / version minor: " + String(minor)
-            + " / fCrypto: " + bit(flags, 4)
-            + " / fExternal: " + bit(flags, 16)
-            + " / fDocProps: " + bit(flags, 8)
-            + " / fAES: " + bit(flags, 32))
+        var why: String = "Unknown encryption: version major: " + String(major)
+        why += " / version minor: " + String(minor)
+        why += " / fCrypto: " + bit(flags, 4)
+        why += " / fExternal: " + bit(flags, 16)
+        why += " / fDocProps: " + bit(flags, 8)
+        why += " / fAES: " + bit(flags, 32)
+        throw IllegalStateException(why)
     }
 
     private static func bit(_ flags: Int, _ which: Int) -> String {

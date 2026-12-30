@@ -182,13 +182,15 @@ final class ZipXmlTests: XCTestCase {
 
     func testTheWorkbooksOfTheReferenceAreRead() throws {
         let folder = Golden.url("io/importer/files").path
+        // two of these do not even start as an archive does
+        let broken = ["s_garbage_named_xlsm.xlsm", "s_truncated.xlsx", "t_unreadable_0.xlsx", "x_named_xlsx.xlsx"]
         var workbooks = 0
         for name in try FileManager.default.contentsOfDirectory(atPath: folder) {
             if !name.hasSuffix(".xlsx") && !name.hasSuffix(".xlsm") {
                 continue
             }
             let data = try jReadBytes(folder + "/" + name)
-            if data.count < 4 || data[0] != 0x50 || data[1] != 0x4B || name == "s_truncated.xlsx" {
+            if broken.contains(name) {
                 XCTAssertThrowsError(try ZipFile(data), name) { XCTAssertTrue($0 is IOException) }
                 continue
             }
@@ -317,7 +319,7 @@ final class ZipXmlTests: XCTestCase {
         }
         for name in ["ISO-8859-1", "windows-1252"] {
             let head = jUtf8("<?xml version=\"1.0\" encoding=\"" + name + "\"?><a b=\"")
-            XCTAssertEqual(want, try events(head + [0xE9] + jUtf8("\">x</a>")))
+            XCTAssertEqual(want, try eventsOf(head + [0xE9] + jUtf8("\">x</a>")))
         }
         XCTAssertEqual("<{}a|a>\u{20AC}</a>",
                        try eventsOf(jUtf8("<?xml version=\"1.0\" encoding=\"windows-1252\"?><a>") + [0x80] + jUtf8("</a>")))

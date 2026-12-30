@@ -159,8 +159,10 @@ public final class ZipFile {
                 let needCompressed = raw.compressedSize == 0xFFFFFFFF
                 let needOffset = raw.offset == 0xFFFFFFFF
                 let needDisk = disk == 0xFFFF
-                let longs = (needSize ? 8 : 0) + (needCompressed ? 8 : 0) + (needOffset ? 8 : 0)
-                let expected = longs + (needDisk ? 4 : 0)
+                var expected = needSize ? 8 : 0
+                expected += needCompressed ? 8 : 0
+                expected += needOffset ? 8 : 0
+                expected += needDisk ? 4 : 0
                 if big.count < expected {
                     throw IOException("Central directory zip64 extended information extra field's length doesn't match central directory data.  Expected length "
                         + String(expected) + " but is " + String(big.count))
