@@ -79,8 +79,9 @@ jobs:
         run: exit 1
 
   ios:
-    # An Intel Mac: the newer ones were not to be had (jobs waited until they were given up).
-    runs-on: macos-15-intel
+    # An Intel Mac (the newer ones were not to be had: jobs waited until they were given up), with
+    # macOS 26 for an Xcode new enough for Expo (26.4 or later: 26.3 does not compile its Swift).
+    runs-on: macos-26-intel
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
