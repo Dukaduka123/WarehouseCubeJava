@@ -92,18 +92,20 @@ jobs:
         id: app
         continue-on-error: true
         run: |
-          set -o pipefail
+          # Expo's own parts need the newest Xcode on the machine (Swift 6.2), which is not its default one
+          ls /Applications | grep -i xcode || true
+          newest=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
+          if [ -n "$newest" ]; then sudo xcode-select -s "$newest"; fi
+          xcodebuild -version
           cd mobile/app
-          {
-            npm ci
-            npx expo prebuild --platform ios
-            cd ios
-            workspace=$(ls -d *.xcworkspace | head -1)
-            scheme="${workspace%.xcworkspace}"
-            xcodebuild -workspace "$workspace" -scheme "$scheme" -configuration Release -sdk iphoneos \
+          result=0
+          ( npm ci && npx expo prebuild --platform ios && cd ios \
+            && workspace=$(ls -d *.xcworkspace | head -1) && scheme="${workspace%.xcworkspace}" \
+            && xcodebuild -workspace "$workspace" -scheme "$scheme" -configuration Release -sdk iphoneos \
               -destination 'generic/platform=iOS' -derivedDataPath build \
-              CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY= build
-          } 2>&1 | tee "$RUNNER_TEMP/ios-build.log" | grep -E "error|warning: unre|\*\* BUILD|^▸|Installing|Compiling ScanBox" || true
+              CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY= build ) > "$RUNNER_TEMP/ios-build.log" 2>&1 || result=$?
+          grep -E "error:|error |\*\* BUILD" "$RUNNER_TEMP/ios-build.log" | head -80 || true
+          if [ "$result" -ne 0 ]; then exit "$result"; fi
           rm -rf Payload && mkdir Payload
           cp -R ios/build/Build/Products/Release-iphoneos/*.app Payload/
           zip -qry "$RUNNER_TEMP/WarehouseCube-Scan.ipa" Payload
