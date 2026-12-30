@@ -1,0 +1,54 @@
+# The Xcode project of WarehouseCube Scan for iPhone is made from this file with XcodeGen
+# (brew install xcodegen; xcodegen generate), so that no project file is kept by hand.
+name: WarehouseCubeScan
+options:
+  bundleIdPrefix: com.warehousecube
+  deploymentTarget:
+    iOS: "15.0"
+  createIntermediateGroups: true
+packages:
+  Measure:
+    path: ../Measure
+targets:
+  WarehouseCubeScan:
+    type: application
+    platform: iOS
+    sources:
+      - path: Sources
+      - path: Fonts
+        optional: true
+        buildPhase: resources
+    dependencies:
+      - package: Measure
+    scheme: {}
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.warehousecube.scan
+        PRODUCT_NAME: WarehouseCubeScan
+        MARKETING_VERSION: "1.0.0"
+        CURRENT_PROJECT_VERSION: "1"
+        TARGETED_DEVICE_FAMILY: "1"
+        SWIFT_VERSION: "5.0"
+        GENERATE_INFOPLIST_FILE: "NO"
+        ENABLE_BITCODE: "NO"
+    info:
+      path: Info.plist
+      properties:
+        CFBundleDisplayName: WarehouseCube Scan
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        LSRequiresIPhoneOS: true
+        UILaunchScreen: {}
+        UIRequiresFullScreen: true
+        UIStatusBarHidden: true
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        UIRequiredDeviceCapabilities: [arkit]
+        NSCameraUsageDescription: The app measures a box by looking at it with the camera. The picture stays on this phone.
+        NSLocalNetworkUsageDescription: A size you confirm is sent to the WarehouseCube computer on the same network.
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+          NSAllowsArbitraryLoads: true
+        UIAppFonts: [Geist-Regular.ttf, Geist-Medium.ttf, GeistTnum-Medium.ttf]
+        CFBundleURLTypes:
+          - CFBundleURLName: com.warehousecube.scan
+            CFBundleURLSchemes: [warehousecube]
