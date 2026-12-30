@@ -25,11 +25,22 @@ jobs:
       - uses: actions/checkout@v4
       - name: Build
         working-directory: apple/WarehouseCubeKit
-        run: swift build --build-tests 2>&1 | tee build.log | grep -E "error|warning: unre|Compiling|Build complete" | tail -n 300; exit ${PIPESTATUS[0]}
+        run: |
+          set +e
+          swift build --build-tests > build.log 2>&1
+          status=$?
+          grep -E "error:|Build complete" build.log | sort -u | head -n 300
+          tail -n 5 build.log
+          exit $status
         shell: bash
       - name: Test
         working-directory: apple/WarehouseCubeKit
-        run: swift test --skip-build 2>&1 | tee test.log | grep -vE "^Test Case .* (started|passed)" | tail -n 400; exit ${PIPESTATUS[0]}
+        run: |
+          set +e
+          swift test --skip-build > test.log 2>&1
+          status=$?
+          grep -vE "^Test Case .* (started|passed)" test.log | tail -n 400
+          exit $status
         shell: bash
       - name: Keep the logs
         if: always()
