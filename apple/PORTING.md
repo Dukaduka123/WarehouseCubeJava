@@ -195,7 +195,8 @@ an optional.
   Swift and cannot be caught, where Java throws an exception that the program turns into an error
   message. So wherever the position, divisor or value comes from a document, a file or the caller
   (and the Java does not check it first), read it so that it throws: `try list.getChecked(i)` for
-  `list.get(i)`, `Py.map`/`Py.s`/... for a value that must be there, `throw ArithmeticException("/ by zero")`
+  `list.get(i)`, `Py.map`/`Py.s`/... for a value that must be there,
+  `try jNeed(byId.get(id))` for a lookup by an id out of a document (never `byId.get(id)!`), `throw ArithmeticException("/ by zero")`
   for a divisor. Where the index is the program's own (a loop over the list), plain `get`/`[i]` is right.
 
 ## What is not there yet

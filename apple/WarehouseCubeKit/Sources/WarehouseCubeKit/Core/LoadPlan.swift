@@ -418,14 +418,14 @@ enum LoadPlan {
         for g in order {
             // the same boxes give the same forecast: remembered, because every change of the
             // project asks for it again
-            let contents: PyDict = groups.get(g)!
+            let contents: PyDict = try jNeed(groups.get(g))
             let keys = JList<String>(contents.keySet())
             keys.sort { a, b in Json.compareCodePoints(a, b) }
             let rows = PyList()
             for k in keys {
                 let fields = PyList()
                 for f in MEMO_FIELDS {
-                    fields.add(try need(byId.get(k)!, f))
+                    fields.add(try need(jNeed(byId.get(k)), f))
                 }
                 rows.add(Py.listOf(k, contents.get(k), fields))
             }
@@ -469,7 +469,7 @@ enum LoadPlan {
                 }
                 let contentRows = PyList()
                 for e in counts.entrySet() {
-                    let line: PyDict = byId.get(e.key)!
+                    let line: PyDict = try jNeed(byId.get(e.key))
                     contentRows.add(Py.dict("line_id", e.key, "count", e.value, "sku", line.get("sku"),
                             "name", line.get("name")))
                 }
@@ -773,7 +773,7 @@ enum LoadPlan {
             if Py.truthy(p.get("exception")) {
                 let ex = try Py.map(p.get("exception"))
                 var reason = "Exception: "
-                reason += try Warehouse.EXCEPTIONS.get(Py.s(ex.get("reason")))!.lowercased()
+                reason += try jNeed(Warehouse.EXCEPTIONS.get(Py.s(ex.get("reason")))).lowercased()
                 if Py.truthy(ex.get("note")) {
                     reason += " (" + (try Values.str(ex.get("note"))) + ")"
                 }
@@ -1442,7 +1442,7 @@ enum LoadPlan {
         for k in 0..<out.units.size() {
             let u = try Py.map(out.units.get(k))
             let row = try Py.map(out.rows.get(k))
-            let own: PyDict = lookup(out.info, u.get("label"))!
+            let own: PyDict = try jNeed(lookup(out.info, u.get("label")))
             if try !Py.truthy(u.get("loose")) || d(row.get("z")) <= 0.01 || Py.truthy(own.get("on")) {
                 continue
             }
@@ -1471,7 +1471,7 @@ enum LoadPlan {
                 own.put("on", best!.get("label"))
                 own.put("stack", status)
                 own.put("stack_reasons", why)
-                let other: PyDict = lookup(out.info, best!.get("label"))!
+                let other: PyDict = try jNeed(lookup(out.info, best!.get("label")))
                 if !other.containsKey("under") {
                     other.put("under", u.get("label"))
                 }
@@ -1520,7 +1520,7 @@ enum LoadPlan {
         let lines = try Py.list(plan.get("lines"))
         for r in try Py.maps(byStep(Py.list(plan.get("placements")))) {
             let u = try Py.map(result.units.getChecked(index(r.get("line"))))
-            let i: PyDict = lookup(result.info, u.get("label"))!
+            let i: PyDict = try jNeed(lookup(result.info, u.get("label")))
             let row = try pick(r, "x", "y", "z", "l", "w", "h")
             row.put("locked", true)
             row.put("unit", 1)
@@ -2787,7 +2787,7 @@ enum LoadPlan {
             try countAsVerified(u)
             units.add(u)
         }
-        let base = try Warehouse.baseOf(project, Py.map(chosen.get(0)))
+        let base = try Warehouse.baseOf(project, Py.map(chosen.getChecked(0)))
         let byId = try Warehouse.linesById(project)
         if Py.truthy(results) {
             for r in try Py.maps(results!) {

@@ -719,10 +719,10 @@ public enum Warehouse {
             let kept = PyList()
             for c in try Py.maps(p.get("contents")) {
                 let lineId: String = try Py.s(c.get("line_id"))
-                let q: Int = try quantity(byId.get(lineId)!)
+                let q: Int = try quantity(jNeed(byId.get(lineId)))
                 let room: Int = q &- on.getOrDefault(lineId, 0)
                 if try held(c) > room {
-                    let sku: Any? = byId.get(lineId)!.get("sku")
+                    let sku: Any? = try jNeed(byId.get(lineId)).get("sku")
                     let shown: Any? = Py.truthy(sku) ? sku : lineId
                     var notice: String = "Pallet " + jStr(p.get("label")) + " listed more boxes of "
                     notice += try Values.str(shown)
@@ -1800,7 +1800,7 @@ public enum Warehouse {
             throw WarehouseError(m)
         }
         try put(project, pallet, id, n)
-        let on: Int = try onPallets(project).get(id)!
+        let on: Int = try onPallets(project)jNeed(.get(id))
         if try Values.gt(on, line.get("qty_packed")) {
             line.put("qty_packed", on)
         }
@@ -1874,7 +1874,7 @@ public enum Warehouse {
         let note: String = try Labels.first(text(a.get("note")), 500)
         pallet.put("exception", Py.dict("reason", reason, "note", note, "at", now()))
         var m: String = "Pallet " + jStr(pallet.get("label")) + " is marked as an exception: "
-        m += EXCEPTIONS.get(reason)!.lowercased() + "."
+        m += try jNeed(EXCEPTIONS.get(reason)).lowercased() + "."
         return m
     }
 
@@ -2022,7 +2022,7 @@ public enum Warehouse {
             var raised = PyDict()
             var held = JMap<String, Int>()
             for lineId in ids {
-                let line: PyDict = byId.get(lineId)!
+                let line: PyDict = try jNeed(byId.get(lineId))
                 if fits != nil {
                     if !alone.containsKey(lineId) {
                         let single = JMap<String, Int>()
@@ -2333,7 +2333,7 @@ public enum Warehouse {
                 try listIn(project, "lines").add(line)
                 added += 1
             }
-            touched.add(ids.get(fileId)!)
+            touched.add(try jNeed(ids.get(fileId)))
         }
         let skipped = JList<String>()
         var made: Int = 0

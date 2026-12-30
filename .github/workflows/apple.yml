@@ -41,10 +41,18 @@ jobs:
         working-directory: apple/WarehouseCubeKit
         run: |
           set +e
-          swift test -c release --skip-build > test.log 2>&1
-          status=$?
-          grep -E "error:|Executed|failed" test.log | head -n 400
-          exit $status
+          # Every test class in a process of its own, side by side: a class that crashes does not
+          # hide the results of the others.
+          mkdir -p logs
+          tests=$(ls -d .build/release/*.xctest | head -n 1)
+          $tests --list-tests 2>/dev/null | grep -oE '^[A-Za-z0-9_]+\.[A-Za-z0-9_]+/' | tr -d / | sort -u > classes.txt
+          echo "$(wc -l < classes.txt) test classes"
+          [ -s classes.txt ] || { echo "error: no test classes found" | tee test.log; exit 1; }
+          export tests
+          xargs -P "$(nproc)" -I{} bash -c '"$tests" {} > "logs/{}.log" 2>&1; s=$?; grep -qE "Executed [1-9]" "logs/{}.log" || s=1; [ $s = 0 ] || { echo "error: class {} failed (exit $s)" >> "logs/{}.log"; echo {} >> failed.txt; }' < classes.txt
+          for c in $(cat classes.txt); do echo "=== $c"; cat "logs/$c.log"; done > test.log
+          grep -E "^===|error:|Program crashed|Executed" test.log | cut -c1-600 | uniq | head -n 400
+          [ ! -f failed.txt ]
         shell: bash
       - name: Keep the logs
         if: always()

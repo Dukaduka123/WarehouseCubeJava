@@ -605,11 +605,11 @@ public enum Palletize {
             volumeSum.add(try num(b, "l") * num(b, "w") * num(b, "h"))
         }
         for b in rows {
-            let w: Any? = at(byId, b.get("line_id"))!.get("weight_kg")
+            let w: Any? = try jNeed(at(byId, b.get("line_id"))).get("weight_kg")
             knownSum.add(try Py.truthy(w) ? d(w) : 0.0)
         }
         for b in rows {
-            if at(byId, b.get("line_id"))!.get("weight_kg") == nil {
+            if try jNeed(at(byId, b.get("line_id"))).get("weight_kg") == nil {
                 unknown += 1
             }
             if try num(b, "z") <= deck + 0.01 {
@@ -634,7 +634,7 @@ public enum Palletize {
             let sy = Models.Sum()
             let sz = Models.Sum()
             for b in rows {
-                let w: Double = try d(at(byId, b.get("line_id"))!.get("weight_kg"))
+                let w: Double = try d(jNeed(at(byId, b.get("line_id"))).get("weight_kg"))
                 sx.add(try w * (num(b, "x") + num(b, "l") / 2))
                 sy.add(try w * (num(b, "y") + num(b, "w") / 2))
                 sz.add(try w * (num(b, "z") + num(b, "h") / 2))
@@ -916,14 +916,14 @@ public enum Palletize {
         let without = JSet<String>()
         for e in entries(contents) {
             let k: String = e.key
-            if byId.get(k)!.get("weight_kg") == nil {
-                without.add(try nameOf(byId.get(k)!, k))
+            if try jNeed(byId.get(k)).get("weight_kg") == nil {
+                without.add(try nameOf(jNeed(byId.get(k)), k))
             }
         }
         let noWeight: JList<String> = sortedTexts(without)
         let unrated = JSet<String>()
         for k in try carryingLines(try boxesOf(arrangement.get("boxes"))) {
-            let line: PyDict = byId.get(k)!
+            let line: PyDict = try jNeed(byId.get(k))
             if line.get("max_load_kg") == nil && Py.truthy(line.get("stackable")) && !Py.truthy(line.get("fragile")) {
                 unrated.add(try nameOf(line, k))
             }
@@ -992,7 +992,7 @@ public enum Palletize {
         var n: Int = 0
         for b in ordered {
             n += 1
-            let line: PyDict = at(byId, b.get("line_id"))!
+            let line: PyDict = try jNeed(at(byId, b.get("line_id")))
             var turned: Bool = abs(try num(b, "l") - num(line, "length_cm")) > 0.01
             if !turned {
                 turned = abs(try num(b, "w") - num(line, "width_cm")) > 0.01
@@ -1316,12 +1316,12 @@ public enum Palletize {
         var unknownWeight = false
         for i in 0..<n {
             share[i] = try isTop[i] ? div(area[i], aTop) : 0.0
-            if at(byId, rows.get(i).get("line_id"))!.get("weight_kg") == nil {
+            if try jNeed(at(byId, rows.get(i).get("line_id"))).get("weight_kg") == nil {
                 unknownWeight = true
             }
         }
         for i in order {
-            let weight: Any? = at(byId, rows.get(i).get("line_id"))!.get("weight_kg")
+            let weight: Any? = try jNeed(at(byId, rows.get(i).get("line_id"))).get("weight_kg")
             let w: Double = try Py.truthy(weight) ? d(weight) : 0.0
             let totalSum = Models.Sum()
             for u in under.get(i) {
@@ -1339,7 +1339,7 @@ public enum Palletize {
             if share[i] <= 1e-9 {
                 continue
             }
-            let line: PyDict = at(byId, rows.get(i).get("line_id"))!
+            let line: PyDict = try jNeed(at(byId, rows.get(i).get("line_id")))
             let name: String = try nameOf(line, try Values.str(line.get("id")))
             if !Py.truthy(line.get("stackable")) {
                 return Capacity(0.0, name + " is marked not stackable and would carry the upper pallet.")
@@ -1535,7 +1535,7 @@ public enum Palletize {
     private static func volumeOf(_ byId: JMap<String, PyDict>, _ contents: PyDict) throws -> Double {
         let sum = Models.Sum()
         for e in contents.entrySet() {
-            let line: PyDict = byId.get(e.key)!
+            let line: PyDict = try jNeed(byId.get(e.key))
             sum.add(try num(line, "length_cm") * num(line, "width_cm") * num(line, "height_cm") * d(e.value))
         }
         return sum.value()
@@ -1556,7 +1556,7 @@ public enum Palletize {
             s.contents = try contentsOf(p)
             s.groups = JSet<Group>()
             for c in try Py.maps(p.get("contents")) {
-                s.groups.add(try groupOf(project, at(byId, c.get("line_id"))!))
+                s.groups.add(try groupOf(project, jNeed(at(byId, c.get("line_id")))))
             }
             state.add(s)
         }
@@ -1816,11 +1816,11 @@ public enum Palletize {
     private static func contentRows(_ byId: JMap<String, PyDict>, _ contents: PyDict) throws -> PyList {
         let entries = JList<(key: String, value: Any?)>(contents.entrySet())
         try entries.sort { (p: (key: String, value: Any?), q: (key: String, value: Any?)) throws -> Int in
-            return Json.compareCodePoints(try Py.s(byId.get(p.key)!.get("sku")), try Py.s(byId.get(q.key)!.get("sku")))
+            return Json.compareCodePoints(try Py.s(jNeed(byId.get(p.key)).get("sku")), try Py.s(jNeed(byId.get(q.key)).get("sku")))
         }
         let out = PyList()
         for e in entries {
-            let line: PyDict = byId.get(e.key)!
+            let line: PyDict = try jNeed(byId.get(e.key))
             out.add(Py.dict("line_id", e.key, "count", e.value, "sku", line.get("sku"), "name", line.get("name")))
         }
         return out
@@ -1829,7 +1829,7 @@ public enum Palletize {
     private static func beforeOf(_ chosen: PyList, _ views: JMap<String, PyDict>) throws -> PyDict {
         let out = PyDict()
         for p in try Py.maps(chosen) {
-            let v: PyDict = at(views, p.get("label"))!
+            let v: PyDict = try jNeed(at(views, p.get("label")))
             let row = PyDict()
             row.put("contents", try contentsOf(p))
             row.put("height_cm", v.get("height_cm"))
@@ -1886,7 +1886,7 @@ public enum Palletize {
         }
         let rows = PyList()
         for p in pallets {
-            let v: PyDict = at(views, p.get("label"))!
+            let v: PyDict = try jNeed(at(views, p.get("label")))
             let contents: PyDict = try contentsOf(p)
             let row = PyDict()
             row.put("label", p.get("label"))
@@ -1913,8 +1913,8 @@ public enum Palletize {
         }
         let moves = PyList()
         for x in try Py.maps(pairs) {
-            let lower: PyDict = at(views, x.get("lower"))!
-            let upper: PyDict = at(views, x.get("upper"))!
+            let lower: PyDict = try jNeed(at(views, x.get("lower")))
+            let upper: PyDict = try jNeed(at(views, x.get("upper")))
             let move = PyDict()
             move.put("kind", "stack")
             move.put("line_id", "")
@@ -2204,7 +2204,7 @@ public enum Palletize {
         let groups = JMap<Group, PyDict>()
         for p in pallets {
             for c in try Py.maps(p.get("contents")) {
-                let group: Group = try groupOf(project, at(byId, c.get("line_id"))!)
+                let group: Group = try groupOf(project, jNeed(at(byId, c.get("line_id"))))
                 let g: PyDict = groups.computeIfAbsent(group) { (x: Group) -> PyDict in
                     return PyDict()
                 }
@@ -2229,7 +2229,7 @@ public enum Palletize {
         if !fullRun.left.isEmpty() {
             let names = JSet<String>()
             for x in try Py.maps(fullRun.left) {
-                names.add(try nameOf(at(byId, x.get("line_id"))!, try Py.s(x.get("line_id"))))
+                names.add(try nameOf(jNeed(at(byId, x.get("line_id"))), try Py.s(x.get("line_id"))))
             }
             let sorted: JList<String> = sortedTexts(names)
             throw Warehouse.WarehouseError("Some boxes (" + jJoin(", ", sorted.subList(0, Swift.min(5, sorted.size())))
@@ -2738,7 +2738,7 @@ public enum Palletize {
         var noWeight = false
         var noRating = false
         for k in contents.keySet() {
-            let x: PyDict = byId.get(k)!
+            let x: PyDict = try jNeed(byId.get(k))
             notStackable = notStackable || !Py.truthy(x.get("stackable"))
             fragile = fragile || Py.truthy(x.get("fragile"))
             upright = upright || !Py.eq(x.get("rotation"), "any")

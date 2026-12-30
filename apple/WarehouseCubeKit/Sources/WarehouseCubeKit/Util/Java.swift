@@ -68,6 +68,17 @@ open class UncheckedIOException: JException {
 open class AssertionError: JException {
 }
 
+/**
+ * A value that must be there. Where Java uses a null it throws an exception that can be caught;
+ * a forced `nil` in Swift would stop the whole app.
+ */
+public func jNeed<T>(_ v: T?) throws -> T {
+    guard let x = v else {
+        throw NullPointerException("a value that is needed is null")
+    }
+    return x
+}
+
 /** The message of anything thrown: Java's `e.getMessage()` for an error of any kind. */
 public func jMessage(_ e: Error) -> String? {
     if let j = e as? JException {
