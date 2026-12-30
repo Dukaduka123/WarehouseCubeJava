@@ -15,7 +15,7 @@ There is no Swift compiler on the Windows PC. The package is built and tested on
 | `util` | `WarehouseCubeKit/Sources/WarehouseCubeKit/Util` |
 | `engine` | `.../Engine` |
 | `core` | `.../Core` |
-| `io` | `.../IO` |
+| `io` | `.../Io` |
 | `app` | `.../App` |
 | tests | `WarehouseCubeKit/Tests/WarehouseCubeKitTests` |
 
