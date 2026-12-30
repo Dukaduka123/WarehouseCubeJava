@@ -38,12 +38,18 @@ enum Golden {
     /** Fails with every difference found (up to 40), each with its path in the document. */
     static func assertSame(_ expected: Any?, _ actual: Any?, _ relTol: Double = 1e-9, ignoring ignoredKeys: [String] = [],
                            file: StaticString = #filePath, line: UInt = #line) {
-        var diffs: [String] = []
-        compare("$", expected, actual, relTol, Set(ignoredKeys), &diffs)
+        let diffs = differences(expected, actual, relTol, ignoring: ignoredKeys)
         if !diffs.isEmpty {
             XCTFail(String(diffs.count) + (diffs.count >= 40 ? "+" : "") + " difference(s) from the reference:\n  "
                     + diffs.joined(separator: "\n  "), file: file, line: line)
         }
+    }
+
+    /** Every difference found (up to 40), each with its path in the document; empty when they are the same. */
+    static func differences(_ expected: Any?, _ actual: Any?, _ relTol: Double = 1e-9, ignoring ignoredKeys: [String] = []) -> [String] {
+        var diffs: [String] = []
+        compare("$", expected, actual, relTol, Set(ignoredKeys), &diffs)
+        return diffs
     }
 
     private static func show(_ value: Any?) -> String {
