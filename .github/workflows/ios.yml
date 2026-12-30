@@ -1,0 +1,67 @@
+# WarehouseCube Scan for iPhone: the measuring is tested and the app is built on a Mac, because
+# an iPhone app cannot be built on Windows. The app comes out unsigned (WarehouseCube-Scan.ipa):
+# it is signed when it is put on a phone, see docs/scan-app.md.
+name: iPhone scan app
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'mobile/ios/**'
+      - '.github/workflows/ios.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Test the measuring
+        id: test
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          cd mobile/ios/Measure
+          swift test 2>&1 | tee "$RUNNER_TEMP/test.log"
+
+      - name: Build the app
+        id: app
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          brew install xcodegen
+          cd mobile/ios/App
+          mkdir -p Fonts
+          cp ../../../src/main/resources/com/warehousecube/ui/fonts/Geist-Regular.ttf ../../../src/main/resources/com/warehousecube/ui/fonts/Geist-Medium.ttf ../../../src/main/resources/com/warehousecube/ui/fonts/GeistTnum-Medium.ttf Fonts/
+          xcodegen generate
+          xcodebuild -project WarehouseCubeScan.xcodeproj -scheme WarehouseCubeScan -configuration Release -sdk iphoneos \
+            -destination 'generic/platform=iOS' -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY= build 2>&1 | tee "$RUNNER_TEMP/build.log"
+          rm -rf Payload && mkdir Payload
+          cp -R build/Build/Products/Release-iphoneos/WarehouseCubeScan.app Payload/
+          zip -qry "$RUNNER_TEMP/WarehouseCube-Scan.ipa" Payload
+
+      # The results are kept as files of one pre-release, so that they can be fetched without signing in.
+      - name: Publish the results
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd "$RUNNER_TEMP"
+          touch test.log build.log
+          grep -E "error:|error |\*\* BUILD|Executed [0-9]+ tests|failed|XCTAssert" test.log build.log | head -400 > summary.txt || true
+          echo "commit ${{ github.sha }} · tests ${{ steps.test.outcome }} · app ${{ steps.app.outcome }}" >> summary.txt
+          gh release view scan-ios-build -R "${{ github.repository }}" >/dev/null 2>&1 || gh release create scan-ios-build -R "${{ github.repository }}" --prerelease --target "${{ github.sha }}" \
+            --title "WarehouseCube Scan for iPhone (latest build)" --notes "Built by the workflow 'iPhone scan app' from the latest commit that touched mobile/ios. Unsigned: see docs/scan-app.md for putting it on a phone. Not a release of WarehouseCube."
+          files="summary.txt test.log build.log"
+          if [ -f WarehouseCube-Scan.ipa ]; then files="$files WarehouseCube-Scan.ipa"; fi
+          gh release upload scan-ios-build -R "${{ github.repository }}" --clobber $files
+
+      - name: Fail when a step failed
+        if: steps.test.outcome != 'success' || steps.app.outcome != 'success'
+        run: exit 1

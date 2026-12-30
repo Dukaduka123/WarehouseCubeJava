@@ -1006,6 +1006,44 @@ does not depend on how the phone is held, and the box need not stand on the floo
 
 The phone shows the planning-aid notice of every screen. It never says that a load is safe.
 
+### Scan Box: measuring a box with the phone
+
+Wherever the size of a box is typed, it can be measured instead with the Android app
+*WarehouseCube Scan*: the loader points the phone's camera at the box, the app works out length,
+width and height, and the confirmed size is filled in. Nothing is typed and nothing is laid
+beside the box. The app, the phones it runs on, how to install it and what it cannot do are in
+[scan-app.md](scan-app.md). **The app has not been tried on a phone yet: check the first sizes it
+gives against a tape measure.**
+
+* **Freight table.** *Scan box* above the table opens a panel beside it. It switches the page
+  for phones on if it is off (the same page as *Loader's phone*: anyone on the network who has
+  the address can use it until it is switched off), and shows a code and the address. Choose what
+  the scan is for: the freight line you were in last, or *A new freight line for every scan*. In
+  the app tap *Computer* and point the camera at the code. Each size the loader confirms is
+  filled into length, width and height of that line, or added as a new line named *Scanned box*,
+  exactly as if it had been typed: volumes, the checks and the note that the plan is outdated
+  follow as usual. The panel shows what arrived and the scan quality. *Close* ends it, and
+  switches the page for phones off again if the panel had switched it on.
+* **Pallets.** *Scan box* above the measured fields of a pallet does the same for that pallet:
+  the size is recorded as its measured length, width and height (a weight that was weighed stays),
+  and an approved plan that no longer matches needs review, as with a typed size.
+* **Loader's phone.** The page has *Scan Box* on a step that can be measured and under *Add a
+  box*, and a card at the top while the computer waits for a size. The button opens the app. On a
+  phone without the app the page says so; measuring from a photo works without it. An iPhone has
+  no such app.
+
+In the app the box is drawn as a wire frame with its sizes: yellow while it needs more, green
+when the measurement is steady, red when it is not to be trusted. The line at the top says what
+to do (move closer, show the top and two sides, move slowly around the box, improve lighting).
+With several boxes in view, tap the one to measure. *Confirm Measurements* shows the size with
+its volume and the scan quality, in inches, feet, centimetres or metres; from there it is sent,
+adjusted by hand, or scanned again. A box that is not found can be measured by setting four of
+its corners by hand in the camera picture. The scan quality is *High*, *Medium* or *Low*, never
+a percentage, and a size whose numbers were changed by hand is recorded as such.
+
+What it cannot tell: a box standing flush on a pallet of its own size from the pallet under it
+(check the height), and boxes of one height pushed together without a gap from one box.
+
 ---
 
 ## 9. Results section

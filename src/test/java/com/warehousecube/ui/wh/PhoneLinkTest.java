@@ -396,6 +396,271 @@ class PhoneLinkTest {
         assertEquals("That weight cannot be right.",
                 post(url + "add_box", Docs.of("name", "Box", "length_cm", 30.0, "width_cm", 20.0, "height_cm", 25.0, "weight_kg", 0.0)).get("error"));
         assertEquals(lines + 2, Docs.maps(bench.project(), "lines").size());
+
+        // "source": "scan": the same line, and its description names the app that measured it
+        Map<String, Object> scanned = post(url + "add_box", Docs.merge(box, Docs.of("name", "Scanned crate", "source", "scan")));
+        assertEquals(Boolean.TRUE, scanned.get("ok"), String.valueOf(scanned.get("error")));
+        now = Docs.maps(bench.project(), "lines");
+        assertEquals(lines + 3, now.size());
+        Map<String, Object> last = now.get(now.size() - 1);
+        assertTrue(Docs.str(last, "description").matches("Measured with WarehouseCube Scan on \\d{4}-\\d{2}-\\d{2}\\."), Docs.str(last, "description"));
+        assertEquals("FIT-77", last.get("sku"));
+        assertEquals(61.2, Docs.num(last, "length_cm"));
+        assertEquals(16.1, Docs.num(last, "weight_kg"));
+        assertEquals(2.0, Docs.num(last, "quantity"));
+        assertEquals(line.keySet(), last.keySet());
+        assertTrue(Docs.str(scanned, "message").startsWith("Scanned crate is added to the freight list: "), Docs.str(scanned, "message"));
+        // any other source is the camera of the page
+        assertEquals(Boolean.TRUE, post(url + "add_box", Docs.merge(box, Docs.of("source", "photo"))).get("ok"));
+        now = Docs.maps(bench.project(), "lines");
+        assertTrue(Docs.str(now.get(now.size() - 1), "description").startsWith("Measured with the camera of the loader's phone on "));
+    }
+
+    private static Map<String, Object> line(PhoneBench b, String id) {
+        return Docs.find(Docs.maps(b.project(), "lines"), l -> id.equals(Docs.str(l, "id")));
+    }
+
+    private static PhoneLink.ScanRequest ask(PhoneBench b, String kind, String target, String title) {
+        PhoneLink link = b.link();
+        return b.loop.on(() -> link.requestScan(kind, target, title));
+    }
+
+    private static Map<String, Object> scan(String request, double l, double w, double h, String quality) {
+        return Docs.of("request", request, "length_cm", l, "width_cm", w, "height_cm", h, "quality", quality);
+    }
+
+    @Test
+    void aScanFillsTheFreightLineTheWindowWaitsFor() throws Exception {
+        bench = program("scan-line");
+        other = program("scan-line-window");
+        String url = start(bench);
+        PhoneLink link = bench.link();
+        Map<String, Object> idle = get(url + "state");
+        assertTrue(idle.containsKey("scan"));
+        assertNull(idle.get("scan"), "the window waits for nothing");
+        String version = Docs.str(idle, "version");
+        assertEquals(PhoneLink.NOT_WAITING, post(url + "scan", scan("r1", 61.2, 40.4, 35.0, "high")).get("error"), "nothing is waited for");
+
+        List<PhoneLink.Scanned> heard = new java.util.concurrent.CopyOnWriteArrayList<>();
+        int[] changes = {0};
+        bench.loop.run(() -> {
+            link.onScan(heard::add);
+            link.onChange(() -> changes[0]++);
+        });
+        String title = bench.loop.on(() -> PhoneLink.lineTitle(Docs.maps(bench.store.get().project(), "lines"), line(bench, "w3")));
+        assertEquals("W-3", title);
+        assertEquals("BOX-M", PhoneLink.lineTitle(List.of(), Docs.of("sku", "BOX-M", "name", "BOX-M")), "a name that is the SKU is said once");
+        assertEquals("BOX-M · Medium carton", PhoneLink.lineTitle(List.of(), Docs.of("sku", " BOX-M ", "name", "Medium carton", "description", "x")));
+        assertEquals("Fittings", PhoneLink.lineTitle(List.of(), Docs.of("sku", "", "name", "", "description", "Fittings")));
+        Map<String, Object> blank = Docs.of("id", "b", "sku", "", "name", "");
+        assertEquals("freight line 2", PhoneLink.lineTitle(List.of(Docs.of("id", "a"), blank), blank));
+        PhoneLink.ScanRequest request = ask(bench, PhoneState.SCAN_LINE, "w3", title);
+        assertTrue(request.id().matches("[A-Za-z0-9_-]{12}"), request.id());
+        assertEquals(1, changes[0], "the window is told that a request is open");
+        Map<String, Object> waiting = get(url + "state?v=" + version);
+        assertNotEquals(version, waiting.get("version"), "a phone that polls sees the request");
+        assertEquals(Docs.of("id", request.id(), "kind", "line", "title", "W-3", "text", "The computer is waiting for the size of W-3."), waiting.get("scan"));
+        assertNotNull(Docs.map(waiting, "plan"), "beside the plan");
+
+        // refused, and nothing changes: another request, no request, sizes that cannot be right
+        String before = timeless(bench.project());
+        assertEquals(PhoneLink.NOT_WAITING, post(url + "scan", scan("nope", 61.2, 40.4, 35.0, "high")).get("error"));
+        assertEquals("The computer is not waiting for this scan any more. Look at its screen.", PhoneLink.NOT_WAITING);
+        assertEquals(PhoneLink.NOT_WAITING, post(url + "scan", Docs.of("length_cm", 61.2, "width_cm", 40.4, "height_cm", 35.0)).get("error"));
+        assertEquals(PhoneLink.NOT_WAITING, post(url + "scan", Docs.merge(scan("x", 61.2, 40.4, 35.0, "high"), Docs.of("request", 7.0))).get("error"));
+        assertEquals("Length, width and height are needed: all three.", post(url + "scan", Docs.of("request", request.id(), "length_cm", 61.2)).get("error"));
+        assertEquals("Length, width and height are needed: all three.",
+                post(url + "scan", Docs.merge(scan(request.id(), 61.2, 40.4, 35.0, "high"), Docs.of("width_cm", "40.4"))).get("error"));
+        assertTrue(Docs.str(post(url + "scan", scan(request.id(), 61.2, 4000.0, 35.0, "high")), "error").startsWith("A side of 4000 cm cannot be right"));
+        assertTrue(Docs.str(post(url + "scan", scan(request.id(), 0.2, 40.4, 35.0, "high")), "error").contains("cannot be right"));
+        assertEquals(before, timeless(bench.project()), "nothing is recorded");
+        assertTrue(heard.isEmpty());
+
+        // the window: the three cells of the Freight table
+        other.loop.run(() -> other.store.updateLine("w3", Docs.of("length_cm", 61.2, "width_cm", 40.4, "height_cm", 35.0)));
+        // the phone
+        Map<String, Object> answer = post(url + "scan", Docs.merge(scan(request.id(), 61.2, 40.4, 35.0, "high"), Docs.of("spread_mm", 4.0)));
+        assertEquals(Boolean.TRUE, answer.get("ok"), String.valueOf(answer.get("error")));
+        assertEquals(timeless(other.project()), timeless(bench.project()), "the project is changed exactly as by typing into the cells");
+        assertEquals(61.2, Docs.num(line(bench, "w3"), "length_cm"));
+        assertEquals(40.4, Docs.num(line(bench, "w3"), "width_cm"));
+        assertEquals(35.0, Docs.num(line(bench, "w3"), "height_cm"));
+        assertEquals(55.0, Docs.num(line(bench, "w2"), "length_cm"), "the other lines are as they were");
+        assertEquals("Length, width and height of W-3 are filled in: " + com.warehousecube.ui.lib.Units.formatDims(61.2, 40.4, 35.0, "in")
+                + " (scan quality: high, readings within 4 mm).", answer.get("message"));
+        assertEquals(1, heard.size());
+        assertEquals(request, heard.get(0).request());
+        assertEquals(List.of(61.2, 40.4, 35.0), java.util.Arrays.stream(heard.get(0).cm()).boxed().toList());
+        assertEquals("scan quality: high, readings within 4 mm", heard.get(0).quality());
+        assertEquals(answer.get("message"), heard.get(0).message());
+
+        // the request stays open: a second scan corrects the first
+        assertEquals(request.id(), Docs.str(Docs.map(Docs.map(answer, "state"), "scan"), "id"));
+        Map<String, Object> again = post(url + "scan", scan(request.id(), 60.0, 40.0, 30.0, "manual"));
+        assertEquals(Boolean.TRUE, again.get("ok"), String.valueOf(again.get("error")));
+        assertTrue(Docs.str(again, "message").endsWith(" (corners set by hand)."), Docs.str(again, "message"));
+        assertEquals(60.0, Docs.num(line(bench, "w3"), "length_cm"));
+        assertEquals(2, heard.size());
+        // a quality the computer does not know is not repeated, and no number comes from it
+        Map<String, Object> odd = post(url + "scan", scan(request.id(), 60.0, 40.0, 31.0, "excellent, 99 %"));
+        assertEquals(Boolean.TRUE, odd.get("ok"));
+        assertTrue(Docs.str(odd, "message").endsWith(com.warehousecube.ui.lib.Units.formatDims(60.0, 40.0, 31.0, "in") + "."), Docs.str(odd, "message"));
+
+        // a request for a line that was removed meanwhile
+        bench.loop.run(() -> bench.store.removeLines(java.util.Set.of("w3")));
+        assertTrue(Docs.str(post(url + "scan", scan(request.id(), 60.0, 40.0, 30.0, "high")), "error").startsWith("The freight line this scan was for is not in the freight list any more."));
+
+        // closed by the window: the phone is told, and the document says nothing is waited for
+        bench.loop.run(() -> link.cancelScan("not this one"));
+        assertNotNull(bench.loop.on(link::scan), "only the open request can be closed");
+        bench.loop.run(() -> link.cancelScan(request.id()));
+        assertNull(bench.loop.on(link::scan));
+        assertNull(get(url + "state").get("scan"));
+        assertEquals(PhoneLink.NOT_WAITING, post(url + "scan", scan(request.id(), 60.0, 40.0, 30.0, "high")).get("error"));
+        assertTrue(bench.loop.on(link::running), "closing a request does not switch the phone link off");
+    }
+
+    @Test
+    void everyScanAddsAFreightLineWhileTheWindowWaitsForNewOnes() throws Exception {
+        bench = program("scan-new");
+        String url = start(bench);
+        int lines = Docs.maps(bench.project(), "lines").size();
+        PhoneLink.ScanRequest request = ask(bench, PhoneState.SCAN_NEW, null, "A new freight line");
+        assertEquals("", request.target());
+        assertEquals("new", Docs.str(Docs.map(get(url + "state"), "scan"), "kind"));
+
+        Map<String, Object> first = post(url + "scan", scan(request.id(), 61.2, 40.4, 35.0, "medium"));
+        assertEquals(Boolean.TRUE, first.get("ok"), String.valueOf(first.get("error")));
+        assertEquals("Scanned box is added to the freight list: " + com.warehousecube.ui.lib.Units.formatDims(61.2, 40.4, 35.0, "in")
+                + ", weight not known (scan quality: medium).", first.get("message"));
+        List<Map<String, Object>> now = Docs.maps(bench.project(), "lines");
+        assertEquals(lines + 1, now.size());
+        Map<String, Object> line = now.get(now.size() - 1);
+        Map<String, Object> blank = com.warehousecube.ui.lib.Project.newLine(Docs.of());
+        assertEquals(blank.keySet(), line.keySet(), "a line as the Freight screen makes it: the same fields, no others");
+        assertEquals("Scanned box", line.get("name"));
+        assertEquals(61.2, Docs.num(line, "length_cm"));
+        assertEquals(40.4, Docs.num(line, "width_cm"));
+        assertEquals(35.0, Docs.num(line, "height_cm"));
+        assertEquals(blank.get("weight_kg"), line.get("weight_kg"), "no weight is made up");
+        assertEquals(1.0, Docs.num(line, "quantity"));
+        assertTrue(Docs.str(line, "description").matches("Measured with WarehouseCube Scan on \\d{4}-\\d{2}-\\d{2}\\. Scan quality: medium\\."), Docs.str(line, "description"));
+
+        // the request stays open: the next box is the next line
+        assertEquals(request.id(), Docs.str(Docs.map(Docs.map(first, "state"), "scan"), "id"));
+        Map<String, Object> second = post(url + "scan", scan(request.id(), 30.0, 20.0, 25.0, "adjusted"));
+        assertEquals(Boolean.TRUE, second.get("ok"), String.valueOf(second.get("error")));
+        assertTrue(Docs.str(second, "message").startsWith("Scanned box 2 is added to the freight list: "), Docs.str(second, "message"));
+        now = Docs.maps(bench.project(), "lines");
+        assertEquals(lines + 2, now.size());
+        assertEquals("Scanned box 2", now.get(now.size() - 1).get("name"));
+        assertTrue(Docs.str(now.get(now.size() - 1), "description").endsWith(" Corners adjusted by hand."));
+        assertNotEquals(line.get("id"), now.get(now.size() - 1).get("id"));
+
+        // refused: nothing is added
+        assertEquals("Length, width and height are needed: all three.", post(url + "scan", Docs.of("request", request.id())).get("error"));
+        assertEquals(PhoneLink.NOT_WAITING, post(url + "scan", scan("other", 30.0, 20.0, 25.0, "high")).get("error"));
+        assertEquals(lines + 2, Docs.maps(bench.project(), "lines").size());
+    }
+
+    @Test
+    void aScanIsTheMeasuredSizeOfThePalletTheWindowWaitsFor() throws Exception {
+        bench = program("scan-pallet");
+        other = program("scan-pallet-window");
+        String url = start(bench);
+        String label = "PLT-002";
+        PhoneLink.ScanRequest request = ask(bench, PhoneState.SCAN_PALLET, label, label);
+        assertEquals("The computer is waiting for the measured size of pallet PLT-002.", Docs.str(Docs.map(get(url + "state"), "scan"), "text"));
+        assertNull(Docs.map(pallet(bench, label), "measured"));
+
+        // the window: the measured fields of the Pallets screen
+        assertTrue(other.act(Docs.of("type", "pallet_update", "label", label, "patch",
+                Docs.of("measured", Docs.of("length_cm", 116.0, "width_cm", 112.0, "height_cm", 61.5, "gross_kg", null)))));
+        // the phone
+        Map<String, Object> answer = post(url + "scan", scan(request.id(), 116.0, 112.0, 61.5, "low"));
+        assertEquals(Boolean.TRUE, answer.get("ok"), String.valueOf(answer.get("error")));
+        assertEquals(timeless(other.project()), timeless(bench.project()), "the project is changed exactly as by the window");
+        Map<String, Object> measured = Docs.map(pallet(bench, label), "measured");
+        assertEquals(116.0, Docs.num(measured, "length_cm"));
+        assertEquals(112.0, Docs.num(measured, "width_cm"));
+        assertEquals(61.5, Docs.num(measured, "height_cm"));
+        assertNull(measured.get("gross_kg"), "no weight is made up");
+        String said = Docs.str(answer, "message");
+        assertTrue(said.startsWith("The measured size of PLT-002 is recorded: " + com.warehousecube.ui.lib.Units.formatDims(116.0, 112.0, 61.5, "in")
+                + " (scan quality: low). "), said);
+        assertTrue(said.contains(PhoneLink.reviewSentence(Docs.map(bench.loop.on(() -> bench.store.get().wh()), "review"), true)), said);
+
+        // a weight from the scale stays when the pallet is scanned again
+        assertTrue(bench.act(Docs.of("type", "pallet_update", "label", label, "patch",
+                Docs.of("measured", Docs.of("length_cm", 116.0, "width_cm", 112.0, "height_cm", 61.5, "gross_kg", 312.5)))));
+        assertEquals(Boolean.TRUE, post(url + "scan", scan(request.id(), 115.0, 112.0, 61.5, "high")).get("ok"));
+        measured = Docs.map(pallet(bench, label), "measured");
+        assertEquals(115.0, Docs.num(measured, "length_cm"));
+        assertEquals(312.5, Docs.num(measured, "gross_kg"), "a weight that was measured is not lost by a scan");
+
+        // sizes that cannot be right, and a pallet that is not there
+        String before = timeless(bench.project());
+        assertTrue(Docs.str(post(url + "scan", scan(request.id(), 115.0, 112.0, 900.0, "high")), "error").contains("cannot be right"));
+        PhoneLink.ScanRequest gone = ask(bench, PhoneState.SCAN_PALLET, "NOPE", "NOPE");
+        assertEquals(PhoneLink.NOT_WAITING, post(url + "scan", scan(request.id(), 115.0, 112.0, 61.5, "high")).get("error"), "the request was replaced");
+        assertEquals("NOPE is not a pallet of the project any more. Look at the computer's screen.",
+                post(url + "scan", scan(gone.id(), 115.0, 112.0, 61.5, "high")).get("error"));
+        assertEquals(before, timeless(bench.project()));
+    }
+
+    @Test
+    void aScanRequestEndsWithThePhoneLinkAndWithTheProject() throws Exception {
+        bench = program("scan-off");
+        PhoneLink link = bench.link();
+        assertNull(ask(bench, PhoneState.SCAN_NEW, null, "A new freight line"), "nobody can be asked while the phone link is off");
+        assertNull(bench.loop.on(link::scan));
+
+        // switched on for the scan: off again when the scanning ends
+        assertTrue(bench.loop.on(() -> link.startForScan(List.of("127.0.0.1"))));
+        assertTrue(bench.loop.on(link::onForScan));
+        String url = bench.loop.on(link::url);
+        PhoneLink.ScanRequest first = ask(bench, PhoneState.SCAN_LINE, "w1", "W-1");
+        bench.loop.run(link::stopAfterScan);
+        assertTrue(bench.loop.on(link::running), "not while a request is open");
+        // a second request replaces the first
+        PhoneLink.ScanRequest second = ask(bench, PhoneState.SCAN_NEW, null, "A new freight line");
+        assertNotEquals(first.id(), second.id());
+        assertEquals(second.id(), Docs.str(Docs.map(get(url + "state"), "scan"), "id"));
+        assertEquals(PhoneLink.NOT_WAITING, post(url + "scan", scan(first.id(), 60.0, 40.0, 30.0, "high")).get("error"));
+        assertEquals(55.0, Docs.num(line(bench, "w1"), "length_cm"));
+        bench.loop.run(() -> link.cancelScan(first.id()));
+        assertEquals(second, bench.loop.on(link::scan), "the request that was replaced closes nothing");
+        bench.loop.run(() -> link.cancelScan(second.id()));
+        bench.loop.run(link::stopAfterScan);
+        assertFalse(bench.loop.on(link::running));
+        assertThrows(IOException.class, () -> get(url + "state"));
+
+        // on before the scan: it stays on
+        String again = start(bench);
+        assertTrue(bench.loop.on(() -> link.startForScan(List.of("127.0.0.1"))));
+        assertFalse(bench.loop.on(link::onForScan));
+        assertEquals(again, bench.loop.on(link::url), "the same address: nothing was switched");
+        PhoneLink.ScanRequest open = ask(bench, PhoneState.SCAN_LINE, "w1", "W-1");
+        bench.loop.run(() -> link.cancelScan(open.id()));
+        bench.loop.run(link::stopAfterScan);
+        assertTrue(bench.loop.on(link::running));
+
+        // switched off: the request is gone with the address
+        PhoneLink.ScanRequest lost = ask(bench, PhoneState.SCAN_LINE, "w1", "W-1");
+        assertEquals(lost, bench.loop.on(link::scan));
+        bench.loop.run(link::stop);
+        assertNull(bench.loop.on(link::scan));
+        // and it is not open again when the link is switched on again
+        String third = start(bench);
+        assertNull(get(third + "state").get("scan"));
+        assertEquals(PhoneLink.NOT_WAITING, post(third + "scan", scan(lost.id(), 60.0, 40.0, 30.0, "high")).get("error"));
+
+        // another project in the window: the request does not pass to it
+        ask(bench, PhoneState.SCAN_NEW, null, "A new freight line");
+        assertNotNull(bench.loop.on(link::scan));
+        bench.loop.run(() -> bench.store.newProjectAction());
+        assertTrue(bench.loop.until(() -> !link.running(), 10_000));
+        assertNull(bench.loop.on(link::scan));
     }
 
     @Test

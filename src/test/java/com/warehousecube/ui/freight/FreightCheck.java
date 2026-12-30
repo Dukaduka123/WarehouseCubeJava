@@ -11,6 +11,8 @@ import com.warehousecube.ui.lib.Docs;
 import com.warehousecube.ui.state.Store;
 import com.warehousecube.ui.wh.Data;
 import com.warehousecube.ui.wh.Hint;
+import com.warehousecube.ui.wh.PhoneLink;
+import com.warehousecube.ui.wh.ScanSend;
 import com.warehousecube.ui.wh.RowList;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -328,6 +330,72 @@ public final class FreightCheck {
             snap("freight-table-new-row");
             ((ButtonBase) Tid.find(last, "freight-remove")).fire();
         }, () -> rows("freight-row").size() == 6);
+
+        // ---- Scan box: the size of a box from the app WarehouseCube Scan
+        PhoneLink phone = PhoneLink.of(store);
+        String[] scanLine = {null};
+        Object[] sizeBefore = new Object[3];
+        List<String> sizeKeys = List.of("length_cm", "width_cm", "height_cm");
+        act("Scan box opens its panel", () -> {
+            check("the toolbar offers Scan box, and its panel is closed", shown("freight-scan") && !shown("freight-scan-panel"));
+            check("the loader's phone is off", !phone.running());
+            click("freight-scan");
+        }, () -> shown("freight-scan-panel"));
+        act("the scan panel", () -> {
+            check("it names what is needed", text("freight-scan-panel").contains("Needs the WarehouseCube Scan app on an Android phone with ARCore"));
+            check("without a line in hand every scan is a new line", text("freight-scan-panel-target-text").equals("A new freight line for every scan")
+                    && !shown("freight-scan-panel-target"));
+            if (phone.running()) {
+                check("the loader's phone was switched on for it", phone.onForScan());
+                check("the address is shown, with its code", ((TextInputControl) find("freight-scan-panel-url")).getText().equals(phone.url())
+                        && shown("freight-scan-panel-qr") && !shown("freight-scan-panel-error"));
+                check("a request for a new line is open", phone.scan() != null && "new".equals(phone.scan().kind()));
+                check("it waits", text("freight-scan-panel-state").equals("Waiting for the phone…"));
+                check("it says who can use the address and when that ends", text("freight-scan-panel").contains("Closing this panel switches it off."));
+            } else {
+                System.out.println("        this computer has no address on a local network: the panel says so, nothing is sent");
+                check("why the phone cannot reach this computer is said", shown("freight-scan-panel-error") && !shown("freight-scan-panel-qr"));
+            }
+            snap("freight-scan-panel");
+            cell(rows("freight-row").get(1), "sku").requestFocus();
+        }, () -> shown("freight-scan-panel-target"));
+        act("the line in hand can be filled", () -> {
+            scanLine[0] = Data.get(rows("freight-row").get(1), "line");
+            Map<String, Object> line = Docs.find(lines(), l -> scanLine[0].equals(Docs.str(l, "id")));
+            for (int i = 0; i < 3; i++) {
+                sizeBefore[i] = line.get(sizeKeys.get(i));
+            }
+            check("the choice names the line", optionLabels("freight-scan-panel-target").equals(
+                    List.of("Fill in " + PhoneLink.lineTitle(lines(), line), "A new freight line for every scan")));
+            check("what was chosen stays chosen", "new:".equals(select("freight-scan-panel-target").value()));
+            choose("freight-scan-panel-target", "line:" + scanLine[0]);
+            if (phone.running()) {
+                check("the request is for that line now", "line".equals(phone.scan().kind()) && scanLine[0].equals(phone.scan().target()));
+                ScanSend.post(phone.url() + "scan", Docs.of("request", phone.scan().id(), "length_cm", 61.2, "width_cm", 40.4, "height_cm", 35.0,
+                        "quality", "high"));
+            }
+        }, () -> !phone.running() || text("freight-scan-panel-state").startsWith("Received at "));
+        act("what the phone sent is in the table", () -> {
+            if (phone.running()) {
+                Map<String, Object> line = Docs.find(lines(), l -> scanLine[0].equals(Docs.str(l, "id")));
+                check("the phone was answered: " + ScanSend.answer, ScanSend.answer != null && ScanSend.answer.startsWith("200 {\"ok\": true"));
+                check("length, width and height of the line are the scanned ones", Double.valueOf(61.2).equals(Docs.num(line, "length_cm"))
+                        && Double.valueOf(40.4).equals(Docs.num(line, "width_cm")) && Double.valueOf(35.0).equals(Docs.num(line, "height_cm")));
+                check("the panel says what was filled in", text("freight-scan-panel-result").startsWith("Length, width and height of ")
+                        && text("freight-scan-panel-result").endsWith("(scan quality: high)."));
+                check("the request stays open for a correction", phone.scan() != null && text("freight-scan-panel-state").endsWith("Scan again to correct it, or close."));
+                snap("freight-scan-received");
+                store.updateLine(scanLine[0], Docs.of("length_cm", sizeBefore[0], "width_cm", sizeBefore[1], "height_cm", sizeBefore[2]));
+            }
+            click("freight-scan-panel-close");
+        }, () -> !shown("freight-scan-panel"));
+        act("the scan panel is closed", () -> {
+            check("nothing is waited for", phone.scan() == null);
+            check("the loader's phone is off again", !phone.running());
+            Map<String, Object> line = Docs.find(lines(), l -> scanLine[0].equals(Docs.str(l, "id")));
+            check("the line has the sizes it had", java.util.Objects.equals(line.get("length_cm"), sizeBefore[0])
+                    && java.util.Objects.equals(line.get("width_cm"), sizeBefore[1]) && java.util.Objects.equals(line.get("height_cm"), sizeBefore[2]));
+        }, () -> true);
         act("removed again", () -> {
             check("6 rows, 163 units", lines().size() == 6 && units() == 163);
             key(scene.getFocusOwner() != null ? scene.getFocusOwner() : scene.getRoot(), KeyCode.ESCAPE);

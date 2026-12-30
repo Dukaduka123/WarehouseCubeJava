@@ -172,6 +172,56 @@ final class WhScript {
         act("the measure block folds", () -> click("pallet-measure-toggle"), () -> !shown("measured-height"));
         act("and opens", () -> click("pallet-measure-toggle"), () -> shown("measured-height"));
 
+        // ---- Scan box: the measured size from the app WarehouseCube Scan
+        PhoneLink phone = PhoneLink.of(store());
+        Object[] measuredBefore = {null};
+        act("Scan box opens its panel", () -> {
+            check("Scan box stands with the measured fields, its panel closed", shown("pallet-scan") && !shown("pallet-scan-panel"));
+            measuredBefore[0] = palletNamed("PLT-002").get("measured");
+            click("pallet-scan");
+        }, () -> shown("pallet-scan-panel"));
+        act("the scan panel of a pallet", () -> {
+            check("it says what the scan fills in", text("pallet-scan-panel-target-text").equals("The measured size of PLT-002") && !shown("pallet-scan-panel-target"));
+            check("and what is needed", text("pallet-scan-panel").contains("Needs the WarehouseCube Scan app on an Android phone with ARCore"));
+            if (phone.running()) {
+                check("the loader's phone was switched on for it", phone.onForScan());
+                check("the address is shown, with its code", value("pallet-scan-panel-url").equals(phone.url()) && shown("pallet-scan-panel-qr"));
+                check("a request for this pallet is open", phone.scan() != null && "pallet".equals(phone.scan().kind()) && "PLT-002".equals(phone.scan().target()));
+                check("it waits", text("pallet-scan-panel-state").equals("Waiting for the phone…"));
+                snap("pallet-scan-panel");
+                ScanSend.post(phone.url() + "scan", Docs.of("request", phone.scan().id(), "length_cm", 121.92, "width_cm", 101.6, "height_cm", 127.0,
+                        "quality", "medium"));
+            } else {
+                say("this computer has no address on a local network: the panel says so, nothing is sent");
+                check("why the phone cannot reach this computer is said", shown("pallet-scan-panel-error"));
+            }
+        }, () -> !phone.running() || idle() && text("pallet-scan-panel-state").startsWith("Received at "));
+        act("what the phone sent is the measured size", () -> {
+            if (phone.running()) {
+                Map<String, Object> measured = Docs.map(palletNamed("PLT-002"), "measured");
+                check("the phone was answered: " + ScanSend.answer, ScanSend.answer != null && ScanSend.answer.startsWith("200 {\"ok\": true"));
+                check("length, width and height are recorded as measured", measured != null && Double.valueOf(121.92).equals(Docs.num(measured, "length_cm"))
+                        && Double.valueOf(101.6).equals(Docs.num(measured, "width_cm")) && Double.valueOf(127.0).equals(Docs.num(measured, "height_cm")));
+                check("no weight came with it", measured != null && measured.get("gross_kg") == null);
+                check("the action is the one of the measured fields", lastAction().contains("\"type\":\"pallet_update\"") && lastAction().contains("\"measured\""));
+                check("the fields show it under the open panel", shown("measured-height") && value("measured-height").equals("50") && shown("pallet-scan-panel"));
+                say("the panel: " + text("pallet-scan-panel-result"));
+                check("the panel says what was recorded", text("pallet-scan-panel-result").startsWith("The measured size of PLT-002 is recorded: 48 × 40 × 50 in (scan quality: medium)."));
+                snap("pallet-scan-received");
+            }
+            click("pallet-scan-panel-close");
+        }, () -> !shown("pallet-scan-panel"));
+        act("the scan panel is closed", () -> {
+            check("nothing is waited for, and the loader's phone is off again", phone.scan() == null && !phone.running());
+            // the pallet as it was before the scan, for what follows
+            store().whAct(Docs.of("type", "pallet_update", "label", "PLT-002", "patch", Docs.of("measured", measuredBefore[0])), true);
+        }, () -> idle() && text("pallet-dims").contains("ESTIMATE"));
+        act("the measure block is open again", () -> {
+            if (!shown("measured-height")) {
+                click("pallet-measure-toggle");
+            }
+        }, () -> shown("measured-height"));
+
         act("Optimize Pallet", () -> click("optimize-pallet"), () -> shown("pallet-proposal") && idle());
         act("the proposal", () -> {
             check("Proposed arrangement — not applied", text("pallet-proposal").contains("Proposed arrangement — not applied"));

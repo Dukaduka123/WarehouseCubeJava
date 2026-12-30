@@ -39,7 +39,8 @@ import java.util.concurrent.Executors;
  * POST /l/TOKEN/undo        {"label": ...}            the pallet loaded last was taken off again
  * POST /l/TOKEN/problem     {"label": ..., "note": ...}   the pallet cannot be loaded
  * POST /l/TOKEN/measure     {"label", "length_cm", "width_cm", "height_cm", "gross_kg", "check"}   a pallet was measured
- * POST /l/TOKEN/add_box     {"name", "code", "length_cm", "width_cm", "height_cm", "weight_kg", "quantity"}   a box for the freight list
+ * POST /l/TOKEN/add_box     {"name", "code", "length_cm", "width_cm", "height_cm", "weight_kg", "quantity", "source"}   a box for the freight list
+ * POST /l/TOKEN/scan        {"request", "length_cm", "width_cm", "height_cm", "quality", "spread_mm"}   a box measured with WarehouseCube Scan, for what the window waits for
  * POST /l/TOKEN/measure/photo   a photo (JPEG or PNG, at most {@link PhotoMeasure#MAX_PHOTO} bytes): where the measuring card and the face are
  * POST /l/TOKEN/measure/size    {"side_mm", "card", "corners", "by_hand"}   the size of a face for corners the loader moved
  * POST /l/TOKEN/measure/box     {"faces": [..., ...]}   the three sizes of a box from two faces
@@ -65,7 +66,7 @@ public final class PhoneServer {
         String version();
 
         /**
-         * Carry out what the loader asked for: {@code what} is "confirm", "undo" or "problem",
+         * Carry out what the loader asked for: {@code what} is one of {@link #ACTIONS},
          * {@code request} the object that was sent. Waits until it is done or refused and
          * returns {@code {ok: true, message}} or {@code {ok: false, error}}.
          */
@@ -76,7 +77,7 @@ public final class PhoneServer {
     public static final int MAX_BODY = 4096;
 
     /** What a loader can ask for with a POST. */
-    public static final List<String> ACTIONS = List.of("confirm", "undo", "problem", "measure", "add_box");
+    public static final List<String> ACTIONS = List.of("confirm", "undo", "problem", "measure", "add_box", "scan");
 
     /** What a loader can ask about a photo of a box; answered here, without the desk ({@link PhotoMeasure}). */
     static final List<String> PHOTO = List.of("measure/photo", "measure/size", "measure/box", "measure/shot", "measure/fit");

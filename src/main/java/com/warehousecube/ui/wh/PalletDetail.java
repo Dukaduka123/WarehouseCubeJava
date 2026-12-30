@@ -106,6 +106,9 @@ final class PalletDetail extends VBox {
     private final UnitField measuredHeight;
     private final UnitField measuredGross;
     private final UnitField maxTopLoad;
+    private final Btn scan = new Btn("Scan box", Lucide.SCAN_LINE).variant(Btn.Variant.OUTLINE).size(Btn.Size.SM).tid("pallet-scan")
+            .tip("Measure length, width and height with the WarehouseCube Scan app on an Android phone");
+    private final ScanPanel scanPanel;
     private final NativeSelect stacking = new NativeSelect().label("May a pallet stand on it").tid("pallet-stacking");
     private final Check mayTop = new Check("May stand on another pallet").tid("pallet-may-top");
 
@@ -210,8 +213,12 @@ final class PalletDetail extends VBox {
         summaryRow.setAlignment(Pos.CENTER_LEFT);
         summaryRow.getStyleClass().add("wh-details-summary");
         Tid.set(summaryRow, "pallet-measure-toggle");
+        scanPanel = new ScanPanel(store, "pallet-scan-panel").onOpenChange(scan::expanded);
         Press.on(summaryRow, () -> {
             measureOpen = !measureOpen;
+            if (!measureOpen) {
+                scanPanel.close();                    // folded away, the panel would wait where nobody sees it
+            }
             render();
         });
         measuredLength = new UnitField(store, "Measured length", UnitField.Quantity.LENGTH).onChange(v -> patchMeasured("length_cm", v));
@@ -232,7 +239,16 @@ final class PalletDetail extends VBox {
         VBox.setMargin(mayTop, new Insets(4, 0, 0, 0));
         VBox stackingCell = new VBox(4, Ui.text("Stacking", "text-xs font-medium text-muted-foreground"), stacking, mayTop);
         measureGrid = new CardGrid(8, 2, measuredLength, measuredWidth, measuredHeight, measuredGross, maxTopLoad, stackingCell);
-        measureBody = new VBox(measureGrid);
+        scan.onClick(() -> {
+            if (scanPanel.isOpen()) {
+                scanPanel.close();
+            } else {
+                scanPanel.open(List.of(ScanPanel.pallet(label())));
+            }
+        });
+        HBox scanRow = new HBox(scan);
+        scanRow.setAlignment(Pos.CENTER_LEFT);
+        measureBody = new VBox(8, scanRow, scanPanel, measureGrid);
         measureBody.getStyleClass().add("wh-details-body");
         measure.getChildren().addAll(summaryRow, measureBody);
 
@@ -506,12 +522,18 @@ final class PalletDetail extends VBox {
         // ---- measuring
         boolean measurable = !locked && !empty;
         WhStyles.vis(measure, measurable);
+        // a scan is for one pallet that can be measured: not for the next one shown here, and not for one that was loaded meanwhile
+        if (scanPanel.isOpen() && scanPanel.request() != null && (!measurable || !scanPanel.request().target().equals(label()))) {
+            scanPanel.close();
+        }
         if (measurable) {
             boolean prop = PalletsModel.measureOpen(view);
             if (measureProp == null || measureProp != prop) {
                 measureProp = prop;
                 measureOpen = prop;
             }
+            // the block folds once a size is measured; not under a panel that just received that size
+            measureOpen |= scanPanel.isOpen();
             WhStyles.vis(measureBody, measureOpen);
             Ui.pseudo(measure, "expanded", measureOpen);
             Map<String, Object> measured = measured();

@@ -299,6 +299,42 @@ class PhoneStateTest {
     }
 
     @Test
+    void whatTheWindowWaitsForFromTheScanAppIsInTheDocument() {
+        // nothing is waited for: the member is there and says so, with a plan and without one
+        Map<String, Object> idle = PhoneState.of(project(record(), pallets()), null, null);
+        assertTrue(idle.containsKey("scan"));
+        assertNull(idle.get("scan"));
+        Map<String, Object> bare = PhoneState.of(Docs.of("name", "Load 7"), null, null);
+        assertTrue(bare.containsKey("scan"));
+        assertNull(bare.get("scan"));
+        assertEquals(Docs.str(idle, "version"), Docs.str(PhoneState.of(project(record(), pallets()), null, null, null), "version"));
+
+        Map<String, Object> line = PhoneState.scan("r1", PhoneState.SCAN_LINE, "W-1 · Widget");
+        assertEquals(Docs.of("id", "r1", "kind", "line", "title", "W-1 · Widget", "text", "The computer is waiting for the size of W-1 · Widget."), line);
+        Map<String, Object> waiting = PhoneState.of(project(record(), pallets()), null, null, line);
+        assertEquals(line, waiting.get("scan"));
+        assertEquals(idle.get("plan"), waiting.get("plan"), "the plan is the same plan");
+        assertEquals(line, PhoneState.of(Docs.of("name", "Load 7"), null, null, line).get("scan"), "without a plan too");
+        assertNull(PhoneState.of(Docs.of("name", "Load 7"), null, null, line).get("plan"));
+
+        // the version follows the request: opened, replaced, closed
+        String none = Docs.str(idle, "version");
+        String first = Docs.str(waiting, "version");
+        assertNotEquals(none, first);
+        assertNotEquals(first, Docs.str(PhoneState.of(project(record(), pallets()), null, null, PhoneState.scan("r2", PhoneState.SCAN_LINE, "W-1 · Widget")), "version"),
+                "another request for the same thing is another document");
+        assertEquals(first, Docs.str(PhoneState.of(project(record(), pallets()), null, null, PhoneState.scan("r1", PhoneState.SCAN_LINE, "W-1 · Widget")), "version"));
+        assertNotEquals(Docs.str(bare, "version"), Docs.str(PhoneState.of(Docs.of("name", "Load 7"), null, null, line), "version"));
+
+        // the three kinds, in words for the loader
+        assertEquals(Docs.of("id", "r3", "kind", "new", "title", "A new freight line",
+                "text", "The computer is waiting for boxes for the freight list: every scan adds a freight line."),
+                PhoneState.scan("r3", PhoneState.SCAN_NEW, "A new freight line"));
+        assertEquals(Docs.of("id", "r4", "kind", "pallet", "title", "PLT-007", "text", "The computer is waiting for the measured size of pallet PLT-007."),
+                PhoneState.scan("r4", PhoneState.SCAN_PALLET, "PLT-007"));
+    }
+
+    @Test
     void theVersionChangesWithTheDocumentAndOnlyWithIt() {
         String first = Docs.str(PhoneState.of(project(record(), pallets()), null, null), "version");
         assertEquals(first, Docs.str(PhoneState.of(project(record(), pallets()), null, null), "version"));

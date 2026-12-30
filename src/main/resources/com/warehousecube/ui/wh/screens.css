@@ -307,3 +307,13 @@
 .wh-phone-qr { -fx-background-color: white; -fx-background-radius: 6; -fx-padding: 4; }
 .scroll-pane.wh-phone-scroll { -fx-background-color: transparent; -fx-padding: 0; }
 .scroll-pane.wh-phone-scroll > .viewport { -fx-background-color: transparent; }
+
+/* ------------------------------------------------------------------ Scan box: waiting for WarehouseCube Scan */
+.wh-scan-panel {
+    -fx-background-color: -color-card;
+    -fx-background-radius: 4.8;
+    -fx-border-color: -color-border;
+    -fx-border-width: 1;
+    -fx-border-radius: 4.8;
+    -fx-padding: 12;
+}

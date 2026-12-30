@@ -63,8 +63,8 @@ run, once with the light and once with the dark theme.
 | `ui.dev.ShellCheck` | window frame, sections, menus, dialogs | 37 of 37 | 37 of 37 |
 | `ui.center.CenterCheck` | the middle of the Truck section, 3D view, instructions | 99 of 99 | 99 of 99 |
 | `ui.truck.TruckCheck` | trucks, freight summary, optimization, results | 218 of 218 | 218 of 218 |
-| `ui.freight.FreightCheck` | import, freight table, freight status | 123 of 123 | 123 of 123 |
-| `ui.wh.WhCheck` | pallets, consolidation, Load Planner, Loading Mode, Results | 203 of 203 | 203 of 203 |
+| `ui.freight.FreightCheck` | import, freight table, freight status | 142 of 142 | 123 of 123 before the stage "Scan box" was added; not run again |
+| `ui.wh.WhCheck` | pallets, consolidation, Load Planner, Loading Mode, Results | 217 of 217 | 203 of 203 before the stage "Scan box" was added; not run again |
 | `ui.truck.UnplacedTableCheck` (new, section 8) | long list of freight not loaded | 47 of 47 | – |
 
 `TruckCheck` was run again in both themes after the correction of section 8: 218 of 218 both

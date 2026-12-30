@@ -229,6 +229,8 @@ interface Desk {
 }
 ```
 
+`what` is one of `PhoneServer.ACTIONS`: `confirm`, `undo`, `problem`, `measure`, `add_box`, `scan`.
+
 `new PhoneServer(desk)` listens on every address of the computer, on a free port; `start()`,
 `stop()` (the port is closed at once), `running()`, `port()`, `token()`, `path()`
 (`/l/<token>/`), `url(host)`. The token is 16 random bytes from `SecureRandom` as 22 URL-safe
@@ -240,7 +242,7 @@ characters, new for every server, and is compared in constant time.
 | `GET /l/<token>` | 302 to the address with the stroke at its end |
 | `GET /l/<token>/state` | `desk.state()` |
 | `GET /l/<token>/state?v=<version>` | `{"ok": true, "unchanged": true, "version": …}` while `desk.version()` is that one, else `desk.state()` |
-| `POST /l/<token>/confirm`, `undo`, `problem` | body: a JSON object of at most 4,096 bytes (`MAX_BODY`) → `desk.act(name, body)` with `"state": desk.state()` added. A larger body: 413; a body that is no JSON object: 400; neither reaches the desk |
+| `POST /l/<token>/confirm`, `undo`, `problem`, `measure`, `add_box`, `scan` | body: a JSON object of at most 4,096 bytes (`MAX_BODY`) → `desk.act(name, body)` with `"state": desk.state()` added. A larger body: 413; a body that is no JSON object: 400; neither reaches the desk |
 | one of these addresses with another method | 405 |
 | anything else, and everything without the right token | 404 with an empty body |
 
@@ -362,7 +364,8 @@ Addresses of `PhoneServer` for this (all need the token, all are POST):
 | `measure/size` `{side_mm, card, corners, by_hand}` | the size for corners the loader moved |
 | `measure/box` `{faces: [..., ...]}` | three sides, which is the height, whether the photos agree |
 | `measure` `{label, length_cm, width_cm, height_cm, gross_kg, check}` | to the desk. `check: true` carries the action out on a copy and only says what the plan review would say |
-| `add_box` `{name, code, length_cm, width_cm, height_cm, weight_kg, quantity}` | to the desk |
+| `add_box` `{name, code, length_cm, width_cm, height_cm, weight_kg, quantity, source}` | to the desk. `source` is optional: with `"scan"` the description of the new line says *Measured with WarehouseCube Scan on <date>.* instead of *Measured with the camera of the loader's phone on <date>.* Nothing else differs |
+| `scan` `{request, length_cm, width_cm, height_cm, quality, spread_mm}` | to the desk: see "Scan Box" below |
 
 All but `measure/photo` and `measure/shot` keep the limit of 4,096 bytes. The API method `measure_card`
 (`{"paper": "letter" | "a4"}`) saves the card like every method that saves a file.
@@ -373,6 +376,80 @@ a face (a small ray caster: view, blur, grain, uneven light, tape, print, clutte
 recognition are skipped where Windows has none. `com.warehousecube.app.MeasureBench --out DIR`
 measures 72 such photos and prints the errors; `--demo DIR` writes four photos for trying the
 page by hand. No photo from a real camera is part of the tests.
+
+## Scan Box
+
+The app WarehouseCube Scan (Android, ARCore; `mobile/android`, `docs/scan-app.md`) measures a
+box and sends its length, width and height to the address of the loader's phone. Nothing is
+measured in the desktop program, and nothing of `PhotoMeasure` is used. The app learns the
+address `http://host:port/l/<token>/` from the QR code the window shows, or from the page for
+the phone, which opens it with a link.
+
+What the window waits for is the member `scan` of the document of `GET state`. It is there in
+every case, with an approved plan and without one: `null` while the window waits for nothing,
+otherwise
+
+```json
+{"id": "71jOGnhTKd5W", "kind": "line", "title": "BOX-M", "text": "The computer is waiting for the size of BOX-M."}
+```
+
+| Member | What it is |
+|---|---|
+| `id` | the request: 12 URL-safe characters from 9 random bytes, new for every request. The app sends it back |
+| `kind` | `line` (the size of one freight line), `new` (a new freight line for every scan) or `pallet` (the measured size of one pallet) |
+| `title` | what is measured: SKU and name of the freight line (`PhoneLink.lineTitle`), *A new freight line*, or the label of the pallet |
+| `text` | one sentence for the phone (`PhoneState.scanText`) |
+
+The `version` of the document is made of its text, so it changes when a request is opened,
+replaced or closed, and a phone that asks with `state?v=` gets the document then.
+
+`POST /l/<token>/scan` is an action like the others (at most 4,096 bytes, the answer
+`{ok, message, state}` or `{ok, error, state}`):
+
+```json
+{"request": "71jOGnhTKd5W", "length_cm": 61.2, "width_cm": 40.4, "height_cm": 35.0, "quality": "high", "spread_mm": 4}
+```
+
+| Member | What it is |
+|---|---|
+| `request` | the `id` of `state.scan`. Any other text, or none: `The computer is not waiting for this scan any more. Look at its screen.` (`PhoneLink.NOT_WAITING`) |
+| `length_cm`, `width_cm`, `height_cm` | numbers, checked by `PhoneLink.sizeOf` like every size from a phone: all three, each from 1 to 400 cm, rounded to 0.01 cm |
+| `quality` | `high`, `medium`, `low`, `manual` (corners set by hand) or `adjusted` (corners adjusted by hand). It is repeated in words in the message and in the description of a new line, and that is all: no size, allowance or percentage is made from it. Another value, or none, is not repeated and refuses nothing |
+| `spread_mm` | optional, a number from 0: said as *readings within N mm* |
+
+What it does, by the kind of the open request:
+
+| Kind | What is recorded | Message |
+|---|---|---|
+| `line` | `Store.updateLine(id, {length_cm, width_cm, height_cm})`: what typing into the three cells of the Freight table does, so the checks of the line and an outdated plan follow as they do there. A line that was removed meanwhile: refused | `Length, width and height of <title> are filled in: <sizes> (<quality>).` |
+| `new` | `Store.addLine(Project.newLine(…))` with the name *Scanned box* (*Scanned box 2*, … for the following ones of the same request), quantity 1, no weight, and the description `Measured with WarehouseCube Scan on <date>. <Quality>.` | `<name> is added to the freight list: <sizes>, weight not known (<quality>).` |
+| `pallet` | the action `pallet_update` with the patch `measured` that the measured fields of the Pallets section send, through `store.whActTold`; a gross weight that was weighed before stays. Refused while a calculation runs, for a pallet that is gone, and whenever the backend refuses the action (its words) | `The measured size of <label> is recorded: <sizes> (<quality>).` and, with an approved plan, what the plan review says (`PhoneLink.reviewSentence`) |
+
+The sizes in a message are in the project's length unit (`Units.formatDims`). A request stays
+open after a scan: a second scan corrects a line or a pallet, and adds the next line for
+`new`. It ends when the window closes it (`PhoneLink.cancelScan`), when another request
+replaces it, when the loader's phone is switched off and when another project is opened; a
+scan that arrives after that is refused with the sentence above and records nothing.
+
+The page for the phone opens the app with
+
+```
+intent://scan?u=<the address of the page, up to its last stroke>&t=<request|new|pallet>&id=<request id, or pallet label; empty for new>
+    #Intent;scheme=warehousecube;package=com.warehousecube.scan;S.browser_fallback_url=<the page + #no-scan-app>;end
+```
+
+(`u`, `id` and the fallback address are percent-encoded). `t=request` is for the open request of
+the window (the action `scan`), `t=new` for a box to add and `t=pallet` for the pallet of a move;
+for these two the app has the existing actions `add_box` (with `source: "scan"`) and `measure`. Opened with the fragment `#no-scan-app`, the page says that the app is
+not installed and where it comes from, and removes the fragment. The saved offline page has no
+such button.
+
+Checking it: `PhoneServerTest` (the action reaches the desk, its limits, 405 for GET),
+`PhoneStateTest` (the member and the version), `PhoneLinkTest` (each kind against the real
+backend over HTTP: what is filled, what is refused, when a request ends, `add_box` with
+`source`), and the stages "Scan box" of `FreightCheck` and `WhCheck`, which drive the panel in
+the complete application. None of them uses a phone or a camera: what the app measures, and how
+well, is not checked here.
 
 ## Reference tests
 

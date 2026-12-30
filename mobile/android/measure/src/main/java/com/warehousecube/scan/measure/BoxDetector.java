@@ -46,9 +46,9 @@ public final class BoxDetector {
         /** The largest tilt of the top from level, degrees. */
         public double maxTiltDeg = 7;
         /** The least share of its rectangle that the top's hull must fill. */
-        public double minHullFill = 0.85;
+        public double minHullFill = 0.9;
         /** The largest share of the rectangle's cells without a point. */
-        public double maxEmpty = 0.25;
+        public double maxEmpty = 0.15;
         /** How far out the ring reaches in which the support is looked for. */
         public double ringOut = 0.25;
         public boolean refineWithSides = true;
@@ -81,6 +81,8 @@ public final class BoxDetector {
     }
 
     public final Params params;
+    /** Figures behind the last refusal, for a diagnostic line; null when there are none. */
+    public String note;
 
     public BoxDetector() {
         this(new Params());
@@ -163,7 +165,10 @@ public final class BoxDetector {
         int[] region = null;
         int n = 0;
         for (int pass = 0; pass < 2; pass++) {
-            region = grow(c, seed, top, band, rho, Math.max(0.008, 2.5 * spacing));
+            // seen at a low angle the samples on the top lie further apart towards the far side: by distance ÷ height above it
+            double over = c.camera[1] - top;
+            double stretch = c.angularSpacing > 0 && over > 0.02 ? Math.min(4, dist / over) : 1;
+            region = grow(c, seed, top, band, rho, Math.max(0.008, spacing * Math.max(2.5, 1.6 * stretch)));
             n = region.length;
             if (n < 6) {
                 return fail(result, n == 0 ? Failure.NO_POINTS_AT_TARGET : Failure.TOO_FEW_POINTS);
@@ -197,14 +202,7 @@ public final class BoxDetector {
             return fail(result, Failure.CUT_OFF);
         }
 
-        // ---- 3. flat and level
-        double[] plane = Geometry.fitPlane(px, py, pz, n);
-        double tilt = Math.toDegrees(Math.acos(Math.min(1, Math.abs(plane[1]))));
-        if (tilt > p.maxTiltDeg || plane[4] > 0.6 * band) {
-            return fail(result, Failure.TOP_NOT_FLAT);
-        }
-
-        // ---- 4. the footprint
+        // ---- 3. the footprint
         double[] hull = Geometry.convexHull(px, pz, n);
         double hullArea = Geometry.polygonArea(hull);
         if (hullArea <= 0) {
@@ -214,6 +212,21 @@ public final class BoxDetector {
         double theta = Geometry.minAreaRect(hull)[2];
         double[] edges = new double[4];                // +u, −u, +v, −v
         double[] u = new double[n], v = new double[n];
+        // How far inside the edge the outermost sample of a strip lies on average. A strip one mean
+        // spacing wide holds one sample per (area of a sample's patch ÷ s) across it, and the
+        // outermost is half of that inside. The patch of a pixel on a level surface grows with the
+        // cube of the distance (δ²·d³ ÷ the camera's height above the surface), so the far side of
+        // the top is sampled more thinly than the near side.
+        double[] inset = new double[n];
+        double camAbove = c.camera[1] - top;
+        for (int i = 0; i < n; i++) {
+            double half = s / 2;
+            if (c.angularSpacing > 0 && camAbove > 0.05) {
+                double d2 = sq(px[i] - c.camera[0]) + sq(py[i] - c.camera[1]) + sq(pz[i] - c.camera[2]);
+                half = Math.min(1.5 * s, c.angularSpacing * c.angularSpacing * d2 * Math.sqrt(d2) / camAbove / (2 * s));
+            }
+            inset[i] = half;
+        }
         for (int round = 0; round < 4; round++) {
             double cs = Math.cos(theta), sn = Math.sin(theta);
             for (int i = 0; i < n; i++) {
@@ -224,7 +237,7 @@ public final class BoxDetector {
             double weight = 0, turn = 0;
             for (int side = 0; side < 4; side++) {
                 boolean alongU = side < 2;
-                double w = edge(alongU ? u : v, alongU ? v : u, n, side % 2 == 0, s, slope, edges, side);
+                double w = edge(alongU ? u : v, alongU ? v : u, n, side % 2 == 0, s, inset, slope, edges, side);
                 if (w > 0) {
                     // a rectangle turned by δ from the assumed direction: its ±u sides slope by −tan δ, its ±v sides by +tan δ
                     turn += w * Math.atan(alongU ? -slope[0] : slope[0]);
@@ -247,6 +260,32 @@ public final class BoxDetector {
         }
         if (hullArea < p.minHullFill * Math.max(1e-9, (a - s) * (b - s))) {
             return fail(result, Failure.NOT_RECTANGULAR);
+        }
+        // ---- 4. flat and level. The slab of the top also holds the uppermost strip of every upright
+        // face the camera sees, at the rim of the footprint: only what lies inside the rim is asked.
+        double rim = Math.max(1.5 * s, band / 2);
+        double[] ix = new double[n], iy = new double[n], iz = new double[n];
+        int inner = 0;
+        for (int i = 0; i < n; i++) {
+            if (u[i] < edges[0] - rim && u[i] > edges[1] + rim && v[i] < edges[2] - rim && v[i] > edges[3] + rim) {
+                ix[inner] = px[i];
+                iy[inner] = py[i];
+                iz[inner++] = pz[i];
+            }
+        }
+        if (inner < Math.max(12, n / 10)) {
+            inner = n;
+            ix = px;
+            iy = py;
+            iz = pz;
+        } else {
+            top = Stats.median(iy, inner);
+        }
+        double[] plane = Geometry.fitPlane(ix, iy, iz, inner);
+        double tilt = Math.toDegrees(Math.acos(Math.min(1, Math.abs(plane[1]))));
+        if (tilt > p.maxTiltDeg || plane[4] > 0.6 * band) {
+            note = String.format(java.util.Locale.US, "tilt %.1f deg, rms %.4f, band %.4f, n %d", tilt, plane[4], band, inner);
+            return fail(result, Failure.TOP_NOT_FLAT);
         }
         // holes: an L or a U has a hull like a rectangle's but empty cells inside it
         double g = 2.5 * s;
@@ -311,7 +350,7 @@ public final class BoxDetector {
             }
         }
         int seen = 0;
-        double ends = 0;
+        double ends = Double.MAX_VALUE;
         boolean[] sideSeen = new boolean[4];
         for (int side = 0; side < 4; side++) {
             if (sideN[side] < p.minSidePoints) {
@@ -325,7 +364,7 @@ public final class BoxDetector {
             if (above >= p.minSidePoints) {
                 sideSeen[side] = true;
                 seen++;
-                ends += low;
+                ends = Math.min(ends, low);        // a neighbour in front of a face hides its foot: the face seen furthest down says where the box ends
             }
         }
         double[] peaks = levels(ring, nRing, band);
@@ -333,7 +372,6 @@ public final class BoxDetector {
         boolean supportSeen = false;
         double tolSupport = Math.max(0.03, 2 * band);
         if (seen > 0) {
-            ends /= seen;
             double nearest = nearest(peaks, ends, tolSupport);
             if (!Double.isNaN(nearest)) {
                 support = aroundLevel(ring, nRing, nearest, band);
@@ -476,12 +514,12 @@ public final class BoxDetector {
      * Where one side of the footprint lies. {@code across} is the coordinate that grows towards
      * the side (when {@code upper}) and {@code along} the one that runs along it. The points are
      * cut into strips of one sample spacing along the side; the outermost point of each strip is
-     * a sample of the edge that lies between nothing and one spacing inside it. The side is put
-     * at their median plus half a spacing, and their slope along the side is returned in
+     * a sample of the edge that lies a little inside it: by {@code inset} on average. The side is
+     * put at the median of those samples moved out by that, and their slope along the side is returned in
      * {@code slope}. The result is the weight of that slope (the number of strips used), 0 when
      * the side has too few strips for one.
      */
-    private static double edge(double[] across, double[] along, int n, boolean upper, double s, double[] slope, double[] edges, int side) {
+    private static double edge(double[] across, double[] along, int n, boolean upper, double s, double[] inset, double[] slope, double[] edges, int side) {
         double lo = Double.MAX_VALUE, hi = -Double.MAX_VALUE;
         for (int i = 0; i < n; i++) {
             lo = Math.min(lo, along[i]);
@@ -489,12 +527,14 @@ public final class BoxDetector {
         }
         int bins = Math.max(1, (int) Math.ceil((hi - lo) / s));
         double[] outer = new double[bins];
+        double[] moved = new double[bins];
         Arrays.fill(outer, Double.NaN);
         for (int i = 0; i < n; i++) {
             int k = Math.min(bins - 1, (int) ((along[i] - lo) / s));
             double val = across[i];
             if (Double.isNaN(outer[k]) || (upper ? val > outer[k] : val < outer[k])) {
                 outer[k] = val;
+                moved[k] = val + (upper ? inset[i] : -inset[i]);
             }
         }
         // the strips at both ends see the corners, where the neighbouring sides cut in
@@ -504,7 +544,7 @@ public final class BoxDetector {
         for (int k = skip; k < bins - skip; k++) {
             if (!Double.isNaN(outer[k])) {
                 xs[m] = lo + (k + 0.5) * s;
-                ys[m++] = outer[k];
+                ys[m++] = moved[k];
             }
         }
         if (m == 0) {
@@ -515,7 +555,7 @@ public final class BoxDetector {
             return 0;
         }
         double median = Stats.median(ys, m);
-        edges[side] = median + (upper ? s / 2 : -s / 2);
+        edges[side] = median;
         if (m < 6) {
             return 0;
         }
@@ -559,7 +599,9 @@ public final class BoxDetector {
         for (int i = 0; i < n; i++) {
             hist[(int) ((ys[i] - lo) / bin)]++;
         }
-        int half = Math.max(1, (int) Math.round(band / bin));
+        // smoothed over a third of the band: a level surface is a narrow heap, an upright face beside it a low plain
+        int half = Math.max(1, (int) Math.round(band / bin / 3));
+        int apart = Math.max(2, (int) Math.round(band / bin));
         int[] smooth = new int[bins];
         for (int i = 0; i < bins; i++) {
             for (int j = Math.max(0, i - half); j <= Math.min(bins - 1, i + half); j++) {
@@ -575,11 +617,16 @@ public final class BoxDetector {
                 continue;
             }
             boolean peak = true;
-            for (int j = Math.max(0, i - 2 * half); j <= Math.min(bins - 1, i + 2 * half) && peak; j++) {
+            for (int j = Math.max(0, i - apart); j <= Math.min(bins - 1, i + apart) && peak; j++) {
                 peak = smooth[j] < smooth[i] || (smooth[j] == smooth[i] && j >= i);
             }
             if (peak) {
-                found[m] = lo + (i + 0.5) * bin;
+                // one level fills a run of equal counts as wide as the smoothing: the level is in its middle
+                int end = i;
+                while (end + 1 < bins && smooth[end + 1] == smooth[i]) {
+                    end++;
+                }
+                found[m] = aroundLevel(ys, n, lo + ((i + end) / 2.0 + 0.5) * bin, band / 2);
                 counts[m++] = smooth[i];
             }
         }

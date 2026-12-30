@@ -23,7 +23,9 @@ import com.warehousecube.ui.wh.Data;
 import com.warehousecube.ui.wh.FlowRow;
 import com.warehousecube.ui.wh.GridRow;
 import com.warehousecube.ui.wh.Hint;
+import com.warehousecube.ui.wh.PhoneLink;
 import com.warehousecube.ui.wh.RowList;
+import com.warehousecube.ui.wh.ScanPanel;
 import com.warehousecube.ui.wh.TrackSet;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -39,6 +41,7 @@ import javafx.scene.control.Button;
 import javafx.scene.control.ContentDisplay;
 import javafx.scene.control.Label;
 import javafx.scene.control.OverrunStyle;
+import javafx.scene.control.ScrollPane;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.HBox;
@@ -66,6 +69,12 @@ public final class FreightDialog {
     private final Pill attentionPill = new Pill(Tone.WARNING, "");
     private final Button attention = new Button();
     private final Label shown = Tid.set(Ui.text("", "tnum text-xs text-muted-foreground"), "freight-shown");
+    private final Btn scan = new Btn("Scan box", Lucide.SCAN_LINE).variant(Btn.Variant.OUTLINE).size(Btn.Size.SM).tid("freight-scan")
+            .tip("Measure a box with the WarehouseCube Scan app on an Android phone");
+    private final ScanPanel scanPanel;
+    private final ScrollPane scanScroll = new ScrollPane();
+    /** The freight line a cell of which had the keyboard last: what "Scan box" offers to fill. */
+    private String touchedLine;
     private final Btn add = new Btn("Add row", Lucide.PLUS).variant(Btn.Variant.OUTLINE).size(Btn.Size.SM).tid("freight-add");
     private final Btn importMore = new Btn("Import another file", Lucide.UPLOAD).variant(Btn.Variant.OUTLINE).size(Btn.Size.SM).tid("freight-import");
     private final Btn clear = new Btn("Clear all", Lucide.TRASH_2).variant(Btn.Variant.OUTLINE).size(Btn.Size.SM).tid("freight-clear");
@@ -94,6 +103,8 @@ public final class FreightDialog {
         modal.body().getChildren().add(Ui.grow(dialog.root));
         modal.panel().getStylesheets().add(STYLESHEET);
         modal.initialFocus(dialog.search);
+        // closing the dialog ends the waiting for a scan
+        modal.onClosed(dialog.scanPanel::close);
         // a press beside the controls takes the keyboard from the cell that has it, which commits it
         modal.panel().setOnMousePressed(e -> {
             if (e.getTarget() instanceof Node n && !(n instanceof javafx.scene.control.Control) && !insideControl(n, modal.panel())) {
@@ -116,11 +127,31 @@ public final class FreightDialog {
         this.store = store;
         types = FreightRows.typeOptions(store.get().boot());
         root.setMinSize(0, 0);
-        root.getChildren().addAll(toolbar(), Ui.grow(table), footnote);
+        scanPanel = new ScanPanel(store, "freight-scan-panel").onOpenChange(open -> {
+            scanScroll.setVisible(open);
+            scanScroll.setManaged(open);
+            scan.expanded(open);
+        });
+        scanScroll.setContent(scanPanel);
+        scanScroll.setFitToWidth(true);
+        scanScroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+        scanScroll.setMinHeight(0);
+        scanScroll.setFocusTraversable(false);
+        scanScroll.getStylesheets().add(com.warehousecube.ui.wh.WhStyles.STYLESHEET);
+        scanScroll.getStyleClass().add("wh-phone-scroll");
+        scanScroll.setVisible(false);
+        scanScroll.setManaged(false);
+        Ui.fixed(scanScroll, 336, -1);
+        table.setMinWidth(0);
+        HBox middle = new HBox(12, Ui.grow(table), scanScroll);
+        middle.setMinSize(0, 0);
+        middle.setFillHeight(true);
+        root.getChildren().addAll(toolbar(), Ui.grow(middle), footnote);
         buildTable();
         Ui.watch(root, store.select(s -> Docs.maps(s.project(), "lines")), v -> {
             lines = v;
             sync(false);
+            scanTargets();
         });
         Ui.watch(root, store.select(AppState::lineProblems), v -> {
             problems = v == null ? List.of() : v;
@@ -174,13 +205,46 @@ public final class FreightDialog {
             sync(false);
         });
 
+        scan.onClick(() -> {
+            if (scanPanel.isOpen()) {
+                scanPanel.close();
+            } else {
+                scanPanel.open(scanTargetList());
+            }
+        });
         add.onClick(this::addRow);
         importMore.onClick(store::chooseImportFile);
         clear.onClick(this::clearAll);
-        HBox actions = new HBox(6, add, importMore, clear);
+        HBox actions = new HBox(6, scan, add, importMore, clear);
         actions.setAlignment(Pos.CENTER_LEFT);
         actions.setPadding(new Insets(0, 32, 0, 0));
         return new FlowRow(8, searchBox, filterSelect, attention, shown, actions).pushRight(actions);
+    }
+
+    /** What a scan can fill: the line a cell of which had the keyboard last, when it is still there, or a new line for every scan. */
+    private List<ScanPanel.Target> scanTargetList() {
+        List<ScanPanel.Target> out = new ArrayList<>();
+        Map<String, Object> line = touchedLine == null ? null : Docs.find(lines, l -> touchedLine.equals(Docs.str(l, "id")));
+        if (line != null) {
+            out.add(ScanPanel.line(touchedLine, PhoneLink.lineTitle(lines, line)));
+        }
+        out.add(ScanPanel.newLine());
+        return out;
+    }
+
+    private void scanTargets() {
+        if (scanPanel.isOpen()) {
+            scanPanel.targets(scanTargetList());
+        }
+    }
+
+    /** A control of this line has the keyboard. */
+    private void touched(Map<String, Object> line) {
+        String id = line == null ? null : Docs.str(line, "id");
+        if (id != null && !id.equals(touchedLine)) {
+            touchedLine = id;
+            scanTargets();
+        }
     }
 
     private void clearAll() {
@@ -339,6 +403,8 @@ public final class FreightDialog {
             focusedProperty().addListener((o, a, focused) -> {
                 if (!focused && getScene() != null && row.getScene() != null) {
                     commit();
+                } else if (focused) {
+                    touched(row.item());
                 }
             });
             addEventHandler(KeyEvent.KEY_PRESSED, e -> {
@@ -419,6 +485,11 @@ public final class FreightDialog {
                 if (c.kind() == Kind.BOOL) {
                     Check check = new Check().label(c.label());
                     Data.set(check, "field", c.key());
+                    check.focusedProperty().addListener((o, a, focused) -> {
+                        if (focused) {
+                            touched(item());
+                        }
+                    });
                     check.onChange(on -> {
                         if (item() != null) {
                             store.updateLine(Docs.str(item(), "id"), Docs.of(c.key(), on));
@@ -429,6 +500,11 @@ public final class FreightDialog {
                 } else if (c.kind() == Kind.TYPE || c.kind() == Kind.ROTATION) {
                     NativeSelect select = new NativeSelect().label(c.label()).cls("cell-select");
                     Data.set(select, "field", c.key());
+                    select.focusedProperty().addListener((o, a, focused) -> {
+                        if (focused) {
+                            touched(item());
+                        }
+                    });
                     if (c.kind() == Kind.TYPE) {
                         for (String[] t : types) {
                             select.option(t[0], t[1]);

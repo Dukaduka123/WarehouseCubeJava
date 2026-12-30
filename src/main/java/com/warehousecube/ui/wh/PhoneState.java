@@ -49,6 +49,15 @@ public final class PhoneState {
      * @param airbags the airbags of the approved plan as {@code wh_airbags} gave them; null when they are not known (yet)
      */
     public static Map<String, Object> of(Map<String, Object> project, Map<String, Object> review, Map<String, Object> airbags) {
+        return of(project, review, airbags, null);
+    }
+
+    /**
+     * The document for the phone, with what the window waits for from WarehouseCube Scan.
+     *
+     * @param scan the open scan request as {@link #scan} makes it; null while the window waits for nothing
+     */
+    public static Map<String, Object> of(Map<String, Object> project, Map<String, Object> review, Map<String, Object> airbags, Map<String, Object> scan) {
         Map<String, Object> units = Docs.map(project, "units");
         String lengthUnit = Docs.str(units, "length", "in");
         String weightUnit = Docs.str(units, "weight", "lb");
@@ -57,6 +66,7 @@ public final class PhoneState {
         out.put("project", Docs.str(project, "name", ""));
         out.put("units", Docs.of("length", lengthUnit, "weight", weightUnit));
         out.put("notice", SafetyNote.TEXT);
+        out.put("scan", scan);
         Map<String, Object> record = Docs.map(Docs.map(project, "load"), "plan");
         if (record == null) {
             out.put("plan", null);
@@ -149,6 +159,34 @@ public final class PhoneState {
         plan.put("scene", scene(project));
         out.put("plan", plan);
         return versioned(out);
+    }
+
+    /** The three things the window can wait for from WarehouseCube Scan. */
+    public static final String SCAN_LINE = "line";
+    public static final String SCAN_NEW = "new";
+    public static final String SCAN_PALLET = "pallet";
+
+    /**
+     * What the window waits for from WarehouseCube Scan, as the member {@code scan} of the document.
+     *
+     * @param id    the request, another text for every request
+     * @param kind  {@link #SCAN_LINE} (the size of a freight line), {@link #SCAN_NEW} (a new freight line for every scan)
+     *              or {@link #SCAN_PALLET} (the measured size of a pallet)
+     * @param title what is to be measured, in a few words
+     */
+    public static Map<String, Object> scan(String id, String kind, String title) {
+        return Docs.of("id", id, "kind", kind, "title", title, "text", scanText(kind, title));
+    }
+
+    /** The sentence the phone shows while the window waits. */
+    static String scanText(String kind, String title) {
+        if (SCAN_NEW.equals(kind)) {
+            return "The computer is waiting for boxes for the freight list: every scan adds a freight line.";
+        }
+        if (SCAN_PALLET.equals(kind)) {
+            return "The computer is waiting for the measured size of pallet " + title + ".";
+        }
+        return "The computer is waiting for the size of " + title + ".";
     }
 
     /**

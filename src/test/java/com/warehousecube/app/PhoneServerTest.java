@@ -54,6 +54,10 @@ class PhoneServerTest {
             if ("add_box".equals(what)) {
                 return Py.dict("ok", true, "message", "Added.");
             }
+            if ("scan".equals(what)) {
+                return "r1".equals(request.get("request")) ? Py.dict("ok", true, "message", "Length, width and height of W-1 are filled in.", "secret", "not for the phone")
+                        : Py.dict("ok", false, "error", "The computer is not waiting for this scan any more. Look at its screen.");
+            }
             if ("confirm".equals(what) && "PLT-001".equals(request.get("label"))) {
                 version = "v2";
                 return Py.dict("ok", true, "message", "PLT-001 is confirmed as loaded (step 1).");
@@ -158,7 +162,7 @@ class PhoneServerTest {
         assertEquals(405, send("POST", p, "{}").statusCode());
         assertEquals(405, send("PUT", p + "confirm", "{\"label\":\"PLT-001\"}").statusCode());
         assertEquals(405, send("DELETE", p + "state", null).statusCode());
-        assertEquals(List.of("confirm", "undo", "problem", "measure", "add_box"), PhoneServer.ACTIONS);
+        assertEquals(List.of("confirm", "undo", "problem", "measure", "add_box", "scan"), PhoneServer.ACTIONS);
         // a photo is sent, never fetched
         for (String rest : PhoneServer.PHOTO) {
             HttpResponse<String> r = get(p + rest);
@@ -248,7 +252,7 @@ class PhoneServerTest {
         assertEquals("The photo is too large.", doc(r).get("error"));
         String large = "{\"faces\": \"" + "x".repeat(PhoneServer.MAX_BODY) + "\"}";
         assertEquals(413, sendBytes(server.path() + "measure/shot?h=160", new byte[PhotoMeasure.MAX_PHOTO + 1]).statusCode());
-        for (String rest : List.of("measure/size", "measure/box", "measure/fit", "measure", "add_box")) {
+        for (String rest : List.of("measure/size", "measure/box", "measure/fit", "measure", "add_box", "scan")) {
             assertEquals(413, send("POST", server.path() + rest, large).statusCode(), rest);
         }
         for (String rest : List.of("measure/size", "measure/box", "measure/fit")) {
@@ -312,6 +316,40 @@ class PhoneServerTest {
         assertEquals(Boolean.FALSE, doc(send("POST", server.path() + "problem", "{\"label\": \"PLT-001\", \"note\": \"wet\"}")).get("ok"));
         assertEquals(3, desk.asked.size());
         assertEquals("problem {\"label\": \"PLT-001\", \"note\": \"wet\"}", desk.asked.get(2));
+    }
+
+    @Test
+    void aScanGoesToTheDeskAndComesBackWithTheState() throws Exception {
+        String sent = "{\"request\": \"r1\", \"length_cm\": 61.2, \"width_cm\": 40.4, \"height_cm\": 35, \"quality\": \"high\", \"spread_mm\": 4}";
+        HttpResponse<String> r = send("POST", server.path() + "scan", sent);
+        assertEquals(200, r.statusCode());
+        assertEquals("application/json", r.headers().firstValue("Content-Type").orElse(""));
+        Map<String, Object> answer = doc(r);
+        assertEquals(Boolean.TRUE, answer.get("ok"));
+        assertEquals("Length, width and height of W-1 are filled in.", answer.get("message"));
+        assertFalse(answer.containsKey("secret"), "nothing else of the desk's answer is passed on");
+        assertEquals(Py.map(Json.loads(desk.state())), answer.get("state"), "the state goes back with the answer, as with every action");
+        assertEquals(1, desk.asked.size());
+        assertEquals("scan " + Json.dumps(Json.loads(sent)), desk.asked.get(0), "the desk gets the request as it was sent");
+
+        // a request the desk does not wait for: its refusal, word for word
+        Map<String, Object> refused = doc(send("POST", server.path() + "scan", "{\"request\": \"old\", \"length_cm\": 61.2, \"width_cm\": 40.4, \"height_cm\": 35}"));
+        assertEquals(Boolean.FALSE, refused.get("ok"));
+        assertEquals("The computer is not waiting for this scan any more. Look at its screen.", refused.get("error"));
+        assertFalse(refused.containsKey("message"));
+        assertTrue(refused.containsKey("state"));
+
+        // the limits of every action
+        desk.asked.clear();
+        assertEquals(413, send("POST", server.path() + "scan", "{\"request\": \"" + "x".repeat(PhoneServer.MAX_BODY) + "\"}").statusCode());
+        assertEquals(400, send("POST", server.path() + "scan", "not json").statusCode());
+        assertEquals(400, send("POST", server.path() + "scan", "[1]").statusCode());
+        HttpResponse<String> get = send("GET", server.path() + "scan", null);
+        assertEquals(405, get.statusCode());
+        assertEquals("POST", get.headers().firstValue("Allow").orElse(""));
+        assertEquals(404, send("POST", server.path().replace(server.token(), "A".repeat(22)) + "scan", sent).statusCode(), "not without the token");
+        assertEquals(404, send("POST", server.path() + "scan/", sent).statusCode());
+        assertTrue(desk.asked.isEmpty());
     }
 
     @Test
@@ -398,6 +436,14 @@ class PhoneServerTest {
         assertTrue(page.contains(".btn.big { min-height: 68px"));
         assertTrue(page.contains("prefers-color-scheme: dark"));
         assertTrue(page.contains("NOT recorded"), "a confirmation that did not arrive is said to be lost");
+        // Scan Box: the link that opens the app, what is said without it, and no button in the saved copy
+        assertTrue(page.contains("'intent://scan?u=' + encodeURIComponent(pageBase()) + '&t=' + kind + '&id=' + encodeURIComponent(id || '')"));
+        assertTrue(page.contains("'#Intent;scheme=warehousecube;package=com.warehousecube.scan;S.browser_fallback_url='"));
+        assertTrue(page.contains("encodeURIComponent(location.href.split('#')[0] + '#no-scan-app') + ';end'"));
+        assertTrue(page.contains("Scan Box needs the WarehouseCube Scan app, which is for Android phones."));
+        assertTrue(page.contains("The WarehouseCube Scan app is not installed on this phone") && page.contains("WarehouseCube-Scan.apk")
+                && page.contains("history.replaceState"));
+        assertTrue(page.contains("if (OFFLINE || !S || !S.scan) { return null; }"), "the saved copy waits for no scan");
         assertFalse(page.toLowerCase(java.util.Locale.ROOT).contains("is safe"), "nothing is called safe");
     }
 

@@ -198,6 +198,12 @@ A pallet that was put somewhere else can be recorded where it stands.
 discarded, display units (inches, feet, centimetres, metres, millimetres; pounds, kilograms) that
 never change the stored data, light and dark theme.
 
+**Scan Box.** *Scan box* in the Freight table and on a pallet takes length, width and height
+from the Android app WarehouseCube Scan, which measures a box with the phone's camera (ARCore
+motion tracking and depth; nothing typed, nothing laid beside the box) and sends the confirmed
+size over the local network. See [docs/scan-app.md](docs/scan-app.md) for phones, installation,
+limits and the state of testing.
+
 ## Known limitations
 
 - Heuristic search: good plans, no proof of optimality.
@@ -213,6 +219,9 @@ never change the stored data, light and dark theme.
 - Loose freight is planned in the orientation the manifest gives (it may be turned on the
   floor), and its positions are forecasts: it has no label to confirm in Loading Mode.
 - Password-protected workbooks are not read.
+- Scan Box (measuring a box with the camera of an Android phone, [docs/scan-app.md](docs/scan-app.md)) is
+  covered by automated tests on drawn scenes only. It has not been run on a phone, and there is
+  no iPhone app.
 - English interface only. The executables are not code-signed.
 - Differences from the earlier application, and what has not been verified, are listed in
   [docs/comparison.md](docs/comparison.md).
@@ -321,6 +330,7 @@ packaging/                 single-file launcher (SingleFile.cs), file associatio
 .github/workflows/         continuous build and release
 examples/                  template workbooks and invented example freight lists
 docs/                      documentation, notes on each part, the feature checklist
+mobile/android/            WarehouseCube Scan, the Android app that measures a box (its own Gradle build)
 parity/                    scripts that record the earlier application's results
 src/main/java/com/warehousecube/
 src/main/resources/        fonts, icons, style sheets, tables

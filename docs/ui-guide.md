@@ -711,7 +711,7 @@ dialog `PhonePanel.DIALOG` ("phone", registered by `WhScreens`).
 | Class | What it is |
 |---|---|
 | `PhoneLink` | one per `Store` (`PhoneLink.of(store)`): switches `app.PhoneServer` on and off (`start()`, `stop()`, `running()`, `url()`, `otherUrls()`, `port()`, `error()`, `onChange`), is the server's `Desk`, and saves the offline page (`saveOffline()`). `PhoneLink.closeAll()` runs when the program stops (`MainApp.stop`) |
-| `PhoneState` | `PhoneState.of(project, review, airbags)`: the document the phone is shown. No control, no state |
+| `PhoneState` | `PhoneState.of(project, review, airbags)`: the document the phone is shown; `of(project, review, airbags, scan)` with what the window waits for from WarehouseCube Scan (`PhoneState.scan(id, kind, title)`). No control, no state |
 | `PhonePanel` | the dialog: `phone-dialog`, the switch `phone-switch`, `phone-state`, the code `phone-qr`, `phone-url`, `phone-copy`, `phone-others`, `phone-error`, `phone-save-offline`, and the measuring card as a PDF: `phone-card-letter`, `phone-card-a4` (`PhoneLink.saveCard`) |
 | `Qr` | `Qr.image(text, size)`: a QR code as a JavaFX image, black on white with its quiet zone |
 
@@ -809,6 +809,47 @@ itself; the server speaks only the latter.
   loaded yet.
 * Nothing is used without a tap on a button that says what it does, and the page says what the
   plan review will be before that tap.
+
+Scan box: the size of a box from the app WarehouseCube Scan (Android, ARCore; `mobile/android`,
+`docs/scan-app.md`). The window does not measure anything; it says what it waits for, and the
+app sends the three sizes to the address of the loader's phone (`app-notes.md`, "Scan Box").
+
+| Where | Controls |
+|---|---|
+| Freight dialog (`FreightDialog`) | the button `freight-scan` in the toolbar opens and closes the panel `freight-scan-panel` beside the table (inside the dialog: no second dialog is stacked). What a scan fills in is chosen in `freight-scan-panel-target`: the freight line a cell of which had the keyboard last (`ScanPanel.line`, named by `PhoneLink.lineTitle`), or a new freight line for every scan (`ScanPanel.newLine`). With no line in hand there is nothing to choose and `freight-scan-panel-target-text` says it |
+| A pallet of the Pallets section (`PalletDetail`) | the button `pallet-scan` above the measured fields opens the panel `pallet-scan-panel` for that pallet (`ScanPanel.pallet(label)`). It closes when another pallet is shown, the pallet is loaded, or the block is folded; the block does not fold under an open panel |
+
+`ScanPanel` (`ui.wh`, one class for both places; `new ScanPanel(store, tid)`, `open(targets)`,
+`targets(targets)`, `close()`, `isOpen()`, `request()`, `onOpenChange`). The test ids of its
+parts start with the id of the panel: `-target`, `-target-text`, `-state` (*Waiting for the
+phone…*, then *Received at 14:32. …*), `-result` (the sentence the phone was told), `-qr`, `-url`,
+`-copy`, `-error`, `-close`.
+
+* Opening the panel switches the loader's phone on when it is off (`PhoneLink.startForScan()`)
+  and says so; closing it switches it off again only then (`stopAfterScan()`). A link that was
+  on stays on. `PhoneLink.start()`, the switch of the dialog, makes it the user's: it then stays on.
+* One request at a time: `PhoneLink.requestScan(kind, target, title)` replaces the open one
+  (`ScanRequest(id, kind, target, title)`, the id 9 random bytes), `cancelScan(id)` closes it,
+  `scan()` is the open one. It is dropped when the link goes off and when another project is
+  opened. A panel whose request is gone closes itself.
+* The request is the member `scan` of the document, so a phone that polls sees it. The action
+  `scan` is carried out by `PhoneLink` on the interface thread: `line` is `Store.updateLine`
+  with the three sizes (what typing into the three cells does), `new` is `Store.addLine` with
+  `Project.newLine` (*Scanned box*, *Scanned box 2*, …), `pallet` is the `pallet_update` with the
+  patch `measured` that the measured fields send, through `store.whActTold`, keeping a weighed
+  gross weight. The sizes pass `PhoneLink.sizeOf` like every size from a phone.
+* `PhoneLink.onScan(listener)` tells what was recorded (`Scanned(request, cm, quality,
+  message)`); the panel shows the message. The quality the app names is repeated in words
+  (`PhoneLink.qualityText`) and nothing else: no number comes from it.
+* On the page for the phone: `scan-request` (shown while the window waits, with
+  `scan-request-open`), `scan-open` on the card of the next step where `measure` is true,
+  `scan-add` in the section `add-box`, and the notice `no-scan-app` when the browser came back
+  because the app is not installed. The buttons open the app with an `intent:` link; on a phone
+  that is not Android they are disabled and say why (`…-no`). The saved offline page has none.
+
+Checking it: `FreightCheck` and `WhCheck` open the panel in the complete application, send a
+scan to the address it shows as the app would (`ScanSend`, test sources) and look at what was
+filled in. No phone and no camera is part of these checks.
 
 Checking it (test sources): `PhoneServerTest` (the server alone), `PhoneStateTest` (the
 document), `PhoneLinkTest` (the real backend and a real plan over HTTP, with `PhoneBench`: a

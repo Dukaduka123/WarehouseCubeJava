@@ -18,3 +18,9 @@ test {
         showStandardStreams = true
     }
 }
+// gradlew :measure:probe -Pmain=com.warehousecube.scan.measure.Probe : run a class of the test sources
+tasks.register('probe', JavaExec) {
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = providers.gradleProperty('main').orElse('com.warehousecube.scan.measure.Probe')
+    args = (providers.gradleProperty('args').orNull ?: '').tokenize(' ')
+}

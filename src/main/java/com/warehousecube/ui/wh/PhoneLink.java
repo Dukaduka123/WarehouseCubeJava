@@ -19,12 +19,17 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
+import java.util.function.Consumer;
 
 /**
  * The window's side of the loader's phone: it switches the {@link PhoneServer} on and off, keeps
  * the document the phone shows in line with the project in the window, and carries out what a
  * loader asks for as if it had been asked for in Loading Mode: through {@link Store#whActTold},
  * so in the same queue, with the same action and into the same state.
+ *
+ * <p>It also holds the one thing the window can wait for from the app WarehouseCube Scan: a
+ * {@link ScanRequest}, opened and closed by {@link ScanPanel}, shown to the phone as the member
+ * {@code scan} of the document and answered by the action "scan".
  *
  * <p>One per store, and it outlives the screens. Everything except {@link #state()},
  * {@link #version()} and {@link #act} is used on the interface thread; those three are called
@@ -72,6 +77,12 @@ public final class PhoneLink implements PhoneServer.Desk {
     private String airbagKey;
     private Map<String, Object> airbags;
     private Promise<Void> airbagAsk;
+
+    // ---- what the window waits for from WarehouseCube Scan
+    private ScanRequest scan;
+    private int scanCount;
+    private boolean onForScan;
+    private final List<Consumer<Scanned>> scanListeners = new CopyOnWriteArrayList<>();
 
     private PhoneLink(Store store) {
         this.store = store;
@@ -130,7 +141,36 @@ public final class PhoneLink implements PhoneServer.Desk {
 
     /** Switch it on: a free port, a new address that cannot be guessed. */
     public void start() {
+        onForScan = false;                            // asked for by the user: it stays on until the user switches it off
         start(PhoneServer.addresses());
+    }
+
+    /**
+     * Switch it on for a scan when it is off. It is then switched off again by {@link #stopAfterScan()};
+     * when it was on already, it is left as it is. Returns whether it is running.
+     */
+    public boolean startForScan() {
+        return startForScan(PhoneServer.addresses());
+    }
+
+    boolean startForScan(List<String> addresses) {
+        if (!running()) {
+            start(addresses);
+            onForScan = running();
+        }
+        return running();
+    }
+
+    /** Was it switched on by {@link #startForScan()}, to be switched off when the scanning ends. */
+    public boolean onForScan() {
+        return onForScan && running();
+    }
+
+    /** Switch it off when it was switched on for a scan and nothing is waited for any more. */
+    public void stopAfterScan() {
+        if (onForScan && scan == null) {
+            stop();
+        }
     }
 
     /** {@code addresses}: the addresses of this computer to name, the likeliest first. */
@@ -170,6 +210,8 @@ public final class PhoneLink implements PhoneServer.Desk {
         PhoneServer was = server;
         server = null;
         hosts = List.of();
+        scan = null;                                  // nothing is waited for from a phone that cannot reach this computer
+        onForScan = false;
         if (unsubscribe != null) {
             unsubscribe.run();
             unsubscribe = null;
@@ -190,12 +232,12 @@ public final class PhoneLink implements PhoneServer.Desk {
         Map<String, Object> review = Docs.map(s.wh(), "review");
         Map<String, Object> record = Docs.map(Docs.map(project, "load"), "plan");
         Map<String, Object> bags = record == null ? null : airbagsOf(record, Store.lengthUnit(s));
-        Object[] of = {Docs.map(project, "load"), project.get("pallets"), project.get("units"), project.get("name"), review, bags};
+        Object[] of = {Docs.map(project, "load"), project.get("pallets"), project.get("units"), project.get("name"), review, bags, scan};
         if (json != null && Watch.same(of, builtFor)) {
             return;
         }
         builtFor = of;
-        Map<String, Object> doc = PhoneState.of(project, review, bags);
+        Map<String, Object> doc = PhoneState.of(project, review, bags, scan == null ? null : PhoneState.scan(scan.id(), scan.kind(), scan.title()));
         version = Docs.str(doc, "version");
         json = Js.stringify(doc);
     }
@@ -269,6 +311,191 @@ public final class PhoneLink implements PhoneServer.Desk {
             store.toasts().error("The measuring card could not be saved", Api.errorText(e));
             return null;
         });
+    }
+
+    // ------------------------------------------------------------------ WarehouseCube Scan (interface thread)
+
+    /**
+     * What the window waits for from WarehouseCube Scan.
+     *
+     * @param id     the request: a random text, another one for every request
+     * @param kind   {@link PhoneState#SCAN_LINE}, {@link PhoneState#SCAN_NEW} or {@link PhoneState#SCAN_PALLET}
+     * @param target the identifier of the freight line or the label of the pallet; empty for a new line
+     * @param title  what is to be measured, in a few words for the phone
+     */
+    public record ScanRequest(String id, String kind, String target, String title) {
+    }
+
+    /**
+     * A scan that arrived and was recorded.
+     *
+     * @param request  the request it answered
+     * @param cm       length, width and height in centimetres, as recorded
+     * @param quality  what the app said about the scan, in words; empty when it said nothing
+     * @param message  what was filled, in a sentence: what the phone is told
+     */
+    public record Scanned(ScanRequest request, double[] cm, String quality, String message) {
+    }
+
+    /**
+     * Wait for a scan: the size of a freight line ({@code target}: its identifier), a new freight
+     * line for every scan, or the measured size of a pallet ({@code target}: its label). A
+     * request that is open is replaced. Null while the phone link is off: there is nobody to ask.
+     */
+    public ScanRequest requestScan(String kind, String target, String title) {
+        if (!running()) {
+            return null;
+        }
+        byte[] random = new byte[9];
+        new java.security.SecureRandom().nextBytes(random);
+        scan = new ScanRequest(java.util.Base64.getUrlEncoder().withoutPadding().encodeToString(random), kind, target == null ? "" : target, title);
+        scanCount = 0;
+        rebuild();
+        changed();
+        return scan;
+    }
+
+    /** Stop waiting for the scan of this request. A request that is not the open one is left alone. */
+    public void cancelScan(String id) {
+        if (scan != null && scan.id().equals(id)) {
+            scan = null;
+            if (running()) {
+                rebuild();
+            }
+            changed();
+        }
+    }
+
+    /** The open request; null while the window waits for nothing. */
+    public ScanRequest scan() {
+        return scan;
+    }
+
+    /** Be told what arrived from WarehouseCube Scan, after it was recorded. Returns what removes the listener. */
+    public Runnable onScan(Consumer<Scanned> listener) {
+        scanListeners.add(listener);
+        return () -> scanListeners.remove(listener);
+    }
+
+    /** Said to a scan the window does not wait for (any more). */
+    static final String NOT_WAITING = "The computer is not waiting for this scan any more. Look at its screen.";
+
+    /** What the app says about a scan, in words; empty for what it did not say. The words are information: no number comes from them. */
+    static String qualityText(Object quality, Object spreadMm) {
+        String words = "high".equals(quality) ? "scan quality: high" : "medium".equals(quality) ? "scan quality: medium"
+                : "low".equals(quality) ? "scan quality: low" : "manual".equals(quality) ? "corners set by hand"
+                : "adjusted".equals(quality) ? "corners adjusted by hand" : "";
+        if (spreadMm instanceof Number n && Double.isFinite(n.doubleValue()) && n.doubleValue() >= 0 && n.doubleValue() < 10_000) {
+            words += (words.isEmpty() ? "" : ", ") + "readings within " + Units.tidy(n.doubleValue(), 1) + " mm";
+        }
+        return words;
+    }
+
+    private static String sentence(String words) {
+        return words.isEmpty() ? "" : " " + Character.toUpperCase(words.charAt(0)) + words.substring(1) + ".";
+    }
+
+    /** What a freight line is called on the phone and in the window: its SKU and its name, or its place in the list. */
+    public static String lineTitle(List<Map<String, Object>> lines, Map<String, Object> line) {
+        String sku = Js.trim(Docs.str(line, "sku", ""));
+        String name = Js.trim(Docs.str(line, "name", ""));
+        if (name.isEmpty()) {
+            name = Js.trim(Docs.str(line, "description", ""));
+        }
+        if (name.equals(sku)) {
+            name = "";                                // an import without names puts the SKU there: said once
+        }
+        if (name.length() > 60) {
+            name = name.substring(0, 60) + "…";
+        }
+        if (!sku.isEmpty() || !name.isEmpty()) {
+            return sku.isEmpty() ? name : name.isEmpty() ? sku : sku + " · " + name;
+        }
+        return "freight line " + (lines.indexOf(line) + 1);
+    }
+
+    /** A box measured with WarehouseCube Scan, for what the window waits for. Interface thread. */
+    @SuppressWarnings("unchecked")
+    private void scanned(Map<String, Object> request, CompletableFuture<Map<String, Object>> done) {
+        ScanRequest open = scan;
+        if (open == null || !(request.get("request") instanceof String id) || !open.id().equals(id)) {
+            done.complete(refusal(NOT_WAITING));
+            return;
+        }
+        Object size = sizeOf(request);
+        if (size instanceof String why) {
+            done.complete(refusal(why));
+            return;
+        }
+        double[] cm = (double[]) size;
+        String quality = qualityText(request.get("quality"), request.get("spread_mm"));
+        AppState s = store.get();
+        String dims = Units.formatDims(cm[0], cm[1], cm[2], Store.lengthUnit(s));
+        String tail = quality.isEmpty() ? "." : " (" + quality + ").";
+        switch (open.kind()) {
+            case PhoneState.SCAN_LINE: {
+                List<Map<String, Object>> lines = Docs.maps(s.project(), "lines");
+                Map<String, Object> line = Docs.find(lines, l -> open.target().equals(Docs.str(l, "id")));
+                if (line == null) {
+                    done.complete(refusal("The freight line this scan was for is not in the freight list any more. Look at the computer's screen."));
+                    return;
+                }
+                // exactly what typing into the three cells of the Freight table does
+                store.updateLine(open.target(), Docs.of("length_cm", cm[0], "width_cm", cm[1], "height_cm", cm[2]));
+                arrived(open, cm, quality, "Length, width and height of " + lineTitle(lines, line) + " are filled in: " + dims + tail, done);
+                return;
+            }
+            case PhoneState.SCAN_NEW: {
+                scanCount++;
+                String name = scanCount == 1 ? "Scanned box" : "Scanned box " + scanCount;
+                store.addLine(Project.newLine(Docs.of("name", name, "description",
+                        "Measured with WarehouseCube Scan on " + java.time.LocalDate.now() + "." + sentence(quality),
+                        "length_cm", cm[0], "width_cm", cm[1], "height_cm", cm[2])));
+                arrived(open, cm, quality, name + " is added to the freight list: " + dims + ", weight not known" + tail, done);
+                return;
+            }
+            case PhoneState.SCAN_PALLET: {
+                if (s.whJob() != null) {
+                    done.complete(refusal("The desktop program is calculating. Try again when it has finished."));
+                    return;
+                }
+                String label = open.target();
+                Map<String, Object> pallet = Docs.find(Docs.maps(s.project(), "pallets"), p -> label.equals(Vals.str(p, "label")));
+                if (pallet == null) {
+                    done.complete(refusal(label + " is not a pallet of the project any more. Look at the computer's screen."));
+                    return;
+                }
+                // exactly what the measured fields of the Pallets screen send; a weight from the scale stays
+                Map<String, Object> before = Docs.map(pallet, "measured");
+                Map<String, Object> measured = Docs.of("length_cm", cm[0], "width_cm", cm[1], "height_cm", cm[2],
+                        "gross_kg", before == null ? null : before.get("gross_kg"));
+                store.whActTold(Docs.of("type", "pallet_update", "label", label, "patch", Docs.of("measured", measured))).thenRun(outcome -> {
+                    if (!outcome.done()) {
+                        String words = outcome.message() == null ? "" : outcome.message();
+                        done.complete(refusal(words.isEmpty() ? "The desktop program did not record it." : words));
+                        return;
+                    }
+                    AppState now = store.get();
+                    boolean plan = Docs.map(Docs.map(now.project(), "load"), "plan") != null;
+                    arrived(open, cm, quality, "The measured size of " + label + " is recorded: " + dims + tail
+                            + (plan ? " " + reviewSentence(Docs.map(now.wh(), "review"), true) : ""), done);
+                }).rescue(e -> {
+                    done.complete(refusal(Api.errorText(e)));
+                    return null;
+                });
+                return;
+            }
+            default:
+                done.complete(refusal(NOT_WAITING));
+        }
+    }
+
+    private void arrived(ScanRequest request, double[] cm, String quality, String message, CompletableFuture<Map<String, Object>> done) {
+        done.complete(Docs.of("ok", true, "message", message));
+        Scanned what = new Scanned(request, cm, quality, message);
+        for (Consumer<Scanned> l : scanListeners) {
+            l.accept(what);
+        }
     }
 
     // ------------------------------------------------------------------ PhoneServer.Desk (server threads)
@@ -450,7 +677,9 @@ public final class PhoneLink implements PhoneServer.Desk {
         }
         AppState s = store.get();
         String day = java.time.LocalDate.now().toString();
-        store.addLine(Project.newLine(Docs.of("name", name, "sku", code, "description", "Measured with the camera of the loader's phone on " + day + ".",
+        // "source": "scan" says the sizes come from the app WarehouseCube Scan and not from a photo
+        String how = "scan".equals(request.get("source")) ? "Measured with WarehouseCube Scan on " : "Measured with the camera of the loader's phone on ";
+        store.addLine(Project.newLine(Docs.of("name", name, "sku", code, "description", how + day + ".",
                 "length_cm", cm[0], "width_cm", cm[1], "height_cm", cm[2], "weight_kg", weight, "quantity", quantity)));
         String lengthUnit = Store.lengthUnit(s);
         boolean plan = Docs.map(Docs.map(s.project(), "load"), "plan") != null;
@@ -464,6 +693,10 @@ public final class PhoneLink implements PhoneServer.Desk {
     private void perform(String what, Map<String, Object> request, CompletableFuture<Map<String, Object>> done) {
         if ("add_box".equals(what)) {
             done.complete(addBox(request));
+            return;
+        }
+        if ("scan".equals(what)) {
+            scanned(request, done);
             return;
         }
         Object action = actionOf(what, request);

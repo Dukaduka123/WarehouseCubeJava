@@ -106,6 +106,7 @@ h2 { font-size: 14px; font-weight: 500; margin-bottom: 8px; }
 .call.ok { color: var(--success-fg); background: var(--success-bg); }
 .call.plain { color: var(--fg); background: var(--card); border-color: var(--border); }
 .banner { margin: 10px 0 0; }
+.banner .btn { margin-top: 8px; }
 
 button { font: inherit; color: inherit; cursor: pointer; -webkit-appearance: none; appearance: none; touch-action: manipulation; }
 button:focus-visible { outline: 3px solid var(--ring); outline-offset: 1px; }
@@ -234,7 +235,7 @@ svg text.wall { fill: var(--muted-fg); font-weight: 500; }
   var OFFLINE = !!EMBED;
   var S = EMBED;
   var conn = { down: false, gone: false, at: null };
-  var ui = { sheet: null, view: null, whole: false, busy: false, refusal: null, flash: null, drawnFor: null };
+  var ui = { sheet: null, view: null, whole: false, busy: false, refusal: null, flash: null, drawnFor: null, noScanApp: false };
 
   var LOCAL_ONLY = 'Not connected to the desktop — ticks are kept on this phone only';
   var NOT_RECORDED = 'The desktop program could not be reached, so this was NOT recorded. Check the connection and tap again.';
@@ -353,6 +354,35 @@ svg text.wall { fill: var(--muted-fg); font-weight: 500; }
     return h('div', { 'class': 'call ' + tone + (title ? '' : ' one') }, [icon(tone, 18),
       h('div', null, [title ? h('b', { text: title }) : null, body ? h('span', { text: body }) : null])]);
   }
+  // ---- Scan Box: the app WarehouseCube Scan measures a box and tells the desktop program itself; this page only opens it
+  var ANDROID = /Android/i.test(navigator.userAgent || '');
+  var NO_ANDROID = 'Scan Box needs the WarehouseCube Scan app, which is for Android phones.';
+  /** The address of this page up to its last stroke: what the app talks to. */
+  function pageBase() { return location.origin + location.pathname.replace(/[^\/]*$/, ''); }
+  /** The link that opens the app: kind is 'request' (what the computer waits for), 'new' (a box for the freight list) or 'pallet'. */
+  function scanLink(kind, id) {
+    return 'intent://scan?u=' + encodeURIComponent(pageBase()) + '&t=' + kind + '&id=' + encodeURIComponent(id || '')
+      + '#Intent;scheme=warehousecube;package=com.warehousecube.scan;S.browser_fallback_url='
+      + encodeURIComponent(location.href.split('#')[0] + '#no-scan-app') + ';end';
+  }
+  function scanButton(kind, id, t, text) {
+    var b = h('button', { 'class': 'btn', type: 'button', 'data-t': t, disabled: !ANDROID || conn.gone,
+      click: function () { location.href = scanLink(kind, id); } }, text || 'Scan Box');
+    return ANDROID ? b : [b, h('p', { 'class': 'note', 'data-t': t + '-no', text: NO_ANDROID })];
+  }
+  /** What the computer waits for from the app, when it waits for something. */
+  function scanRequest() {
+    if (OFFLINE || !S || !S.scan) { return null; }
+    return h('section', { 'data-t': 'scan-request' }, [h('h2', { text: S.scan.title || 'Scan Box' }),
+      scanButton('request', S.scan.id, 'scan-request-open'), h('p', { 'class': 'note', 'data-t': 'scan-request-text', text: S.scan.text || '' })]);
+  }
+  /** The browser comes back here with this fragment when the app is not on the phone. */
+  function noScanApp() {
+    if (location.hash !== '#no-scan-app') { return; }
+    ui.noScanApp = true;
+    try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* the notice is shown all the same */ }
+    render();
+  }
   function clock(d) {
     function two(n) { return (n < 10 ? '0' : '') + n; }
     return two(d.getHours()) + ':' + two(d.getMinutes());
@@ -418,6 +448,11 @@ svg text.wall { fill: var(--muted-fg); font-weight: 500; }
       out.push(h('div', { 'class': 'banner', 'data-t': 'down' }, call('danger', 'The desktop program cannot be reached',
         'Showing the last plan received' + (conn.at ? ' at ' + clock(conn.at) : '') + '. Nothing you tap is recorded until the connection is back.')));
     }
+    if (ui.noScanApp) {
+      out.push(h('div', { 'class': 'banner', 'data-t': 'no-scan-app' }, [call('warn', 'The WarehouseCube Scan app is not installed on this phone',
+        'It is an Android app that the person who runs WarehouseCube installs from the file WarehouseCube-Scan.apk. Measuring with a photo works without it.'),
+        h('button', { 'class': 'btn', type: 'button', 'data-t': 'no-scan-app-ok', click: function () { ui.noScanApp = false; render(); } }, 'OK')]));
+    }
     var p = S.plan;
     if (p && p.invalid) { out.push(h('div', { 'class': 'banner' }, call('danger', p.invalid.title, p.invalid.body))); }
     if (p && p.review) { out.push(h('div', { 'class': 'banner' }, call('warn', p.review.title, p.review.body))); }
@@ -466,6 +501,7 @@ svg text.wall { fill: var(--muted-fg); font-weight: 500; }
     if (!OFFLINE) {
       add(kids, h('button', { 'class': 'btn', type: 'button', 'data-t': 'measure-open', disabled: conn.gone, click: function () { startMeasure('unit', s); } },
         'Measure ' + s.label + ' with the camera'));
+      if (s.measure) { add(kids, scanButton('pallet', s.label, 'scan-open', 'Scan Box: measure ' + s.label + ' with the app')); }
     }
     return h('section', { 'data-t': 'next' }, kids);
   }
@@ -2108,7 +2144,9 @@ svg text.wall { fill: var(--muted-fg); font-weight: 500; }
     }
     return h('section', { 'data-t': 'add-box' }, [h('h2', { text: 'A box that is not in the list?' }),
       h('button', { 'class': 'btn', type: 'button', 'data-t': 'add', disabled: conn.gone, click: function () { startMeasure('add', null); } }, 'Add a box: measure it with the camera'),
-      h('p', { 'class': 'note', text: 'One photo of the box on the floor, taken from a corner, gives its size. It is added to the freight list on the desktop.' })]);
+      scanButton('new', '', 'scan-add'),
+      h('p', { 'class': 'note', text: 'One photo of the box on the floor, taken from a corner, gives its size. It is added to the freight list on the desktop.' }),
+      ANDROID ? h('p', { 'class': 'note', text: 'Scan Box opens the WarehouseCube Scan app, which measures the box by itself and adds it to the freight list.' }) : null]);
   }
 
   function render() {
@@ -2124,7 +2162,7 @@ svg text.wall { fill: var(--muted-fg); font-weight: 500; }
       return;
     }
     var M = model();
-    var kids = [header(M), banners(M)];
+    var kids = [header(M), banners(M), scanRequest()];
     if (!M) {
       kids.push(h('section', null, call('plain', 'Nothing to load yet', S.message || S.error || '')));
       if (S.ok) { kids.push(addBoxSection()); }
@@ -2230,6 +2268,8 @@ svg text.wall { fill: var(--muted-fg); font-weight: 500; }
 
   render();
   if (!OFFLINE) {
+    noScanApp();
+    window.addEventListener('hashchange', noScanApp);
     poll();
     setInterval(poll, 3000);
     document.addEventListener('visibilitychange', poll);
