@@ -191,8 +191,12 @@ an optional.
   `catch (X e)` is `catch let e as X`; `catch (A | B e)` is two clauses or
   `catch let e as JException where e is A || e is B`. `finally` is `defer` at the top of the block.
 - `Py.perfCounter()` is `try Py.perfCounter()`.
-- Things that are mistakes of the program in Java (an index out of range, a null that is used)
-  stop the program in Swift; do not add checks for them.
+- An index out of range, an integer division by zero or a forced `nil` **stops the whole app** in
+  Swift and cannot be caught, where Java throws an exception that the program turns into an error
+  message. So wherever the position, divisor or value comes from a document, a file or the caller
+  (and the Java does not check it first), read it so that it throws: `try list.getChecked(i)` for
+  `list.get(i)`, `Py.map`/`Py.s`/... for a value that must be there, `throw ArithmeticException("/ by zero")`
+  for a divisor. Where the index is the program's own (a loop over the list), plain `get`/`[i]` is right.
 
 ## What is not there yet
 

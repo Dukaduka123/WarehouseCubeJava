@@ -250,7 +250,7 @@ public enum Checks {
         for r in rowDocs {
             step += 1
             let li: Int = try lineOf(r)
-            let line: PyDict = try Py.map(lines.get(li))
+            let line: PyDict = try Py.map(lines.getChecked(li))
             let name: String = try Checks.name(line, r)
             let x: Double = try Values.dbl(r.get("x"))
             let y: Double = try Values.dbl(r.get("y"))

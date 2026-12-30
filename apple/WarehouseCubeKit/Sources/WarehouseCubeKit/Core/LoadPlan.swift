@@ -1395,20 +1395,20 @@ enum LoadPlan {
         let left = PyList()
         for r in try Py.maps(placed) {
             let at = try index(r.get("line"))
-            let member = members.get(at)
+            let member = try members.getChecked(at)
             let m = member.what
             if member.kind == "kept" {
-                let k = kept.get(at)
+                let k = try kept.getChecked(at)
                 let row = k.row
                 let more: PyDict = try Py.truthy(row.get("_info")) ? Py.map(row.get("_info")) : Py.dict("tier", tierOf(row))
                 try out.put(m, k.line, boxOf(row, true), more)
             } else if member.kind == "single" {
                 let box = try boxOf(r, false)
-                try out.put(m, Py.map(lines.get(at)), box, Py.dict("tier", tierOf(r)))
+                try out.put(m, Py.map(lines.getChecked(at)), box, Py.dict("tier", tierOf(r)))
             } else {
                 let lo = try Py.map(m.get("lower"))
                 let up = try Py.map(m.get("upper"))
-                let cl = try d(Py.map(lines.get(at)).get("length_cm"))
+                let cl = try d(Py.map(lines.getChecked(at)).get("length_cm"))
                 let spun = try abs(d(r.get("l")) - cl) > 1e-6
                 let spin = Py.truthy(m.get("spin"))
                 let loL = try d(lo.get("l"))
@@ -1519,7 +1519,7 @@ enum LoadPlan {
         let out = JList<Kept>()
         let lines = try Py.list(plan.get("lines"))
         for r in try Py.maps(byStep(Py.list(plan.get("placements")))) {
-            let u = try Py.map(result.units.get(index(r.get("line"))))
+            let u = try Py.map(result.units.getChecked(index(r.get("line"))))
             let i: PyDict = lookup(result.info, u.get("label"))!
             let row = try pick(r, "x", "y", "z", "l", "w", "h")
             row.put("locked", true)
@@ -1527,7 +1527,7 @@ enum LoadPlan {
             let info = PyDict(i)
             info.remove("index")
             row.put("_info", info)
-            out.add(Kept(u, try Py.map(lines.get(index(r.get("line")))), row))
+            out.add(Kept(u, try Py.map(lines.getChecked(index(r.get("line")))), row))
         }
         return out
     }
@@ -1550,7 +1550,7 @@ enum LoadPlan {
         var n = 0
         let volumes = PyList()
         for r in try Py.maps(result.plan.get("placements")) {
-            let u = try Py.map(result.units.get(index(r.get("line"))))
+            let u = try Py.map(result.units.getChecked(index(r.get("line"))))
             if labels.contains(hashed(u.get("label"))) {
                 n += 1
                 volumes.add(u.get("product_volume_m3"))
@@ -2013,7 +2013,7 @@ enum LoadPlan {
         }
         let loadedSteps = JSet<AnyHashable>()
         for r in try Py.maps(placements) {
-            let u = try Py.map(last.units.get(index(r.get("line"))))
+            let u = try Py.map(last.units.getChecked(index(r.get("line"))))
             if loadedLabels.contains(hashed(u.get("label"))) {
                 loadedSteps.add(hashed(r.get("step")))
             }
@@ -2071,7 +2071,7 @@ enum LoadPlan {
         let stepOf = JMap<AnyHashable, Any?>()
         for r in try Py.maps(placements) {
             stepRows.put(hashed(r.get("step")), r)
-            let u = try Py.map(last.units.get(index(r.get("line"))))
+            let u = try Py.map(last.units.getChecked(index(r.get("line"))))
             stepOf.put(hashed(u.get("label")), r.get("step"))
         }
         let unitsOut = PyList()
@@ -2847,7 +2847,7 @@ enum LoadPlan {
         let summary = try Py.map(plan.get("summary"))
         let done = PyList()
         for r in try Py.maps(plan.get("placements")) {
-            done.add(best.units.get(try index(r.get("line"))))
+            done.add(try best.units.getChecked(index(r.get("line"))))
         }
         let usable: Double = try Py.truthy(summary.get("usable_volume_m3")) ? d(summary.get("usable_volume_m3")) : 1.0
         let volume = try total(done, "product_volume_m3")

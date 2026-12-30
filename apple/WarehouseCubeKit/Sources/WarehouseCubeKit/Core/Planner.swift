@@ -1195,7 +1195,7 @@ public enum Planner {
 
     private static func at<T>(_ list: JList<T>, _ position: Any?) throws -> T {
         let i: Int = try index(position)
-        return list.get(i < 0 ? i + list.size() : i)
+        return try list.getChecked(i < 0 ? i + list.size() : i)
     }
 
     static func placementsFromRows(_ rows: PyList, _ items: JList<ItemType>) throws -> JList<Placement> {

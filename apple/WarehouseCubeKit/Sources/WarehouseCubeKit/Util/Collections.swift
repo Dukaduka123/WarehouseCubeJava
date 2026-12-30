@@ -180,6 +180,18 @@ public final class JList<T>: AnyJList, Sequence {
         return a[i]
     }
 
+    /**
+     * The item at a position that comes from a document or from outside, which may be wrong: a
+     * position that is not in the list is an error that can be caught, as in Java, where `get`
+     * would stop the program.
+     */
+    public func getChecked(_ i: Int) throws -> T {
+        if i < 0 || i >= a.count {
+            throw IndexOutOfBoundsException("Index " + String(i) + " out of bounds for length " + String(a.count))
+        }
+        return a[i]
+    }
+
     @discardableResult
     public func set(_ i: Int, _ v: T) -> T {
         let old = a[i]
