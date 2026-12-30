@@ -1,7 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- A box in outline on the blue of the program. -->
-<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="48dp" android:height="48dp" android:viewportWidth="48" android:viewportHeight="48">
-    <path android:fillColor="#2f7de6" android:pathData="M10,2h28a8,8 0,0 1,8 8v28a8,8 0,0 1,-8 8h-28a8,8 0,0 1,-8 -8v-28a8,8 0,0 1,8 -8z" />
-    <path android:strokeColor="#ffffff" android:strokeWidth="2.4" android:strokeLineJoin="round" android:strokeLineCap="round" android:fillColor="#00000000"
-        android:pathData="M24,10 L36,16.5 L36,31.5 L24,38 L12,31.5 L12,16.5 Z M12,16.5 L24,23 L36,16.5 M24,23 L24,38" />
-</vector>

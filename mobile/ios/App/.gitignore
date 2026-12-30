@@ -1,6 +1,0 @@
-# made by XcodeGen and by the build
-*.xcodeproj/
-Info.plist
-Fonts/
-build/
-DerivedData/

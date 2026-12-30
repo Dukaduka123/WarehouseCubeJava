@@ -1,17 +1,11 @@
-pluginManagement {
-    repositories {
-        google()
-        mavenCentral()
-        gradlePluginPortal()
-    }
-}
+// The measuring library of WarehouseCube Scan for Android: plain Java, tested here on the JVM.
+// The app itself is mobile/app (one app for both phones); its native part for Android,
+// mobile/app/modules/scan-box/android, compiles the sources of this library.
 dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
-        google()
         mavenCentral()
     }
 }
-rootProject.name = 'warehousecube-scan'
+rootProject.name = 'warehousecube-scan-measure'
 include ':measure'
-include ':app'

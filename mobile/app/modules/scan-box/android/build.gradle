@@ -1,0 +1,27 @@
+// The box scanner of WarehouseCube Scan for Android: the camera and the AR session (ARCore) behind
+// the view the app's screens use. The measuring itself is the plain Java library in
+// mobile/android/measure (tested there on the JVM); its sources are compiled into this module.
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'com.warehousecube.scan.box'
+version = '1.0.0'
+
+android {
+  namespace "com.warehousecube.scan.box"
+  defaultConfig {
+    versionCode 1
+    versionName "1.0.0"
+  }
+  sourceSets.main.java.srcDirs += "$projectDir/../../../../android/measure/src/main/java"
+  lintOptions {
+    abortOnError false
+  }
+}
+
+dependencies {
+  implementation 'com.google.ar:core:1.48.0'          // ARCore: motion tracking, planes, depth
+  implementation 'com.google.zxing:core:3.5.3'        // reads the QR code of the desktop's address
+}

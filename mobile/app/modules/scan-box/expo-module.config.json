@@ -1,0 +1,9 @@
+{
+  "platforms": ["apple", "android"],
+  "apple": {
+    "modules": ["ScanBoxModule"]
+  },
+  "android": {
+    "modules": ["com.warehousecube.scan.ScanBoxModule"]
+  }
+}
