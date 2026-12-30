@@ -251,14 +251,14 @@ public enum Py {
         if x is Bool {
             return false
         }
-        return x is Int || x is Double
+        return x is Int || x is Double || x is JBigInt
     }
 
     public static func isInt(_ v: Any?) -> Bool {
         guard let x = jValue(v) else {
             return false
         }
-        return !(x is Bool) && x is Int
+        return (!(x is Bool) && x is Int) || x is JBigInt
     }
 
     public static func isFloat(_ v: Any?) -> Bool {
@@ -290,6 +290,9 @@ public enum Py {
         if let i = x as? Int {
             return Double(i)
         }
+        if let n = x as? JBigInt {
+            return n.doubleValue()
+        }
         throw wrongKind(x, "a number")
     }
 
@@ -318,6 +321,9 @@ public enum Py {
         }
         if let d = x as? Double {
             return jLong(d)
+        }
+        if let n = x as? JBigInt {
+            return n.longValue()
         }
         throw wrongKind(x, "a number")
     }
@@ -491,6 +497,9 @@ public enum Py {
             if let p = x as? Int, let q = y as? Int {
                 return p == q
             }
+            if let p = x as? JBigInt, let q = y as? JBigInt {
+                return p == q
+            }
             return number(x) == number(y)
         }
         if let p = x as? AnyJMap, let q = y as? AnyJMap {
@@ -516,9 +525,12 @@ public enum Py {
         return jEquals(x, y)
     }
 
-    private static func number(_ x: Any) -> Double {
+    static func number(_ x: Any) -> Double {
         if let i = x as? Int {
             return Double(i)
+        }
+        if let n = x as? JBigInt {
+            return n.doubleValue()
         }
         return (x as? Double) ?? Double.nan
     }

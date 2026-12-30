@@ -503,6 +503,42 @@ public func jParseInt(_ text: String, _ radix: Int = 10) throws -> Int {
     return v
 }
 
+/**
+ * A whole number too large for 64 bits, as a project file may hold one: Java's `BigInteger`,
+ * kept as its digits. It is read, compared and written back; nothing is computed with it.
+ */
+public struct JBigInt: Hashable, CustomStringConvertible {
+    /** The digits, with a minus sign before them for a negative number. */
+    public let text: String
+
+    public init(_ text: String) {
+        self.text = text
+    }
+
+    public var description: String {
+        return text
+    }
+
+    /** Java's `doubleValue()`. */
+    public func doubleValue() -> Double {
+        return Double(text) ?? Double.nan
+    }
+
+    /** Java's `longValue()`: the lowest 64 bits. */
+    public func longValue() -> Int {
+        var v: UInt64 = 0
+        var negative = false
+        for c in text.utf8 {
+            if c == 45 {
+                negative = true
+            } else if c >= 48 && c <= 57 {
+                v = v &* 10 &+ UInt64(c - 48)
+            }
+        }
+        return Int(bitPattern: UInt(negative ? (~v &+ 1) : v))
+    }
+}
+
 // ---------------------------------------------------------------------------------- characters
 
 /** Java's `Character.isDigit` for the digits the program meets. */

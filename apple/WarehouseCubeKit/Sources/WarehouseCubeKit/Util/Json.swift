@@ -89,6 +89,8 @@ public enum Json {
             }
         } else if let n = v as? Int {
             b.append(String(n))
+        } else if let n = v as? JBigInt {
+            b.append(n.text)
         } else if let s = v as? String {
             quote(b, s, st.ensureAscii)
         } else if let m = v as? AnyJMap {
@@ -236,7 +238,7 @@ public enum Json {
 
     /**
      * Parses JSON text into documents (`PyDict`), lists (`PyList`), `Int`, `Double`, text,
-     * booleans and nil. A whole number too large for 64 bits is read as a `Double`.
+     * booleans and nil. A whole number too large for 64 bits is read as a `JBigInt`.
      */
     public static func loads(_ text: String) throws -> Any? {
         let p = Parser(text)
@@ -369,7 +371,7 @@ public enum Json {
             if let n = Int(t) {
                 return n
             }
-            return Double(t) ?? Double.nan
+            return JBigInt(t)
         }
 
         func hexValue(_ c: UInt16) -> Int {

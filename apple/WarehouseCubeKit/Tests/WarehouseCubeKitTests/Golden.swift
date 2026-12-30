@@ -111,9 +111,9 @@ enum Golden {
                 out.append(path + ": expected " + show(e) + " but was " + show(a))
                 return
             }
-            let x = (e as? Double) ?? Double(e as! Int)
-            let y = (a as? Double) ?? Double(a as! Int)
-            if x == y || (x.isNaN && y.isNaN) {
+            let x = Py.number(e)
+            let y = Py.number(a)
+            if Py.isInt(e) ? jEquals(e, a) : (x == y || (x.isNaN && y.isNaN)) {
                 return
             }
             if Py.isInt(e) || !(abs(x - y) <= tol * Swift.max(1.0, Swift.max(abs(x), abs(y)))) {
