@@ -1800,7 +1800,7 @@ public enum Warehouse {
             throw WarehouseError(m)
         }
         try put(project, pallet, id, n)
-        let on: Int = try onPallets(project)jNeed(.get(id))
+        let on: Int = try jNeed(onPallets(project).get(id))
         if try Values.gt(on, line.get("qty_packed")) {
             line.put("qty_packed", on)
         }

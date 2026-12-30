@@ -507,7 +507,7 @@ enum LoadPlan {
         if !loose.isEmpty() {
             let skus = JSet<AnyHashable>()
             for u in try Py.maps(loose) {
-                let first = try Py.map(Py.list(u.get("contents")).get(0))
+                let first = try Py.map(Py.list(u.get("contents")).getChecked(0))
                 skus.add(hashed(first.get("line_id")))
             }
             var note = String(loose.size()) + " unit" + plural(loose.size()) + " of "
@@ -1169,7 +1169,7 @@ enum LoadPlan {
     private static func line(_ u: PyDict, _ carries: PyDict?, _ upper: Bool) throws -> PyDict {
         var name = "Pallet " + jStr(u.get("label"))
         if Py.truthy(u.get("loose")) {
-            let c = try Py.map(Py.list(u.get("contents")).get(0))
+            let c = try Py.map(Py.list(u.get("contents")).getChecked(0))
             let what: Any? = Py.truthy(c.get("sku")) ? c.get("sku") : c.get("name")
             name = "Loose freight " + jStr(u.get("label")) + ": " + jStr(what)
         }
@@ -2100,7 +2100,7 @@ enum LoadPlan {
                     warnings.add("Gross weight not known: weight limits are not verified for this pallet.")
                 }
                 if Py.truthy(u.get("loose")) {
-                    let c = try Py.map(Py.list(u.get("contents")).get(0))
+                    let c = try Py.map(Py.list(u.get("contents")).getChecked(0))
                     let sku: String = try Values.str(c.get("sku"))
                     let name: String = try Values.str(c.get("name"))
                     let said = try rstrip("Loose freight, not on a pallet: " + sku + " " + name)
