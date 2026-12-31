@@ -104,7 +104,7 @@ struct TruckCenter: View {
                 .foregroundStyle(Tone.WARNING.color)
                 .padding(.horizontal, 14)
                 .padding(.vertical, 6)
-                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 6))
+                .background(Color.card.opacity(0.92), in: RoundedRectangle(cornerRadius: 6))
                 .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Tone.WARNING.color, lineWidth: 2))
             Spacer(minLength: 0)
         }

@@ -206,7 +206,7 @@ public enum FreightRows {
 
     /** The words after the summary. */
     public static func unitsNote(_ lengthUnit: String, _ weightUnit: String) -> String {
-        return " Sizes in " + lengthUnit + ", weights in " + weightUnit + ". Click a cell to change it."
+        return " Sizes in " + lengthUnit + ", weights in " + weightUnit + ". " + Touch.CLICK + " a cell to change it."
     }
 
     /** "3 records need attention" / "1 record needs attention" */
@@ -244,7 +244,7 @@ public enum FreightRows {
         if let s = sort, s.key == col.key {
             state = s.dir == 1 ? ", sorted ascending" : ", sorted descending"
         }
-        return col.label + state + ". Click to sort"
+        return col.label + state + ". " + Touch.CLICK + " to sort"
     }
 
     /** The choices of the Type column (key, words): the backend's freight types, or the built-in ones when it names none. */

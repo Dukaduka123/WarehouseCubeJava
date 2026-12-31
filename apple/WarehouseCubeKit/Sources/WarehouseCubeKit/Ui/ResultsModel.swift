@@ -32,7 +32,7 @@ public enum ResultsModel {
     }
 
     public static func emptyText(_ running: Bool) -> String {
-        return running ? "The optimization is running…" : "Add a truck, import the freight and click Optimize Load. The result appears here."
+        return running ? "The optimization is running…" : "Add a truck, import the freight and " + Touch.CLICK_SMALL + " Optimize Load. The result appears here."
     }
 
     // ------------------------------------------------------------------ summary

@@ -61,7 +61,7 @@ extension View {
     func viewerCard(_ padding: CGFloat = 10) -> some View {
         self
             .padding(padding)
-            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 10))
+            .background(Color.card.opacity(0.92), in: RoundedRectangle(cornerRadius: 10))
             .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Color.primary.opacity(0.12)))
     }
 }
@@ -130,9 +130,9 @@ struct ViewerTags: View {
     var body: some View {
         let tags: [SceneData.SceneTag] = stage.model.tags.a
         let dark: Bool = SceneData.sceneTheme(theme).dark
-        return Canvas { (g: inout GraphicsContext, _: CGSize) in
+        return Canvas { (g: inout GraphicsContext, room: CGSize) in
             for tag in tags {
-                ViewerTags.draw(tag, stage.scene.camera, dark, &g)
+                ViewerTags.draw(tag, stage.scene.camera, dark, room, &g)
             }
         }
         .dynamicTypeSize(...DynamicTypeSize.xxLarge)
@@ -140,7 +140,7 @@ struct ViewerTags: View {
         .accessibilityHidden(true)
     }
 
-    private static func draw(_ tag: SceneData.SceneTag, _ camera: OrbitCamera, _ dark: Bool, _ g: inout GraphicsContext) {
+    private static func draw(_ tag: SceneData.SceneTag, _ camera: OrbitCamera, _ dark: Bool, _ room: CGSize, _ g: inout GraphicsContext) {
         guard let spot = ViewerModel.tagPlace(camera, tag, 0, 0) else {
             return
         }
@@ -152,7 +152,11 @@ struct ViewerTags: View {
         let size: CGSize = text.measure(in: CGSize(width: 600, height: 100))
         let sideways: CGFloat = tag.strong ? 6 : 4
         let upright: CGFloat = tag.strong ? 2 : 1
-        let middle = CGPoint(x: spot.x, y: spot.y)
+        // a label whose place is in the picture is kept in it whole
+        let half: CGFloat = size.width / 2 + sideways + 2
+        let inside: Bool = spot.x >= 0 && spot.x <= room.width && room.width > 2 * half
+        let x: CGFloat = inside ? Swift.min(room.width - half, Swift.max(half, spot.x)) : spot.x
+        let middle = CGPoint(x: x, y: spot.y)
         let frame = CGRect(x: middle.x - size.width / 2 - sideways, y: middle.y - size.height / 2 - upright,
                            width: size.width + 2 * sideways, height: size.height + 2 * upright)
         let shape: Path = Path(roundedRect: frame, cornerRadius: 3)
@@ -182,7 +186,7 @@ struct ViewerCount: View {
         .foregroundStyle(.secondary)
         .padding(.horizontal, 6)
         .padding(.vertical, 2)
-        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 5))
+        .background(Color.card.opacity(0.8), in: RoundedRectangle(cornerRadius: 5))
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     }

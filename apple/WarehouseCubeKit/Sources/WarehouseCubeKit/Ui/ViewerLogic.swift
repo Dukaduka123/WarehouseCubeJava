@@ -1570,7 +1570,7 @@ public final class ViewerModel {
     }
 
     public static func wallsTip(_ seeThrough: Bool) -> String {
-        return seeThrough ? "Walls are see-through. Click for solid walls." : "Walls are solid. Click for see-through walls."
+        return (seeThrough ? "Walls are see-through. " : "Walls are solid. ") + Touch.CLICK + (seeThrough ? " for solid walls." : " for see-through walls.")
     }
 
     public static func labelsTip(_ labels: Bool) -> String {

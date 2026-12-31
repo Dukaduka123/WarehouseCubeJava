@@ -5,6 +5,10 @@ name: Look at the Apple app
 
 on:
   workflow_dispatch:
+    inputs:
+      keys:
+        description: Which devices, as a JSON list
+        default: '["iphone", "ipad", "mac"]'
 
 permissions:
   contents: read
@@ -17,7 +21,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        key: [iphone, ipad, mac]
+        key: ${{ fromJSON(inputs.keys) }}
     steps:
       - uses: actions/checkout@v4
       - name: Build for trying out
@@ -46,7 +50,10 @@ jobs:
           examples="$PWD/examples"
           products="$PWD/apple/App/build/Build/Products"
           id=com.warehousecube.app
-          if [ $key != mac ]; then
+          if [ $key = mac ]; then
+            # the box about a crash would cover the next start
+            defaults write com.apple.CrashReporter DialogType none
+          else
             if [ $key = iphone ]; then want='iPhone 16 ('; else want='iPad Pro 11-inch'; fi
             xcrun simctl list devices available > "$out/devices.txt"
             udid=$(grep -F "$want" "$out/devices.txt" | head -1 | grep -oE '[0-9A-F]{8}-[0-9A-F-]{27}')
@@ -60,9 +67,10 @@ jobs:
             name=$1; wait=$2; shift 2
             if [ $key = mac ]; then
               args=(); for a in "$@"; do args+=("WC_$a"); done
-              env "${args[@]}" "$products/Debug/WarehouseCube.app/Contents/MacOS/WarehouseCube" > "$out/$name.txt" 2>&1 &
+              env "${args[@]}" "$products/Debug/WarehouseCube.app/Contents/MacOS/WarehouseCube" -ApplePersistenceIgnoreState YES > "$out/$name.txt" 2>&1 &
               pid=$!
               sleep "$wait"
+              osascript -e 'tell application "System Events" to set frontmost of process "WarehouseCube" to true' 2>/dev/null || true
               kill -0 $pid 2>/dev/null && echo "$name: runs" || echo "$name: CRASHED"
               screencapture -x "$out/$name.png" || true
               kill $pid 2>/dev/null || true

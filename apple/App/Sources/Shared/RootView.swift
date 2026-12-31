@@ -194,6 +194,7 @@ struct DialogView: View {
         #if os(macOS)
         .frame(minWidth: 720, idealWidth: 900, minHeight: 520, idealHeight: 680)
         #endif
+        .modifier(WideSheet())
         .overlay(alignment: .bottom) { ToastStack() }
         .alert(app.state.confirm?.title ?? "", isPresented: asking, presenting: app.state.confirm) { question in
             Button("Cancel", role: .cancel) { app.store.answer(false) }
@@ -209,6 +210,21 @@ struct DialogView: View {
                 app.store.answer(false)
             }
         })
+    }
+}
+
+/// On an iPad a dialog takes the size of a page, where the system can do that: the freight table needs the width.
+private struct WideSheet: ViewModifier {
+    func body(content: Content) -> some View {
+        #if os(iOS)
+        if #available(iOS 18.0, *) {
+            content.presentationSizing(.page)
+        } else {
+            content
+        }
+        #else
+        content
+        #endif
     }
 }
 

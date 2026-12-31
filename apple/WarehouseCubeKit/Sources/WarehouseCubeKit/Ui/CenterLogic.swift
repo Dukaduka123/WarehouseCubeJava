@@ -316,7 +316,7 @@ public enum CenterLogic {
         let steps: JList<HintStep> = JList<HintStep>.of(
             HintStep(1, "Add a truck", hasTruck),
             HintStep(2, "Import your Excel freight list", hasLines),
-            HintStep(3, "Click Optimize Load", false))
+            HintStep(3, Touch.CLICK + " Optimize Load", false))
         let title: String = hasTruck ? "This is your empty truck, drawn to scale." : "Plan a load in three steps"
         return Hint(title, steps, hasTruck && hasLines && panel.canOptimize)
     }
@@ -661,7 +661,7 @@ public final class AdjustModel {
         let future: Bool = !(s.adjust?.future.isEmpty() ?? true)
         let count: String = try Format.count(locked)
         let free: Bool = !busy && !running
-        let hint: String = "Click a unit in the 3D view to move, turn, lock or remove it. " + (locked > 0 ? count + " locked." : "")
+        let hint: String = Touch.CLICK + " a unit in the 3D view to move, turn, lock or remove it. " + (locked > 0 ? count + " locked." : "")
         let lockedText: String = count + " of " + (try Format.count(placements.size())) + " locked"
         let unit: Unit? = try unitView(plan, lengthUnit, free, focused)
         return View(valid, status, busy, past && !busy, future && !busy, free && locked > 0, try CenterLogic.reoptimizeTip(locked), unit, hint,
