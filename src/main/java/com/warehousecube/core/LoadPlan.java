@@ -318,7 +318,9 @@ public final class LoadPlan {
             }
             if (got == null) {
                 try {
-                    got = Palletize.arrange(project, base, contents, null, 0.6);
+                    // enough time for the search to end by itself: cut short, a slower computer (or a larger
+                    // freight list) gives other forecast pallets, and review() then says that the freight changed
+                    got = Palletize.arrange(project, base, contents, null, 10);
                 } catch (Warehouse.WarehouseError e) {
                     continue;
                 }

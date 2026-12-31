@@ -437,10 +437,8 @@ enum LoadPlan {
             FORECASTS_LOCK.unlock()
             if got == nil {
                 do {
-                    // PORT: Java allows 0.6 s. A slower device does not get through all arrangements in that
-                    // time, ends with other forecast pallets, and `review` then says that the freight changed
-                    // although nothing did. The search ends by itself; with this much time it does so on
-                    // every device, with the same pallets.
+                    // enough time for the search to end by itself: cut short, a slower device (or a larger
+                    // freight list) gives other forecast pallets, and review() then says that the freight changed
                     got = try Palletize.arrange(project, base, contents, nil, 10)
                 } catch is Warehouse.WarehouseError {
                     continue
