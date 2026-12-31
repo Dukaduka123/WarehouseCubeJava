@@ -19,6 +19,21 @@ enum Look {
         return v == nil || v == "" ? nil : v
     }
 
+    private static var stop: (() -> Void)?
+
+    /// Writes how long the figures of the pallets take to arrive after a project was opened.
+    private static func time(_ store: Store) {
+        let from = Date()
+        stop = store.subscribe { now, _ in
+            if now.wh != nil {
+                let review: Bool = Vals.truthy(calmly { try Docs.map(now.wh, "review") }, "needs_review")
+                FileHandle.standardError.write(Data("pallet figures after \(Date().timeIntervalSince(from)) s, needs review: \(review)\n".utf8))
+                stop?()
+                stop = nil
+            }
+        }
+    }
+
     static func begin(_ store: Store, _ started: Promise<Void>) {
         started.thenAsync { (_: Void) throws -> Promise<Void> in
             guard let path = value("OPEN") else {
@@ -26,6 +41,9 @@ enum Look {
             }
             return store.openProject(path)
         }.thenRun { (_: Void) throws -> Void in
+            if value("TIME") != nil {
+                time(store)
+            }
             if let theme = value("THEME") {
                 store.setTheme(theme)
             }

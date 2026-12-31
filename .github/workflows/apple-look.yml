@@ -9,6 +9,12 @@ on:
       keys:
         description: Which devices, as a JSON list
         default: '["iphone", "ipad", "mac"]'
+      only:
+        description: Only the screens whose name has this in it (a regular expression)
+        default: '.'
+      configuration:
+        description: Debug, or Release for the real speed (still with the start-up hook)
+        default: Debug
 
 permissions:
   contents: read
@@ -34,10 +40,10 @@ jobs:
           xcodegen generate
           log="$RUNNER_TEMP/look/build.log"
           if [ "${{ matrix.key }}" = mac ]; then
-            xcodebuild -project WarehouseCube.xcodeproj -scheme WarehouseCubeMac -configuration Debug -destination 'platform=macOS' \
+            xcodebuild -project WarehouseCube.xcodeproj -scheme WarehouseCubeMac -configuration ${{ inputs.configuration }} SWIFT_ACTIVE_COMPILATION_CONDITIONS=DEBUG -destination 'platform=macOS' \
               -derivedDataPath build CODE_SIGN_IDENTITY=- build > "$log" 2>&1 || true
           else
-            xcodebuild -project WarehouseCube.xcodeproj -scheme WarehouseCube -configuration Debug -sdk iphonesimulator \
+            xcodebuild -project WarehouseCube.xcodeproj -scheme WarehouseCube -configuration ${{ inputs.configuration }} SWIFT_ACTIVE_COMPILATION_CONDITIONS=DEBUG -sdk iphonesimulator \
               -destination 'generic/platform=iOS Simulator' -derivedDataPath build ARCHS=x86_64 CODE_SIGNING_ALLOWED=NO build > "$log" 2>&1 || true
           fi
           grep -E "error:|\*\* BUILD" "$log" | sort -u | head -n 60
@@ -45,6 +51,8 @@ jobs:
       - name: Go through the screens
         run: |
           key=${{ matrix.key }}
+          only='${{ inputs.only }}'
+          configuration=${{ inputs.configuration }}
           out="$RUNNER_TEMP/look"
           projects="$PWD/src/test/resources/golden/io/storage/projects"
           examples="$PWD/examples"
@@ -60,14 +68,15 @@ jobs:
             echo "device $udid"
             xcrun simctl boot "$udid"
             xcrun simctl bootstatus "$udid" -b > /dev/null
-            xcrun simctl install "$udid" "$products/Debug-iphonesimulator/WarehouseCube.app"
+            xcrun simctl install "$udid" "$products/$configuration-iphonesimulator/WarehouseCube.app"
           fi
           # look <name> <seconds> VAR=value ...
           look() {
             name=$1; wait=$2; shift 2
+            echo "$name" | grep -qE "$only" || return 0
             if [ $key = mac ]; then
               args=(); for a in "$@"; do args+=("WC_$a"); done
-              env "${args[@]}" "$products/Debug/WarehouseCube.app/Contents/MacOS/WarehouseCube" -ApplePersistenceIgnoreState YES > "$out/$name.txt" 2>&1 &
+              env "${args[@]}" "$products/$configuration/WarehouseCube.app/Contents/MacOS/WarehouseCube" -ApplePersistenceIgnoreState YES > "$out/$name.txt" 2>&1 &
               pid=$!
               sleep "$wait"
               osascript -e 'tell application "System Events" to set frontmost of process "WarehouseCube" to true' 2>/dev/null || true
@@ -102,6 +111,7 @@ jobs:
             look 14-consolidation 12 OPEN=$projects/p23.warehousecube SECTION=consolidation
             look 15-planner 14 OPEN=$projects/p21.warehousecube SECTION=planner
             look 16-loading 14 OPEN=$projects/p21.warehousecube SECTION=loading
+            look 16-loading-later 60 OPEN=$projects/p21.warehousecube SECTION=loading TIME=1
             look 17-results 12 OPEN=$projects/p21.warehousecube SECTION=results
             look 18-dark 14 OPEN=$projects/p01.warehousecube SECTION=truck PART=view THEME=dark
           } | tee "$out/run.txt"

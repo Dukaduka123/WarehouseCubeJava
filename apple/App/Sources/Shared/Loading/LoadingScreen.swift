@@ -259,6 +259,10 @@ struct LoadingBoard: View {
 
     @ViewBuilder private var notices: some View {
         PlannerWhError(error: app.state.whError)
+        if app.state.wh == nil && app.state.whError == nil {
+            // until the answer is there, no warning does not mean that there is none
+            Callout(.INFO, "Checking whether the plan still stands…", ["Wait for this before you confirm a pallet."])
+        }
         if calm(true, { try LoadingLogic.invalid(record) }) {
             Callout(.DANGER, LoadingLogic.INVALID_TITLE, [LoadingLogic.INVALID_TEXT])
         }
