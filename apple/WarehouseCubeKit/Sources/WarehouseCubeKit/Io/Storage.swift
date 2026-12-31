@@ -32,6 +32,14 @@ public enum Storage {
     /** The version of the application, written into every project file. */
     public static let APP_VERSION: String = "1.1.1"
 
+    // PORT: Java always starts light. A phone, a tablet and a Mac have a setting of their own for this,
+    // which is followed until a theme is chosen. Elsewhere (the tests on Linux) as in Java.
+    #if os(iOS) || os(macOS)
+    private static let START_THEME: String = "system"
+    #else
+    private static let START_THEME: String = "light"
+    #endif
+
     /** The preferences that are kept, with their starting values. Take a copy with `defaultPrefs()`. */
     // PORT: Java makes the map unmodifiable. Here nothing stops a change: nobody may make one.
     public static let DEFAULT_PREFS: PyDict = defaultPrefs()
@@ -39,7 +47,7 @@ public enum Storage {
     /** A fresh copy of the starting preferences. */
     public static func defaultPrefs() -> PyDict {
         let units: PyDict = Py.dict("length", "in", "weight", "lb")
-        return Py.dict("units", units, "theme", "light", "viewer", PyDict())
+        return Py.dict("units", units, "theme", START_THEME, "viewer", PyDict())
     }
 
     /**
@@ -656,7 +664,7 @@ public enum Storage {
             known = JList<String>.of("light", "dark", "system").contains(theme)
         }
         if !known {
-            prefs.put("theme", "light")
+            prefs.put("theme", START_THEME)
         }
         if !isMap(prefs.get("viewer")) {
             prefs.put("viewer", PyDict())

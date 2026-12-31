@@ -186,7 +186,7 @@ private struct FreightTableRow: View {
             .font(.subheadline)
             .padding(.horizontal, FreightTableSizes.edge)
             .frame(minHeight: FreightMetrics.tableRow)
-            .background(line.state == "error" ? Tone.DANGER.color.opacity(0.07) : Color.clear)
+            .background(line.state == "error" ? Tone.DANGER.wash : Color.clear)
             Divider()
         }
     }

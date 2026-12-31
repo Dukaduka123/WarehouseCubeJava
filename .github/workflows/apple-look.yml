@@ -12,6 +12,9 @@ on:
       only:
         description: Only the screens whose name has this in it (a regular expression)
         default: '.'
+      dark:
+        description: "yes: the device is set to dark, and the app has to follow it by itself"
+        default: 'no'
       configuration:
         description: Debug, or Release for the real speed (still with the start-up hook)
         default: Debug
@@ -53,6 +56,7 @@ jobs:
           key=${{ matrix.key }}
           only='${{ inputs.only }}'
           configuration=${{ inputs.configuration }}
+          dark='${{ inputs.dark }}'
           out="$RUNNER_TEMP/look"
           projects="$PWD/src/test/resources/golden/io/storage/projects"
           examples="$PWD/examples"
@@ -61,6 +65,9 @@ jobs:
           if [ $key = mac ]; then
             # the box about a crash would cover the next start
             defaults write com.apple.CrashReporter DialogType none
+            if [ "$dark" = yes ]; then
+              osascript -e 'tell application "System Events" to tell appearance preferences to set dark mode to true' || defaults write -g AppleInterfaceStyle Dark
+            fi
           else
             if [ $key = iphone ]; then want='iPhone 16 ('; else want='iPad Pro 11-inch'; fi
             xcrun simctl list devices available > "$out/devices.txt"
@@ -68,6 +75,7 @@ jobs:
             echo "device $udid"
             xcrun simctl boot "$udid"
             xcrun simctl bootstatus "$udid" -b > /dev/null
+            [ "$dark" = yes ] && xcrun simctl ui "$udid" appearance dark
             xcrun simctl install "$udid" "$products/$configuration-iphonesimulator/WarehouseCube.app"
           fi
           # look <name> <seconds> VAR=value ...
@@ -95,7 +103,7 @@ jobs:
           }
           set +e
           {
-            look 01-start 25 THEME=light
+            if [ "$dark" = yes ]; then look 01-start 25; else look 01-start 25 THEME=light; fi
             look 02-truck 12 OPEN=$projects/p01.warehousecube SECTION=truck
             look 03-truck-view 14 OPEN=$projects/p01.warehousecube SECTION=truck PART=view
             look 04-truck-steps 14 OPEN=$projects/p01.warehousecube SECTION=truck PART=view MODE=instructions

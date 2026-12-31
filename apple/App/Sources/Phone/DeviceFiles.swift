@@ -135,7 +135,8 @@ final class DeviceFiles: NSObject, Desktop, WarehouseCubeKit.Host {
     }
 
     func prefersDark() -> Bool {
-        return UITraitCollection.current.userInterfaceStyle == .dark
+        // of the device, not of the window: that one has the theme chosen before
+        return UIScreen.main.traitCollection.userInterfaceStyle == .dark
     }
 
     func applyTheme(_ dark: Bool) {

@@ -131,7 +131,7 @@ private struct ImportTableRow: View {
             .monospacedDigit()
             .padding(.horizontal, ImportWidths.edge)
             .frame(minHeight: FreightMetrics.tableRow)
-            .background(row.status == "error" ? Tone.DANGER.color.opacity(0.07) : Color.clear)
+            .background(row.status == "error" ? Tone.DANGER.wash : Color.clear)
             Divider()
         }
     }

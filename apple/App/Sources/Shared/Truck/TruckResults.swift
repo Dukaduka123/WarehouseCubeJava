@@ -323,7 +323,7 @@ struct TruckValidationCard: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(10)
-        .background(Tone.DANGER.color.opacity(0.10), in: RoundedRectangle(cornerRadius: 8))
+        .background(Tone.DANGER.wash, in: RoundedRectangle(cornerRadius: 8))
     }
 }
 

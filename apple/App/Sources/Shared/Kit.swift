@@ -7,12 +7,35 @@ extension Tone {
     var color: Color {
         switch self {
         case .NEUTRAL: return .secondary
-        case .INFO: return .blue
-        case .SUCCESS: return .green
-        case .WARNING: return .orange
-        case .DANGER: return .red
+        case .INFO: return Tone.info
+        case .SUCCESS: return Tone.success
+        case .WARNING: return Tone.warning
+        case .DANGER: return Tone.danger
         }
     }
+
+    // on dark ground the lighter hues the desktop program uses there: they are read as text too
+    private static let info = Color.themed(.blue, dark: "#7ab0f5")
+    private static let success = Color.themed(.green, dark: "#4cc38a")
+    private static let warning = Color.themed(.orange, dark: "#f2b53a")
+    private static let danger = Color.themed(.red, dark: "#f59b9a")
+
+    /// The ground behind a message of this tone. A thin veil that is seen on white is lost on black,
+    /// so it is stronger there.
+    var wash: Color {
+        switch self {
+        case .NEUTRAL: return Color.secondary.opacity(0.14)
+        case .INFO: return Tone.infoWash
+        case .SUCCESS: return Tone.successWash
+        case .WARNING: return Tone.warningWash
+        case .DANGER: return Tone.dangerWash
+        }
+    }
+
+    private static let infoWash = Color.themed(.blue, 0.12, dark: "#7ab0f5", 0.16)
+    private static let successWash = Color.themed(.green, 0.12, dark: "#4cc38a", 0.16)
+    private static let warningWash = Color.themed(.orange, 0.12, dark: "#f2b53a", 0.16)
+    private static let dangerWash = Color.themed(.red, 0.12, dark: "#f59b9a", 0.16)
 
     var symbol: String {
         switch self {
@@ -33,12 +56,27 @@ extension Color {
         self.init(red: Double((v >> 16) & 255) / 255, green: Double((v >> 8) & 255) / 255, blue: Double(v & 255) / 255)
     }
 
+    /// One colour in the light theme and another, "#rrggbb", in the dark one.
+    static func themed(_ light: Color, _ lightOpacity: Double = 1, dark: String, _ darkOpacity: Double = 1) -> Color {
+        let bright = light.opacity(lightOpacity)
+        let dim = Color(hex: dark).opacity(darkOpacity)
+        #if os(iOS)
+        return Color(uiColor: UIColor { traits in
+            UIColor(traits.userInterfaceStyle == .dark ? dim : bright).resolvedColor(with: traits)
+        })
+        #else
+        return Color(nsColor: NSColor(name: nil) { look in
+            NSColor(look.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua ? dim : bright)
+        })
+        #endif
+    }
+
     /// The ground of a card on the ground of the page.
     static var card: Color {
         #if os(iOS)
         return Color(uiColor: .secondarySystemGroupedBackground)
         #else
-        return Color(nsColor: .controlBackgroundColor)
+        return macCard
         #endif
     }
 
@@ -46,9 +84,15 @@ extension Color {
         #if os(iOS)
         return Color(uiColor: .systemGroupedBackground)
         #else
-        return Color(nsColor: .windowBackgroundColor)
+        return macPage
         #endif
     }
+
+    #if os(macOS)
+    // the system's own two would make a dark card darker than the page it lies on
+    private static let macCard = Color.themed(Color(nsColor: .controlBackgroundColor), dark: "#1e2024")
+    private static let macPage = Color.themed(Color(nsColor: .windowBackgroundColor), dark: "#121315")
+    #endif
 }
 
 /// A short state in a coloured capsule, with the icon of its tone.
@@ -73,7 +117,7 @@ struct Pill: View {
         .foregroundStyle(tone == .NEUTRAL ? Color.primary : tone.color)
         .padding(.horizontal, 8)
         .padding(.vertical, 3)
-        .background(tone.color.opacity(0.14), in: Capsule())
+        .background(tone.wash, in: Capsule())
         .accessibilityElement(children: .combine)
     }
 }
@@ -112,7 +156,7 @@ struct Callout<Actions: View>: View {
         }
         .fixedSize(horizontal: false, vertical: true)
         .padding(12)
-        .background(tone.color.opacity(0.10), in: RoundedRectangle(cornerRadius: 10))
+        .background(tone.wash, in: RoundedRectangle(cornerRadius: 10))
     }
 }
 
