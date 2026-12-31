@@ -49,7 +49,7 @@ struct LoadingScreen: View {
                 Page {
                     EmptyNote("list.number", LoadingLogic.NO_PLAN.title, LoadingLogic.NO_PLAN.words.a) {
                         Button("Go to the Load Planner") { app.store.setSection("planner") }
-                            .buttonStyle(.borderedProminent)
+                            .buttonStyle(.main)
                     }
                 }
             }
@@ -142,6 +142,7 @@ struct LoadingBoard: View {
             Divider()
             panelColumn
                 .frame(width: 360)
+                .sidePanel()
         }
     }
 
@@ -173,7 +174,7 @@ struct LoadingBoard: View {
                 LoadingConfirmButton(seq: seq, at: $at, said: $said)
                     .padding(.horizontal, 16)
                     .padding(.vertical, 10)
-                    .background(.bar)
+                    .background(Color.card)
             }
         }
     }
@@ -190,7 +191,7 @@ struct LoadingBoard: View {
         } label: {
             Label("Print", systemImage: "printer")
         }
-        .buttonStyle(.bordered)
+        .buttonStyle(.outline)
     }
 
     private var sequenceColumn: some View {
@@ -198,7 +199,7 @@ struct LoadingBoard: View {
             VStack(alignment: .leading, spacing: 10) {
                 HStack(alignment: .firstTextBaseline) {
                     Text(title)
-                        .font(.headline)
+                        .font(.heading)
                         .accessibilityAddTraits(.isHeader)
                     Spacer(minLength: 8)
                     printButton
@@ -254,7 +255,7 @@ struct LoadingBoard: View {
             at = calmly { try seq.pick(label) }
         }
         .current(beingLoaded)
-        .clipShape(RoundedRectangle(cornerRadius: 12))
+        .clipShape(RoundedRectangle(cornerRadius: 5))
     }
 
     @ViewBuilder private var notices: some View {

@@ -12,24 +12,24 @@ struct PlannerHeadCard: View {
         Card {
             PlannerPills(pills: calm([]) { try PlannerLogic.headPills(record, pending).a })
             Text(Docs.str(record, "statement", ""))
-                .font(.subheadline)
+                .font(.sm)
                 .fixedSize(horizontal: false, vertical: true)
             Text(calm("") { try PlannerModel.modeLine(record) })
-                .font(.caption)
-                .foregroundStyle(.secondary)
+                .font(.xs)
+                .foregroundStyle(Color.faded)
             if pending {
                 difference
                 decision
             } else {
                 PlannerFlow(spacing: 8) {
                     Button("Go to Loading Mode") { app.store.setSection("loading") }
-                        .buttonStyle(.borderedProminent)
+                        .buttonStyle(.main)
                     Button {
                         app.store.printPallets("loading")
                     } label: {
                         Label("Print the steps", systemImage: "printer")
                     }
-                    .buttonStyle(.bordered)
+                    .buttonStyle(.outline)
                 }
             }
         }
@@ -40,28 +40,28 @@ struct PlannerHeadCard: View {
             let changes: [JList<String>] = calm([]) { try PlannerLogic.diffChanges(record).a }
             VStack(alignment: .leading, spacing: 6) {
                 Text(summary)
-                    .font(.subheadline.weight(.medium))
+                    .font(.smMedium)
                     .fixedSize(horizontal: false, vertical: true)
                 if changes.count > 8 {
                     DisclosureGroup("All changes (" + String(changes.count) + ")") {
-                        PlannerNamedLines(lines: changes, font: .caption)
+                        PlannerNamedLines(lines: changes, font: .xs)
                             .padding(.top, 4)
                     }
-                    .font(.subheadline)
+                    .font(.sm)
                 } else if !changes.isEmpty {
-                    PlannerNamedLines(lines: changes, font: .caption)
+                    PlannerNamedLines(lines: changes, font: .xs)
                 }
                 if let stay: String = calmly({ try PlannerLogic.stayText(record) }) {
                     Text(stay)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .font(.xs)
+                        .foregroundStyle(Color.faded)
                 }
             }
             .padding(10)
             .frame(maxWidth: .infinity, alignment: .leading)
             .overlay {
-                RoundedRectangle(cornerRadius: 8)
-                    .strokeBorder(Color.secondary.opacity(0.3))
+                RoundedRectangle(cornerRadius: 6)
+                    .strokeBorder(Color.line)
             }
         }
     }
@@ -70,7 +70,7 @@ struct PlannerHeadCard: View {
         let busy: Bool = app.state.whBusy
         return VStack(alignment: .leading, spacing: 10) {
             TextField("Reason for this version (optional)", text: $reason)
-                .textFieldStyle(.roundedBorder)
+                .textFieldStyle(ThemeField())
                 .accessibilityLabel("Reason")
             HStack(spacing: 8) {
                 Button {
@@ -79,12 +79,12 @@ struct PlannerHeadCard: View {
                     Text("Approve this plan")
                         .frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(.main)
                 .disabled(calm(true) { try PlannerLogic.approveDisabled(record, busy) })
                 Button("Reject") {
                     act { try PlannerLogic.rejectAction() }
                 }
-                .buttonStyle(.bordered)
+                .buttonStyle(.outline)
                 .disabled(busy)
             }
             .controlSize(.large)
@@ -111,7 +111,7 @@ struct PlannerTrailer: View {
             selected = PlannerDoing.label(record, picked)
         }
         .airbags(bags)
-        .clipShape(RoundedRectangle(cornerRadius: 12))
+        .clipShape(RoundedRectangle(cornerRadius: 5))
     }
 
     private var pallets: PyList {
@@ -153,8 +153,8 @@ struct PlannerResult: View {
                 }
                 ForEach(Array(notes.enumerated()), id: \.offset) { item in
                     Text(item.element)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .font(.xs)
+                        .foregroundStyle(Color.faded)
                 }
             }
         }
@@ -177,9 +177,9 @@ struct PlannerResult: View {
     }
 
     private func check(_ c: PlannerModel.CheckLine) -> some View {
-        let color: Color = c.kind == "danger" ? Tone.DANGER.color : c.kind == "warning" ? Tone.WARNING.color : Color.secondary
+        let color: Color = c.kind == "danger" ? Tone.DANGER.color : c.kind == "warning" ? Tone.WARNING.color : Color.faded
         return Text(c.text)
-            .font(c.kind == "danger" ? Font.caption.weight(.medium) : Font.caption)
+            .font(c.kind == "danger" ? Font.xsMedium : Font.xs)
             .foregroundStyle(color)
             .fixedSize(horizontal: false, vertical: true)
     }
@@ -210,9 +210,9 @@ struct PlannerLeftOut: View {
             Card("Left out, and why") {
                 if Docs.num(record, "waiting_in_packing", 0) > 0 {
                     Text(calm("") { try PlannerModel.waitingText(record) })
-                        .font(.subheadline)
+                        .font(.sm)
                 }
-                PlannerNamedLines(lines: calm([]) { try PlannerLogic.leftOut(record).a }, font: .subheadline)
+                PlannerNamedLines(lines: calm([]) { try PlannerLogic.leftOut(record).a }, font: .sm)
             }
         }
     }
@@ -245,7 +245,7 @@ struct PlannerUnits: View {
             PlannerUnitRow(unit: u, label: label, lengthUnit: lengthUnit, weightUnit: weightUnit)
                 .padding(8)
                 .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                .background(chosen ? Color.accentColor.opacity(0.14) : Color.clear, in: RoundedRectangle(cornerRadius: 8))
+                .background(chosen ? Color.brand.opacity(0.14) : Color.clear, in: RoundedRectangle(cornerRadius: 6))
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -262,27 +262,27 @@ struct PlannerUnitRow: View {
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 10) {
             Text(calm("–") { try PlannerModel.stepText(unit) })
-                .font(.subheadline)
+                .font(.sm)
                 .monospacedDigit()
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color.faded)
                 .frame(minWidth: 26, alignment: .trailing)
             VStack(alignment: .leading, spacing: 3) {
                 PlannerFlow(spacing: 6) {
                     Text(label)
-                        .font(.subheadline.bold())
+                        .font(.smMedium)
                     Text(calmly { try PlannerModel.unitKindText(unit) } ?? "")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .font(.xs)
+                        .foregroundStyle(Color.faded)
                     ForEach(Array(PlannerLogic.unitPills(unit).a.enumerated()), id: \.offset) { item in
                         Pill(item.element.text, item.element.tone)
                     }
                 }
                 Text(calm("") { try PlannerModel.unitLine(unit, lengthUnit, weightUnit) })
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .font(.xs)
+                    .foregroundStyle(Color.faded)
                 ForEach(Array(warnings.enumerated()), id: \.offset) { item in
                     Label(item.element, systemImage: Tone.WARNING.symbol)
-                        .font(.caption)
+                        .font(.xs)
                         .foregroundStyle(Tone.WARNING.color)
                 }
             }
@@ -306,10 +306,10 @@ struct PlannerVersions: View {
                     ForEach(Array(versions.enumerated()), id: \.offset) { item in
                         VStack(alignment: .leading, spacing: 2) {
                             Text(calm("") { try PlannerModel.versionTitle(item.element) })
-                                .font(.subheadline.weight(.medium))
+                                .font(.smMedium)
                             Text(calm("") { try PlannerModel.versionLine(item.element) })
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
+                                .font(.xs)
+                                .foregroundStyle(Color.faded)
                         }
                     }
                 }

@@ -23,7 +23,7 @@ struct ResultsScreen: View {
                 HStack(spacing: 10) {
                     ProgressView()
                     Text(PlannerLogic.RESULTS_WORKING)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color.faded)
                 }
                 .frame(maxWidth: .infinity)
                 .padding(40)
@@ -38,8 +38,8 @@ struct ResultsScreen: View {
             if boxPlans > 0 {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(WhResultsModel.boxPlans(boxPlans) + "Truck section.")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .font(.sm)
+                        .foregroundStyle(Color.faded)
                     Button("Open the Truck section") { app.store.setSection("truck") }
                 }
             }
@@ -84,7 +84,7 @@ struct ResultsExports: View {
                 }
             }
         }
-        .buttonStyle(.bordered)
+        .buttonStyle(.outline)
         .controlSize(.large)
         .disabled(app.state.busy != nil)
     }
@@ -154,8 +154,8 @@ struct ResultsTrailer: View {
             } else {
                 VStack(alignment: .leading, spacing: 6) {
                     Text(PlannerLogic.RESULTS_NO_PLAN)
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .font(.sm)
+                        .foregroundStyle(Color.faded)
                     Button("Open the Load Planner") { app.store.setSection("planner") }
                 }
             }
@@ -166,17 +166,17 @@ struct ResultsTrailer: View {
         PlannerFlow(spacing: 8) {
             Pill(calm("") { try WhResultsModel.planPill(p) }, Vals.truthy(p, "valid") ? .SUCCESS : .DANGER)
             Text(WhResultsModel.planMode(p))
-                .font(.caption)
-                .foregroundStyle(.secondary)
+                .font(.xs)
+                .foregroundStyle(Color.faded)
         }
         Text(Docs.str(p, "statement", ""))
-            .font(.subheadline)
+            .font(.sm)
             .fixedSize(horizontal: false, vertical: true)
         ResultsTable(rows: calm([]) { try WhResultsModel.table(m, lengthUnit).a }, wide: wide)
         ResultsFigures(figures: calm([]) { try WhResultsModel.trailer(m, lengthUnit, weightUnit).a })
         if calm(false, { try WhResultsModel.hasLeftOut(p) }) {
             Card("Pallets without a position") {
-                PlannerNamedLines(lines: calm([]) { try WhResultsModel.leftOut(p).a }, font: .subheadline)
+                PlannerNamedLines(lines: calm([]) { try WhResultsModel.leftOut(p).a }, font: .sm)
             }
         }
         PlannerWarnings(plan: p, limit: 8)
@@ -222,10 +222,10 @@ struct ResultsTable: View {
     private func head(_ title: String, _ note: String) -> some View {
         VStack(alignment: .trailing, spacing: 2) {
             Text(title)
-                .font(.caption.weight(.semibold))
+                .font(.xsMedium)
             Text(note)
-                .font(.caption)
-                .foregroundStyle(.secondary)
+                .font(.xs)
+                .foregroundStyle(Color.faded)
         }
         .multilineTextAlignment(.trailing)
         .gridColumnAlignment(.trailing)
@@ -234,11 +234,11 @@ struct ResultsTable: View {
     private func name(_ r: WhResultsModel.Three) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(r.label)
-                .font(.subheadline)
+                .font(.sm)
             if let note = r.note {
                 Text(note)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .font(.xs)
+                    .foregroundStyle(Color.faded)
             }
         }
         .fixedSize(horizontal: false, vertical: true)
@@ -246,7 +246,7 @@ struct ResultsTable: View {
 
     private func number(_ text: String) -> some View {
         Text(text)
-            .font(.subheadline.weight(.medium))
+            .font(.smMedium)
             .monospacedDigit()
             .lineLimit(1)
     }

@@ -109,7 +109,7 @@ struct ConsolidationChoice: View {
         VStack(alignment: .leading, spacing: 6) {
             PalletFlow {
                 Text("Pallets to consolidate")
-                    .font(.headline)
+                    .font(.heading)
                     .accessibilityAddTraits(.isHeader)
                 PalletButton(ConsolidationModel.pickAllText(chosen.size(), eligible.size())) {
                     let all: JList<String> = calm(JList<String>()) { try ConsolidationModel.pickAll(chosen.size(), eligible) }
@@ -130,8 +130,8 @@ struct ConsolidationChoice: View {
     @ViewBuilder private func rows(_ shown: PyList) -> some View {
         if shown.isEmpty() {
             Text(PalletsLogic.NO_BOXES)
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .font(.sm)
+                .foregroundStyle(Color.faded)
                 .padding(.vertical, 16)
                 .frame(maxWidth: .infinity)
         }
@@ -157,20 +157,20 @@ struct ConsolidationPalletRow: View {
         Button(action: toggle) {
             HStack(alignment: .top, spacing: 10) {
                 Image(systemName: reason.isEmpty ? (picked ? "checkmark.square.fill" : "square") : "square.slash")
-                    .font(.title3)
-                    .foregroundStyle(picked && reason.isEmpty ? Color.accentColor : Color.secondary)
+                    .font(.lgMedium)
+                    .foregroundStyle(picked && reason.isEmpty ? Color.brand : Color.faded)
                 VStack(alignment: .leading, spacing: 3) {
                     PalletFlow(spacing: 6) {
                         Text(label)
-                            .font(.subheadline.weight(.semibold))
+                            .font(.smMedium)
                         Pill(PackingPill.text(packing), PackingPill.tone(packing))
                     }
                     Text(calm("") { try ConsolidationModel.rowSummary(view, lengthUnit) })
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .font(.xs)
+                        .foregroundStyle(Color.faded)
                     if !reason.isEmpty {
                         Label(reason, systemImage: Tone.WARNING.symbol)
-                            .font(.caption)
+                            .font(.xs)
                             .foregroundStyle(Tone.WARNING.color)
                     }
                 }
@@ -179,7 +179,7 @@ struct ConsolidationPalletRow: View {
             }
             .padding(10)
             .frame(minHeight: 44)
-            .background(Color.card, in: RoundedRectangle(cornerRadius: 10))
+            .panel()
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -206,25 +206,25 @@ struct ConsolidationSettings: View {
                 }
                 if !words.isEmpty {
                     Text(words)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .font(.xs)
+                        .foregroundStyle(Color.faded)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
             HStack(spacing: 8) {
                 Text("Target number of pallets")
-                    .font(.subheadline)
+                    .font(.sm)
                 Spacer(minLength: 0)
                 TextField("none", text: $target)
-                    .textFieldStyle(.roundedBorder)
+                    .textFieldStyle(ThemeField())
                     .palletNumberKeys()
                     .frame(width: 80)
                     .accessibilityLabel("Target number of pallets")
             }
             Toggle("Allow different destinations on one pallet", isOn: flag("allow_mixed_destinations", settings))
-                .font(.subheadline)
+                .font(.sm)
             Toggle("Keep orders on separate pallets", isOn: flag("keep_orders_separate", settings))
-                .font(.subheadline)
+                .font(.sm)
         }
     }
 
@@ -253,15 +253,15 @@ struct ConsolidationStart: View {
             } else {
                 if chosen.size() < 2 {
                     Text(PalletsLogic.AT_LEAST_TWO)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .font(.xs)
+                        .foregroundStyle(Color.faded)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 Button(action: start) {
                     Label(calm("Consolidate Pallets") { try ConsolidationModel.consolidateText(chosen.size()) }, systemImage: "arrow.triangle.merge")
                         .frame(maxWidth: .infinity, minHeight: 30)
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(.main)
                 .disabled(PalletsLogic.consolidateDisabled(chosen.size(), app.state.whJob != nil, app.state.whBusy))
             }
         }

@@ -2,13 +2,7 @@ import SwiftUI
 import UniformTypeIdentifiers
 import WarehouseCubeKit
 
-private let SYMBOLS: [String: String] = [
-    "truck": "box.truck", "freight": "shippingbox", "pallets": "square.stack.3d.up",
-    "consolidation": "arrow.triangle.merge", "planner": "square.grid.3x3.topleft.filled",
-    "loading": "list.number", "results": "chart.bar.doc.horizontal"
-]
-
-/// The frame of the app: the sections at the side (a list on a phone), the chosen one beside it,
+/// The frame of the app, as in the desktop program: the top bar, the row of sections, the chosen one,
 /// and what belongs to the whole window: dialogs, questions, short messages, files dropped on it.
 struct RootView: View {
     @EnvironmentObject private var app: AppModel
@@ -26,10 +20,10 @@ struct RootView: View {
         .overlay(alignment: .bottom) { ToastStack() }
         .overlay {
             if dropping {
-                RoundedRectangle(cornerRadius: 16)
-                    .strokeBorder(Color.accentColor, style: StrokeStyle(lineWidth: 3, dash: [10]))
-                    .overlay(Label("Drop the file to import it", systemImage: "square.and.arrow.down").font(.title3))
-                    .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 16))
+                RoundedRectangle(cornerRadius: 8)
+                    .strokeBorder(Color.brand, style: StrokeStyle(lineWidth: 3, dash: [10]))
+                    .overlay(Label("Drop the file to import it", systemImage: "square.and.arrow.down").font(.lgMedium))
+                    .background(Color.brand.opacity(0.15), in: RoundedRectangle(cornerRadius: 8))
                     .padding(24)
                     .allowsHitTesting(false)
             }
@@ -46,77 +40,25 @@ struct RootView: View {
         } message: { question in
             Text(question.description ?? "")
         }
+        .themed()
         .preferredColorScheme(app.state.theme == "system" ? nil : app.state.theme == "dark" ? .dark : .light)
         .onChange(of: scheme) { _ in app.store.systemThemeChanged() }
     }
 
     private var frame: some View {
-        NavigationSplitView(columnVisibility: $columns) {
-            List(selection: section) {
-                Section {
-                    ForEach(Store.SECTIONS.a, id: \.key) { s in
-                        Label(s.label, systemImage: SYMBOLS[s.key] ?? "square")
-                            .tag(s.key)
-                            .help(s.hint)
-                    }
-                }
-                Section("Settings") {
-                    SettingsRows()
-                }
-            }
-            .navigationTitle("WarehouseCube")
-            #if os(iOS)
-            .toolbar {
-                ToolbarItem(placement: .primaryAction) { FileMenu() }
-            }
-            #endif
-            #if os(macOS)
-            .navigationSplitViewColumnWidth(min: 180, ideal: 210)
-            #endif
-        } detail: {
-            NavigationStack {
-                SectionView(section: app.state.section)
-                    .toolbar {
-                        SaveToolbar()
-                        #if os(macOS)
-                        ToolbarItem(placement: .primaryAction) { FileMenu() }
+        GeometryReader { geo in
+            VStack(spacing: 0) {
+                TopBar(wide: geo.size.width >= 760)
+                SectionTabs()
+                NavigationStack {
+                    SectionView(section: app.state.section)
+                        #if os(iOS)
+                        .toolbar(.hidden, for: .navigationBar)
                         #endif
-                    }
+                }
             }
         }
-    }
-
-    /// The main screen, with the sections and the settings, is there at the start on an iPad held upright too.
-    #if DEBUG
-    @State private var columns: NavigationSplitViewVisibility = Look.value("SECTION") != nil ? .automatic : .all
-    #else
-    @State private var columns: NavigationSplitViewVisibility = .all
-    #endif
-
-    /// On a phone nothing is chosen until the user chooses, so the list of sections comes first.
-    #if DEBUG
-    @State private var touched = Look.value("SECTION") != nil
-    #else
-    @State private var touched = false
-    #endif
-
-    private var section: Binding<String?> {
-        Binding(get: { touched || !narrow ? app.state.section : nil }, set: { now in
-            if let s = now {
-                touched = true
-                app.store.setSection(s)
-            } else {
-                touched = false
-            }
-        })
-    }
-
-    private var narrow: Bool {
-        #if os(iOS)
-        return UIDevice.current.userInterfaceIdiom == .phone
-        #else
-        return false
-        #endif
+        .background(Color.page.ignoresSafeArea())
     }
 
     private var dialogShown: Binding<Bool> {
@@ -160,11 +102,11 @@ struct BootView: View {
                     app.store.clearBootError()
                     app.store.start()
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(.main)
             } else {
                 ProgressView()
                 Text("Starting WarehouseCube…")
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.faded)
             }
         }
         .frame(maxWidth: 448)
@@ -217,6 +159,7 @@ struct DialogView: View {
         .frame(minWidth: 720, idealWidth: 900, minHeight: 520, idealHeight: 680)
         #endif
         .modifier(WideSheet())
+        .themed()
         .overlay(alignment: .bottom) { ToastStack() }
         .alert(app.state.confirm?.title ?? "", isPresented: asking, presenting: app.state.confirm) { question in
             Button("Cancel", role: .cancel) { app.store.answer(false) }
@@ -262,18 +205,19 @@ struct ToastStack: View {
                         .foregroundStyle(tone(t.kind).color)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(t.title)
-                            .font(.subheadline.weight(.medium))
+                            .font(.smMedium)
                         if let d = t.description, !d.isEmpty {
                             Text(d)
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
+                                .font(.xs)
+                                .foregroundStyle(Color.faded)
                         }
                     }
                     Spacer(minLength: 0)
                 }
                 .padding(12)
                 .frame(maxWidth: 420)
-                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
+                .background(Color.popover, in: RoundedRectangle(cornerRadius: 6))
+                .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Color.line).allowsHitTesting(false))
                 .shadow(radius: 6, y: 2)
                 .onTapGesture { app.dismiss(t) }
                 .accessibilityElement(children: .combine)
@@ -291,78 +235,5 @@ struct ToastStack: View {
         case "info": return .INFO
         default: return .NEUTRAL
         }
-    }
-}
-
-/// Saving, from every section.
-struct SaveToolbar: ToolbarContent {
-    @EnvironmentObject private var app: AppModel
-
-    var body: some ToolbarContent {
-        ToolbarItem(placement: .primaryAction) {
-            Button {
-                app.store.saveProject()
-            } label: {
-                Label(app.state.dirty ? "Save changes" : "Save", systemImage: app.state.dirty ? "square.and.arrow.down.fill" : "square.and.arrow.down")
-            }
-        }
-    }
-}
-
-/// What is done with the load as a file, and nothing else.
-struct FileMenu: View {
-    @EnvironmentObject private var app: AppModel
-
-    var body: some View {
-        Menu {
-            Button { app.store.newProjectAction() } label: { Label("New load", systemImage: "plus") }
-            Button { app.store.openProject(nil) } label: { Label("Open…", systemImage: "folder") }
-            if !app.state.recent.isEmpty() {
-                Menu {
-                    ForEach(Array(app.state.recent.a.enumerated()), id: \.offset) { item in
-                        Button(Docs.str(item.element, "name", Docs.str(item.element, "path", ""))) {
-                            if let path = Docs.str(item.element, "path") {
-                                app.store.openProject(path)
-                            }
-                        }
-                    }
-                } label: {
-                    Label("Recent", systemImage: "clock")
-                }
-            }
-            Divider()
-            Button { app.store.saveProject() } label: { Label("Save", systemImage: "square.and.arrow.down") }
-            Button { app.store.saveProject(true) } label: { Label("Save as…", systemImage: "square.and.arrow.down.on.square") }
-        } label: {
-            Label("File", systemImage: "folder")
-        }
-    }
-}
-
-/// The settings of the app, on the main screen under the sections.
-struct SettingsRows: View {
-    @EnvironmentObject private var app: AppModel
-
-    var body: some View {
-        Picker(selection: Binding(get: { app.state.theme }, set: { app.store.setTheme($0) })) {
-            Text("System").tag("system")
-            Text("Light").tag("light")
-            Text("Dark").tag("dark")
-        } label: {
-            Label("Appearance", systemImage: "circle.lefthalf.filled")
-        }
-        .pickerStyle(.menu)
-        Picker(selection: Binding(get: { app.lengthUnit }, set: { app.store.setUnits($0, app.weightUnit) })) {
-            ForEach(Storage.LENGTH_UNITS.a, id: \.self) { Text($0).tag($0) }
-        } label: {
-            Label("Length", systemImage: "ruler")
-        }
-        .pickerStyle(.menu)
-        Picker(selection: Binding(get: { app.weightUnit }, set: { app.store.setUnits(app.lengthUnit, $0) })) {
-            ForEach(Storage.WEIGHT_UNITS.a, id: \.self) { Text($0).tag($0) }
-        } label: {
-            Label("Weight", systemImage: "scalemass")
-        }
-        .pickerStyle(.menu)
     }
 }

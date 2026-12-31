@@ -124,8 +124,8 @@ private struct ViewerTools: View {
                 if feed.paint == nil {
                     HStack(spacing: 4) {
                         Text("Colour by")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
+                            .font(.xs)
+                            .foregroundStyle(Color.faded)
                         ViewerColourChoice()
                     }
                     .padding(.leading, 6)
@@ -152,7 +152,7 @@ private struct ViewerTools: View {
             Button("Reset camera") { stage.look("iso") }
         } label: {
             Image(systemName: "view.3d")
-                .font(.body.weight(.medium))
+                .font(.mdMedium)
                 .frame(width: ViewerSize.press, height: ViewerSize.press)
                 .contentShape(Rectangle())
         }
@@ -173,11 +173,11 @@ private struct ViewerTools: View {
             stage.look(v.key)
         } label: {
             Text(v.label)
-                .font(.subheadline.weight(on ? .semibold : .regular))
-                .foregroundStyle(on ? Color.accentColor : Color.primary)
+                .font(.geist(14, on ? .semibold : .regular))
+                .foregroundStyle(on ? Color.brand : Color.ink)
                 .padding(.horizontal, 8)
                 .frame(minWidth: ViewerSize.press, minHeight: ViewerSize.press)
-                .background(Color.accentColor.opacity(on ? 0.18 : 0.001), in: RoundedRectangle(cornerRadius: 7))
+                .background(Color.brand.opacity(on ? 0.18 : 0.001), in: RoundedRectangle(cornerRadius: 6))
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -231,7 +231,7 @@ private struct ViewerColourChoice: View {
                 Text(item.element.label).tag(item.element.key)
             }
         }
-        .pickerStyle(.menu)
+        .selectBox()
         .labelsHidden()
         .fixedSize()
         .frame(minHeight: ViewerSize.press)
@@ -249,7 +249,7 @@ private struct ViewerOptions: View {
             VStack(alignment: .leading, spacing: 14) {
                 HStack {
                     Text("Display options")
-                        .font(.headline)
+                        .font(.heading)
                     Spacer()
                     Button("Done", action: close)
                         .frame(minHeight: ViewerSize.press)
@@ -277,8 +277,8 @@ private struct ViewerOptions: View {
 
     private func heading(_ words: String) -> some View {
         Text(words)
-            .font(.subheadline.weight(.semibold))
-            .foregroundStyle(.secondary)
+            .font(.smMedium)
+            .foregroundStyle(Color.faded)
             .accessibilityAddTraits(.isHeader)
     }
 
@@ -317,22 +317,22 @@ private struct ViewerLayers: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text("Layer by layer")
-                .font(.subheadline.weight(.semibold))
+                .font(.smMedium)
                 .accessibilityAddTraits(.isHeader)
             Text("Show the load from the floor up to a height.")
-                .font(.caption)
-                .foregroundStyle(.secondary)
+                .font(.xs)
+                .foregroundStyle(Color.faded)
             if let l: ViewerModel.Layers = calmly({ try stage.model.layers() }) {
                 ViewerSlider(label: "Layer by layer", value: l.value, low: 1, high: l.max, spoken: l.level + ", " + l.what) { now in
                     stage.pickTier(Double(now))
                 }
                 .disabled(!l.enabled)
                 Text(l.what)
-                    .font(.caption)
+                    .font(.xs)
                 Text(l.level)
-                    .font(.caption)
+                    .font(.xs)
                     .monospacedDigit()
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.faded)
             }
         }
         .fixedSize(horizontal: false, vertical: true)

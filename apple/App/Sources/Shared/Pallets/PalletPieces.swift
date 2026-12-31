@@ -169,9 +169,9 @@ struct PalletButton: View {
 
     var body: some View {
         if look == .main {
-            button.buttonStyle(.borderedProminent)
+            button.buttonStyle(.main)
         } else {
-            button.buttonStyle(.bordered)
+            button.buttonStyle(.outline)
         }
     }
 
@@ -214,8 +214,8 @@ struct PalletCheck: View {
     var body: some View {
         Button(action: toggle) {
             Image(systemName: on ? "checkmark.square.fill" : "square")
-                .font(.title3)
-                .foregroundStyle(on ? Color.accentColor : Color.secondary)
+                .font(.lgMedium)
+                .foregroundStyle(on ? Color.brand : Color.faded)
                 .frame(minWidth: PalletCheck.side, minHeight: PalletCheck.side)
                 .contentShape(Rectangle())
         }
@@ -246,7 +246,7 @@ struct PalletChoice: View {
                 Text(o.label).tag(o.value)
             }
         }
-        .pickerStyle(.menu)
+        .selectBox()
         .labelsHidden()
         #if os(iOS)
         .frame(minHeight: 44)
@@ -324,8 +324,8 @@ struct PalletErrorNote: View {
 struct PalletSafetyNote: View {
     var body: some View {
         Text(PalletsLogic.SAFETY_NOTE)
-            .font(.caption)
-            .foregroundStyle(.secondary)
+            .font(.xs)
+            .foregroundStyle(Color.faded)
             .fixedSize(horizontal: false, vertical: true)
     }
 }

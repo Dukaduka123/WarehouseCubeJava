@@ -26,10 +26,10 @@ struct ViewerIconButton: View {
     var body: some View {
         Button(action: action) {
             Image(systemName: symbol)
-                .font(.body.weight(.medium))
-                .foregroundStyle(prominent ? Color.white : (on ? Color.accentColor : Color.primary))
+                .font(.mdMedium)
+                .foregroundStyle(prominent ? Color.white : (on ? Color.brand : Color.ink))
                 .frame(minWidth: ViewerSize.press, minHeight: ViewerSize.press)
-                .background(ground, in: RoundedRectangle(cornerRadius: 7))
+                .background(ground, in: RoundedRectangle(cornerRadius: 6))
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -41,9 +41,9 @@ struct ViewerIconButton: View {
 
     private var ground: Color {
         if prominent {
-            return Color.accentColor
+            return Color.brand
         }
-        return on ? Color.accentColor.opacity(0.18) : Color.primary.opacity(0.001)
+        return on ? Color.brand.opacity(0.18) : Color.ink.opacity(0.001)
     }
 }
 
@@ -61,8 +61,8 @@ extension View {
     func viewerCard(_ padding: CGFloat = 10) -> some View {
         self
             .padding(padding)
-            .background(Color.card.opacity(0.92), in: RoundedRectangle(cornerRadius: 10))
-            .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Color.primary.opacity(0.12)))
+            .background(Color.card.opacity(0.92), in: RoundedRectangle(cornerRadius: 5))
+            .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(Color.ink.opacity(0.12)))
     }
 }
 
@@ -146,7 +146,7 @@ struct ViewerTags: View {
         }
         let ink: Color = dark ? Color(hex: "#f1f5f9") : Color(hex: "#0f1722")
         let paper: Color = dark ? Color(hex: "#1b2430") : Color.white
-        let face: Font = tag.strong ? Font.caption.weight(.semibold) : Font.caption2.weight(.medium)
+        let face: Font = tag.strong ? Font.xsMedium : Font.xxsMedium
         let words: Text = Text(tag.text).font(face).foregroundColor(ink)
         let text: GraphicsContext.ResolvedText = g.resolve(words)
         let size: CGSize = text.measure(in: CGSize(width: 600, height: 100))
@@ -181,9 +181,9 @@ struct ViewerCount: View {
                 Text(words)
             }
         }
-        .font(.caption2)
+        .font(.xxs)
         .monospacedDigit()
-        .foregroundStyle(.secondary)
+        .foregroundStyle(Color.faded)
         .padding(.horizontal, 6)
         .padding(.vertical, 2)
         .background(Color.card.opacity(0.8), in: RoundedRectangle(cornerRadius: 5))
@@ -207,7 +207,7 @@ struct ViewerLegend: View {
                     fold(legend.title, open)
                 } else {
                     Text(legend.title)
-                        .font(.caption.weight(.semibold))
+                        .font(.xsMedium)
                 }
                 if open {
                     ViewerFitScroll(limit) { rows(legend) }
@@ -226,13 +226,13 @@ struct ViewerLegend: View {
         } label: {
             HStack(spacing: 8) {
                 Text(title)
-                    .font(.caption.weight(.semibold))
+                    .font(.xsMedium)
                 if open {
                     Spacer(minLength: 8)
                 }
                 Text(open ? "Hide" : "Show")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .font(.xs)
+                    .foregroundStyle(Color.faded)
             }
             .frame(minHeight: ViewerSize.press - 12)
             .contentShape(Rectangle())
@@ -249,8 +249,8 @@ struct ViewerLegend: View {
             }
             if let note = legend.note {
                 Text(note)
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
+                    .font(.xxs)
+                    .foregroundStyle(Color.faded)
                     .padding(.top, 4)
             }
         }
@@ -281,7 +281,7 @@ struct ViewerLegend: View {
         HStack(spacing: 8) {
             RoundedRectangle(cornerRadius: 3)
                 .fill(Color(hex: r.color).opacity(r.glass ? 0.5 : 1))
-                .overlay(RoundedRectangle(cornerRadius: 3).strokeBorder(Color.primary.opacity(r.now ? 0.8 : 0.25), lineWidth: r.now ? 2 : 1))
+                .overlay(RoundedRectangle(cornerRadius: 3).strokeBorder(Color.ink.opacity(r.now ? 0.8 : 0.25), lineWidth: r.now ? 2 : 1))
                 .frame(width: 14, height: 14)
             Text(r.label)
                 .strikethrough(r.off)
@@ -294,9 +294,9 @@ struct ViewerLegend: View {
             }
             Text(r.count)
                 .monospacedDigit()
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color.faded)
         }
-        .font(.caption)
+        .font(.xs)
         .opacity(r.off ? 0.55 : 1)
     }
 }
@@ -312,13 +312,13 @@ struct ViewerInspector: View {
             HStack(alignment: .top) {
                 VStack(alignment: .leading, spacing: 1) {
                     Text(card.step)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .font(.xs)
+                        .foregroundStyle(Color.faded)
                     Text(card.title)
-                        .font(.headline)
+                        .font(.heading)
                     if !card.name.isEmpty {
                         Text(card.name)
-                            .font(.subheadline)
+                            .font(.sm)
                     }
                 }
                 Spacer(minLength: 4)
@@ -335,24 +335,24 @@ struct ViewerInspector: View {
         VStack(alignment: .leading, spacing: 8) {
             if !card.description.isEmpty {
                 Text(card.description)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .font(.xs)
+                    .foregroundStyle(Color.faded)
             }
             FactList(card.rows.a.enumerated().map { FactItem($0.offset, $0.element.label, $0.element.value) })
             Text("Stacking and handling")
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(.secondary)
+                .font(.xsMedium)
+                .foregroundStyle(Color.faded)
                 .accessibilityAddTraits(.isHeader)
             if card.free {
                 Text("No restrictions")
-                    .font(.subheadline)
+                    .font(.sm)
             }
             ForEach(Array(card.chips.a.enumerated()), id: \.offset) { item in
                 Pill(item.element.text, item.element.warning ? .WARNING : .NEUTRAL)
             }
             if !card.handling.isEmpty {
                 Text(card.handling)
-                    .font(.subheadline)
+                    .font(.sm)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)

@@ -29,7 +29,7 @@ private struct FreightNothing: View {
                 #endif
                 importButton
                 Button("Enter freight by hand") { FreightOpening.addLine(app.store) }
-                    .buttonStyle(.bordered)
+                    .buttonStyle(.outline)
             }
             .controlSize(.large)
         }
@@ -42,9 +42,9 @@ private struct FreightNothing: View {
             Label("Import a manifest", systemImage: "square.and.arrow.down")
         }
         #if os(iOS)
-        button.buttonStyle(.bordered)
+        button.buttonStyle(.outline)
         #else
-        button.buttonStyle(.borderedProminent)
+        button.buttonStyle(.main)
         #endif
     }
 }
@@ -193,7 +193,7 @@ private struct FreightStatusView: View {
                     .frame(minHeight: FreightMetrics.touch - 12)
             }
         }
-        .buttonStyle(.bordered)
+        .buttonStyle(.outline)
     }
 
     @ViewBuilder private var problems: some View {
@@ -243,7 +243,7 @@ private struct FreightStatusView: View {
                 Text(f.label).tag(f.key)
             }
         }
-        .pickerStyle(.menu)
+        .selectBox()
         .labelsHidden()
         .fixedSize()
         .frame(minHeight: FreightMetrics.touch)
@@ -256,8 +256,8 @@ private struct FreightStatusView: View {
             }
             Text("A line is Packed when all its boxes are packed. Sizes, weights and handling rules of the freight are edited in the freight list.")
         }
-        .font(.caption)
-        .foregroundStyle(.secondary)
+        .font(.xs)
+        .foregroundStyle(Color.faded)
     }
 }
 
@@ -300,8 +300,8 @@ private struct FreightMarkBar: View {
                 FreightCheck(on: all, label: "Select all shown") { pickAll(!all) }
                     .disabled(!any)
                 Text(FreightStatusModel.pickedText(chosen.size()))
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .font(.sm)
+                    .foregroundStyle(Color.faded)
                 if app.state.whBusy {
                     ProgressView()
                         .controlSize(.small)
@@ -313,11 +313,11 @@ private struct FreightMarkBar: View {
                 Button { mark("packed") } label: {
                     Text("Mark Packed").frame(minHeight: FreightMetrics.touch - 12)
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(.main)
                 Button { mark("in_packing") } label: {
                     Text("Mark In Packing").frame(minHeight: FreightMetrics.touch - 12)
                 }
-                .buttonStyle(.bordered)
+                .buttonStyle(.outline)
             }
             .disabled(!FreightLogic.canMark(chosen.size(), app.state.whBusy))
         }
@@ -348,8 +348,8 @@ private struct FreightStatusTable: View {
         LazyVStack(alignment: .leading, spacing: 0) {
             if rows.isEmpty {
                 Text("Nothing matches.")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .font(.sm)
+                    .foregroundStyle(Color.faded)
                     .padding(20)
                     .frame(maxWidth: .infinity)
             } else if wide {
@@ -363,7 +363,7 @@ private struct FreightStatusTable: View {
                 }
             }
         }
-        .background(Color.card, in: RoundedRectangle(cornerRadius: 12))
+        .panel()
     }
 
     @ViewBuilder private func one(_ row: FreightStatusRow) -> some View {
@@ -434,8 +434,8 @@ private struct FreightStatusHead: View {
             }
         }
         .id(byLines)
-        .font(.caption.weight(.medium))
-        .foregroundStyle(.secondary)
+        .font(.xsMedium)
+        .foregroundStyle(Color.faded)
         .padding(.horizontal, 10)
         .frame(minHeight: 32)
         .accessibilityHidden(true)
@@ -459,10 +459,10 @@ private struct FreightStatusWideRow: View {
                 }
             }
         }
-        .font(.subheadline)
+        .font(.sm)
         .padding(.horizontal, 10)
         .frame(minHeight: FreightMetrics.tableRow + 6)
-        .background(on ? Color.accentColor.opacity(0.08) : Color.clear)
+        .background(on ? Color.brand.opacity(0.08) : Color.clear)
     }
 
     @ViewBuilder private func cell(_ i: Int) -> some View {
@@ -507,13 +507,13 @@ private struct FreightStatusCard: View {
             .padding(.vertical, 10)
         }
         .padding(.horizontal, 10)
-        .background(on ? Color.accentColor.opacity(0.08) : Color.clear)
+        .background(on ? Color.brand.opacity(0.08) : Color.clear)
     }
 
     private func titleRow(_ title: String, _ status: String) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
             Text(title)
-                .font(.subheadline.weight(.semibold))
+                .font(.smMedium)
             Spacer(minLength: 4)
             Pill(status, PackingPill.tone(row.status))
                 .fixedSize()
@@ -522,15 +522,15 @@ private struct FreightStatusCard: View {
 
     private func quiet(_ words: String) -> some View {
         Text(words)
-            .font(.caption)
-            .foregroundStyle(.secondary)
+            .font(.xs)
+            .foregroundStyle(Color.faded)
             .fixedSize(horizontal: false, vertical: true)
     }
 
     @ViewBuilder private var lineBody: some View {
         titleRow(row.text(2), row.text(8))
         if !row.text(3).isEmpty {
-            Text(row.text(3)).font(.subheadline)
+            Text(row.text(3)).font(.sm)
         }
         quiet("Order " + row.text(0) + " · Line " + row.text(1) + " · Destination " + row.text(10))
         HStack(spacing: 8) {
@@ -538,13 +538,13 @@ private struct FreightStatusCard: View {
             FreightPackedField(row: row).frame(width: 84)
             Text("of " + row.text(4))
         }
-        .font(.subheadline)
+        .font(.sm)
         quiet("Remaining " + row.text(6) + " · On pallets " + row.text(7) + " · Pallets " + row.text(9))
     }
 
     @ViewBuilder private var orderBody: some View {
         titleRow(row.text(0), row.text(6))
-        Text("Packed " + row.text(3) + " of " + row.text(2)).font(.subheadline)
+        Text("Packed " + row.text(3) + " of " + row.text(2)).font(.sm)
         quiet("Lines " + row.text(1) + " · Remaining " + row.text(4) + " · On pallets " + row.text(5))
         quiet("Pallets " + row.text(7) + " · Destination " + row.text(8))
     }
@@ -567,7 +567,7 @@ private struct FreightPackedField: View {
     var body: some View {
         TextField("0", text: $text)
             .focused($focused)
-            .textFieldStyle(.roundedBorder)
+            .textFieldStyle(ThemeField())
             .freightKeyboard(true)
             .multilineTextAlignment(.trailing)
             .monospacedDigit()

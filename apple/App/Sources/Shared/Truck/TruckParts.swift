@@ -83,9 +83,9 @@ struct TruckWideButton: View {
 
     var body: some View {
         if prominent {
-            button.buttonStyle(.borderedProminent)
+            button.buttonStyle(.main)
         } else {
-            button.buttonStyle(.bordered)
+            button.buttonStyle(.outline)
         }
     }
 
@@ -116,8 +116,8 @@ struct TruckNote: View {
 
     var body: some View {
         Text(words)
-            .font(.caption)
-            .foregroundStyle(.secondary)
+            .font(.xs)
+            .foregroundStyle(Color.faded)
             .fixedSize(horizontal: false, vertical: true)
     }
 }
@@ -128,7 +128,7 @@ struct TruckRadio: View {
 
     var body: some View {
         Image(systemName: on ? "largecircle.fill.circle" : "circle")
-            .foregroundStyle(on ? Color.accentColor : Color.secondary)
+            .foregroundStyle(on ? Color.brand : Color.faded)
             .accessibilityHidden(true)
     }
 }
@@ -186,8 +186,8 @@ struct TruckNumberField: View {
                 input
                 if !unit.isEmpty {
                     Text(unit)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .font(.xs)
+                        .foregroundStyle(Color.faded)
                         .accessibilityHidden(true)
                 }
             }
@@ -197,7 +197,7 @@ struct TruckNumberField: View {
     private var input: some View {
         TextField(placeholder ?? field.placeholder ?? "", text: typing)
             .focused($focused)
-            .textFieldStyle(.roundedBorder)
+            .textFieldStyle(ThemeField())
             .monospacedDigit()
             #if os(iOS)
             .keyboardType(.numbersAndPunctuation)

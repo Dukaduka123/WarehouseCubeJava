@@ -6,6 +6,10 @@ import WarehouseCubeKit
 struct WarehouseCubeApp: App {
     @StateObject private var app = AppModel()
 
+    init() {
+        Theme.start()
+    }
+
     var body: some Scene {
         #if os(macOS)
         // one window: the program holds one project

@@ -102,13 +102,13 @@ struct FreightCell: View {
 
     @ViewBuilder private var field: some View {
         if bordered {
-            TextField(col.placeholder ?? "", text: $text).textFieldStyle(.roundedBorder)
+            TextField(col.placeholder ?? "", text: $text).textFieldStyle(ThemeField())
         } else {
             TextField(col.placeholder ?? "", text: $text)
                 .textFieldStyle(.plain)
                 .padding(.horizontal, 4)
                 .padding(.vertical, 4)
-                .background(Color.accentColor.opacity(0.08), in: RoundedRectangle(cornerRadius: 5))
+                .background(Color.brand.opacity(0.08), in: RoundedRectangle(cornerRadius: 5))
         }
     }
 
@@ -212,12 +212,12 @@ struct FreightSelect: View {
                 Text(label).lineLimit(1)
                 Image(systemName: "chevron.up.chevron.down")
                     .imageScale(.small)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.faded)
             }
             .frame(minHeight: FreightMetrics.touch, alignment: .leading)
             .contentShape(Rectangle())
         }
-        .foregroundStyle(.primary)
+        .foregroundStyle(Color.ink)
         .accessibilityLabel(col.label)
         .accessibilityValue(label)
     }

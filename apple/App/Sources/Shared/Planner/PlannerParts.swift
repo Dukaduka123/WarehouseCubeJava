@@ -56,7 +56,7 @@ struct PlannerSection<Content: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text(title)
-                .font(.headline)
+                .font(.heading)
                 .accessibilityAddTraits(.isHeader)
             content
         }
@@ -115,8 +115,8 @@ struct PlannerWhError: View {
 struct PlannerSafetyNote: View {
     var body: some View {
         Text(PalletsLogic.SAFETY_NOTE)
-            .font(.caption)
-            .foregroundStyle(.secondary)
+            .font(.xs)
+            .foregroundStyle(Color.faded)
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -133,15 +133,15 @@ struct PlannerChoice: View {
         Button(action: action) {
             HStack(alignment: .top, spacing: 10) {
                 Image(systemName: chosen ? "largecircle.fill.circle" : "circle")
-                    .foregroundStyle(chosen ? Color.accentColor : Color.secondary)
+                    .foregroundStyle(chosen ? Color.brand : Color.faded)
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title)
-                        .font(.subheadline.weight(.medium))
+                        .font(.smMedium)
                     if let w = words {
                         Text(w)
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
+                            .font(.xs)
+                            .foregroundStyle(Color.faded)
                     }
                 }
                 .multilineTextAlignment(.leading)
@@ -150,10 +150,10 @@ struct PlannerChoice: View {
             }
             .padding(10)
             .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-            .background(chosen ? Color.accentColor.opacity(0.10) : Color.clear, in: RoundedRectangle(cornerRadius: 10))
+            .background(chosen ? Color.brand.opacity(0.10) : Color.clear, in: RoundedRectangle(cornerRadius: 5))
             .overlay {
-                RoundedRectangle(cornerRadius: 10)
-                    .strokeBorder(chosen ? Color.accentColor : Color.secondary.opacity(0.3))
+                RoundedRectangle(cornerRadius: 5)
+                    .strokeBorder(chosen ? Color.brand : Color.line)
             }
             .contentShape(Rectangle())
         }
@@ -191,8 +191,8 @@ struct PlannerUnitField: View {
             HStack(spacing: 6) {
                 field
                 Text(unit)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .font(.xs)
+                    .foregroundStyle(Color.faded)
                     .accessibilityHidden(true)
             }
         }
@@ -202,7 +202,7 @@ struct PlannerUnitField: View {
         TextField(name, text: $text)
             .labelsHidden()
             .focused($focused)
-            .textFieldStyle(.roundedBorder)
+            .textFieldStyle(ThemeField())
             .multilineTextAlignment(.trailing)
             .monospacedDigit()
             #if os(iOS)

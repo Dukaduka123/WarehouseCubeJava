@@ -23,7 +23,7 @@ struct LoadingPalletCard: View {
                     } label: {
                         Label("Show it in the trailer", systemImage: "cube.transparent")
                     }
-                    .buttonStyle(.bordered)
+                    .buttonStyle(.outline)
                 }
             }
         } else {
@@ -33,23 +33,23 @@ struct LoadingPalletCard: View {
 
     @ViewBuilder private func heading(_ current: PyDict) -> some View {
         Text(calm("") { try seq.panelHead(current) })
-            .font(.subheadline.weight(.medium))
-            .foregroundStyle(.secondary)
+            .font(.smMedium)
+            .foregroundStyle(Color.faded)
         Text(Docs.str(current, "label", ""))
-            .font(.system(.largeTitle, design: .rounded).weight(.heavy))
+            .font(.geist(36, .medium))
             .lineLimit(2)
             .minimumScaleFactor(0.5)
             .textSelection(.enabled)
         if let riding: String = calmly({ try LoadingLogic.ridingText(seq, current) }) {
             Text(riding)
-                .font(.headline)
+                .font(.heading)
         }
         Text(calm("") { try WhLabels.positionText(current, app.lengthUnit) })
-            .font(.title3.weight(.semibold))
+            .font(.lgMedium)
             .fixedSize(horizontal: false, vertical: true)
             .padding(10)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color.accentColor.opacity(0.12), in: RoundedRectangle(cornerRadius: 10))
+            .background(Color.brand.opacity(0.12), in: RoundedRectangle(cornerRadius: 5))
     }
 
     private func lines(_ current: PyDict) -> some View {
@@ -63,7 +63,7 @@ struct LoadingPalletCard: View {
                 Text(later)
             }
         }
-        .font(.subheadline)
+        .font(.sm)
         .fixedSize(horizontal: false, vertical: true)
     }
 
@@ -86,11 +86,11 @@ struct LoadingConfirmButton: View {
             }
             Button(action: confirm) {
                 Label(calm("") { try seq.confirmText() }, systemImage: "checkmark")
-                    .font(.headline)
+                    .font(.heading)
                     .multilineTextAlignment(.leading)
                     .frame(maxWidth: .infinity, minHeight: 44)
             }
-            .buttonStyle(.borderedProminent)
+            .buttonStyle(.main)
             .disabled(calm(true) { try LoadingLogic.confirmDisabled(seq, app.state.whBusy) })
         }
     }
@@ -118,7 +118,7 @@ struct LoadingSaidLine: View {
     var body: some View {
         let tone: Tone = said.done ? .SUCCESS : .DANGER
         return Label(said.words, systemImage: tone.symbol)
-            .font(.subheadline)
+            .font(.sm)
             .foregroundStyle(tone.color)
             .fixedSize(horizontal: false, vertical: true)
     }
@@ -143,12 +143,12 @@ struct LoadingConfirmCard: View {
             }
             HStack(spacing: 8) {
                 Image(systemName: "barcode.viewfinder")
-                    .font(.title2)
-                    .foregroundStyle(.secondary)
+                    .font(.xlMedium)
+                    .foregroundStyle(Color.faded)
                     .accessibilityHidden(true)
                 field
                 Button("Confirm", action: scanned)
-                    .buttonStyle(.bordered)
+                    .buttonStyle(.outline)
                     .controlSize(.large)
                     .disabled(calm(true) { try LoadingLogic.scanDisabled(text, app.state.whBusy) })
             }
@@ -156,8 +156,8 @@ struct LoadingConfirmCard: View {
                 LoadingConfirmButton(seq: seq, at: $at, said: $said)
             }
             Text(LoadingLogic.CONFIRM_NOTE)
-                .font(.caption)
-                .foregroundStyle(.secondary)
+                .font(.xs)
+                .foregroundStyle(Color.faded)
         }
         .onAppear {
             #if os(macOS)
@@ -169,8 +169,8 @@ struct LoadingConfirmCard: View {
     private var field: some View {
         TextField("Scan or type the pallet label", text: $text)
             .focused($focused)
-            .textFieldStyle(.roundedBorder)
-            .font(.title3)
+            .textFieldStyle(ThemeField())
+            .font(.lgMedium)
             .autocorrectionDisabled()
             #if os(iOS)
             .textInputAutocapitalization(.characters)
@@ -232,10 +232,10 @@ struct LoadingElsewhereCard: View {
                     editor(e, current)
                 } else {
                     Button("Record the actual position…") { open(current, label) }
-                        .buttonStyle(.bordered)
+                        .buttonStyle(.outline)
                 }
                 Button("Cannot load it: report an exception", role: .destructive) { report(label) }
-                    .buttonStyle(.borderless)
+                    .buttonStyle(.words)
                     .frame(minHeight: 32)
             }
         }
@@ -251,7 +251,7 @@ struct LoadingElsewhereCard: View {
             }
         }
         Toggle("Turned a quarter (its width along the trailer)", isOn: rotated)
-            .font(.subheadline)
+            .font(.sm)
         Labeled("Stands on") {
             Picker("Stands on", selection: on) {
                 ForEach(Array(floor.enumerated()), id: \.element.value) { item in
@@ -259,14 +259,14 @@ struct LoadingElsewhereCard: View {
                 }
             }
             .labelsHidden()
-            .pickerStyle(.menu)
+            .selectBox()
         }
         PlannerFlow(spacing: 8) {
             Button(calm("") { try LoadingLogic.elsewhereText(current) }) { record(e.label) }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(.main)
                 .disabled(LoadingLogic.elsewhereDisabled(typed(e), app.state.whBusy))
             Button("Cancel") { entry = nil }
-                .buttonStyle(.bordered)
+                .buttonStyle(.outline)
         }
     }
 
@@ -332,7 +332,7 @@ struct LoadingMistakeCard: View {
                     Label(words, systemImage: "arrow.uturn.backward")
                         .multilineTextAlignment(.leading)
                 }
-                .buttonStyle(.bordered)
+                .buttonStyle(.outline)
             }
         }
     }

@@ -29,6 +29,7 @@ struct PalletsScreen: View {
         HStack(spacing: 0) {
             PalletListColumn(wide: wide)
                 .frame(maxWidth: wide ? 340 : .infinity)
+                .background(Color.card)
             if wide {
                 Divider()
                 PalletSlot()
@@ -41,6 +42,8 @@ struct PalletsScreen: View {
                 .navigationTitle(app.state.palletLabel ?? "Pallet")
                 #if os(iOS)
                 .navigationBarTitleDisplayMode(.inline)
+                // the section itself has none: its name stands in the row of sections
+                .toolbar(.visible, for: .navigationBar)
                 #endif
         }
     }
@@ -144,11 +147,11 @@ struct PalletListColumn: View {
     private func head(_ all: PyList, _ chosen: JList<String>) -> some View {
         Card {
             Text(calm("") { try PalletsModel.countText(app.state.wh) })
-                .font(.caption)
-                .foregroundStyle(.secondary)
+                .font(.xs)
+                .foregroundStyle(Color.faded)
             HStack(spacing: 8) {
                 TextField("Label (empty: generate one)", text: $newLabel)
-                    .textFieldStyle(.roundedBorder)
+                    .textFieldStyle(ThemeField())
                     .palletLabelKeys()
                     .onSubmit { create() }
                     .accessibilityLabel("Label of the new pallet")
@@ -159,8 +162,8 @@ struct PalletListColumn: View {
             actions(all, chosen)
             if chosen.size() > 0 {
                 Text(Format.plural(chosen.size(), "pallet") + " ticked")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .font(.xs)
+                    .foregroundStyle(Color.faded)
             }
         }
     }
@@ -213,10 +216,10 @@ struct PalletListColumn: View {
         return VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 8) {
                 Image(systemName: "magnifyingglass")
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.faded)
                     .accessibilityHidden(true)
                 TextField("Scan or type a pallet label, SKU or order", text: $query)
-                    .textFieldStyle(.roundedBorder)
+                    .textFieldStyle(ThemeField())
                     .palletLabelKeys()
                     .onSubmit { scan() }
                     .accessibilityLabel("Find a pallet")
@@ -225,7 +228,7 @@ struct PalletListColumn: View {
                         query = ""
                     } label: {
                         Image(systemName: "xmark.circle.fill")
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Color.faded)
                             .frame(minWidth: 32, minHeight: 44)
                             .contentShape(Rectangle())
                     }
@@ -252,15 +255,15 @@ struct PalletListColumn: View {
         DisclosureGroup("Simulated picking", isExpanded: $simulating) {
             VStack(alignment: .leading, spacing: 8) {
                 Text(PalletsLogic.SIMULATE_WORDS)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .font(.xs)
+                    .foregroundStyle(Color.faded)
                     .fixedSize(horizontal: false, vertical: true)
                 PalletFlow {
                     Text("Seed")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .font(.xs)
+                        .foregroundStyle(Color.faded)
                     TextField("Seed", text: $seed)
-                        .textFieldStyle(.roundedBorder)
+                        .textFieldStyle(ThemeField())
                         .palletNumberKeys()
                         .frame(width: 72)
                     PalletButton("Simulate", "dice") {
@@ -278,7 +281,7 @@ struct PalletListColumn: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.top, 8)
         }
-        .font(.subheadline)
+        .font(.sm)
     }
 
     // ------------------------------------------------------------------ the rows
@@ -290,8 +293,8 @@ struct PalletListColumn: View {
             }
         } else if rows.isEmpty {
             Text("No pallet matches.")
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .font(.sm)
+                .foregroundStyle(Color.faded)
                 .padding(.vertical, 24)
                 .frame(maxWidth: .infinity)
         }
@@ -324,8 +327,8 @@ struct PalletRow: View {
                     Spacer(minLength: 0)
                     if chevron {
                         Image(systemName: "chevron.right")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
+                            .font(.xs)
+                            .foregroundStyle(Color.faded)
                             .accessibilityHidden(true)
                     }
                 }
@@ -335,11 +338,11 @@ struct PalletRow: View {
             .accessibilityAddTraits(selected ? .isSelected : [])
         }
         .padding(8)
-        .background(Color.card, in: RoundedRectangle(cornerRadius: 10))
+        .panel()
         .overlay {
             if selected {
-                RoundedRectangle(cornerRadius: 10)
-                    .strokeBorder(Color.accentColor, lineWidth: 2)
+                RoundedRectangle(cornerRadius: 5)
+                    .strokeBorder(Color.brand, lineWidth: 2)
             }
         }
     }
@@ -349,15 +352,15 @@ struct PalletRow: View {
         let statuses: JList<PalletsLogic.PillText> = calm(JList<PalletsLogic.PillText>()) { try PalletsLogic.statusPills(view) }
         return VStack(alignment: .leading, spacing: 4) {
             Text(label)
-                .font(.subheadline.weight(.semibold))
+                .font(.smMedium)
                 .lineLimit(1)
             if !marks.isEmpty() {
                 PalletPills(marks)
             }
             PalletPills(statuses)
             Text(calm("") { try PalletsModel.rowSummary(view, lengthUnit) })
-                .font(.caption)
-                .foregroundStyle(.secondary)
+                .font(.xs)
+                .foregroundStyle(Color.faded)
                 .lineLimit(2)
                 .multilineTextAlignment(.leading)
         }

@@ -46,7 +46,7 @@ struct FreightEditor: View {
                     HStack(alignment: .firstTextBaseline, spacing: 8) {
                         FreightStateSign(line: line)
                         Text(FreightRows.messages(line.problems))
-                            .font(.subheadline)
+                            .font(.sm)
                     }
                 }
             }
@@ -77,6 +77,7 @@ struct FreightEditor: View {
             }
         }
         .formStyle(.grouped)
+        .listGround()
     }
 
     private func scanTitle(_ line: FreightLine) -> String {
@@ -106,7 +107,7 @@ private struct FreightEditorField: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(col.label)
                     if let words = col.title {
-                        Text(words).font(.caption).foregroundStyle(.secondary)
+                        Text(words).font(.xs).foregroundStyle(Color.faded)
                     }
                     problem
                 }
@@ -160,8 +161,8 @@ private struct FreightEditorField: View {
     @ViewBuilder private var problem: some View {
         if let w = words {
             Text(w)
-                .font(.caption)
-                .foregroundStyle(invalid ? Tone.DANGER.color : Color.secondary)
+                .font(.xs)
+                .foregroundStyle(invalid ? Tone.DANGER.color : Color.faded)
         }
     }
 }

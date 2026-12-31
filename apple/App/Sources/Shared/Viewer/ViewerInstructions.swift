@@ -89,9 +89,9 @@ struct ViewerSequence: View {
 
     private var words: some View {
         Text(text)
-            .font(.caption)
+            .font(.xs)
             .monospacedDigit()
-            .foregroundStyle(.secondary)
+            .foregroundStyle(Color.faded)
             .frame(minWidth: 144, alignment: .leading)
     }
 
@@ -133,8 +133,8 @@ struct ViewerInstructions: View {
             }
         } else {
             Text(CenterLogic.NOTHING_TO_STEP)
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .font(.sm)
+                .foregroundStyle(Color.faded)
         }
     }
 
@@ -159,7 +159,7 @@ struct ViewerInstructions: View {
 
     private func stepText(_ i: CenterLogic.Instructions) -> some View {
         Text(i.stepText)
-            .font(.headline)
+            .font(.heading)
             .monospacedDigit()
             .fixedSize()
     }
@@ -171,7 +171,7 @@ struct ViewerInstructions: View {
             Label("Print", systemImage: "printer")
                 .frame(minHeight: ViewerSize.press - 14)
         }
-        .buttonStyle(.bordered)
+        .buttonStyle(.outline)
         .fixedSize()
     }
 
@@ -180,18 +180,18 @@ struct ViewerInstructions: View {
             HStack(spacing: 8) {
                 RoundedRectangle(cornerRadius: 3)
                     .fill(Color(hex: WarehouseCubeKit.Colors.HIGHLIGHT))
-                    .overlay(RoundedRectangle(cornerRadius: 3).strokeBorder(Color.primary.opacity(0.6)))
+                    .overlay(RoundedRectangle(cornerRadius: 3).strokeBorder(Color.ink.opacity(0.6)))
                     .frame(width: 14, height: 14)
                     .accessibilityHidden(true)
                 Text(i.product)
-                    .font(.subheadline.weight(.semibold))
+                    .font(.smMedium)
                 Text(i.unit)
-                    .font(.caption)
+                    .font(.xs)
                     .monospacedDigit()
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.faded)
             }
             Text(i.text)
-                .font(.body)
+                .font(.md)
             ForEach(Array(i.notes.a.enumerated()), id: \.offset) { item in
                 note(item.element, .WARNING)
             }
@@ -205,7 +205,7 @@ struct ViewerInstructions: View {
 
     private func note(_ words: String, _ tone: Tone) -> some View {
         Label(words, systemImage: tone.symbol)
-            .font(.subheadline)
+            .font(.sm)
             .foregroundStyle(tone.color)
     }
 

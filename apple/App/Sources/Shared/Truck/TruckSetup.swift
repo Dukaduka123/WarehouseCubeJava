@@ -43,11 +43,11 @@ struct TruckStep<Content: View>: View {
     var body: some View {
         Card {
             HStack(spacing: 8) {
-                Image(systemName: done ? "checkmark.circle.fill" : String(number) + ".circle")
-                    .foregroundStyle(done ? Tone.SUCCESS.color : Color.secondary)
+                Image(systemName: done ? "checkmark.circle.fill" : String(number) + ".circle.fill")
+                    .foregroundStyle(done ? Tone.SUCCESS.color : Color.brand)
                 Text(title)
             }
-            .font(.headline)
+            .font(.heading)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(TruckLogic.stepText(number, done) + ": " + title)
             .accessibilityAddTraits(.isHeader)
@@ -76,8 +76,8 @@ struct TruckStepOne: View {
         TruckStep(1, "Truck", calm(false) { try TruckModel.truckStepDone(app.state) }) {
             if trucks.isEmpty() {
                 Text("Choose the truck or trailer you are loading.")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .font(.sm)
+                    .foregroundStyle(Color.faded)
                 TruckWideButton(title: "Add truck", symbol: "plus", prominent: true) { app.store.openDialog("addTruck") }
             } else {
                 list(trucks)
@@ -141,7 +141,8 @@ struct TruckRow: View {
             menu
         }
         .padding(.leading, 10)
-        .background(current ? Color.accentColor.opacity(0.12) : Color.clear, in: RoundedRectangle(cornerRadius: 8))
+        .background(current ? Color.brand.opacity(0.12) : Color.clear, in: RoundedRectangle(cornerRadius: 6))
+        .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(current ? Color.brand : Color.line).allowsHitTesting(false))
     }
 
     private var choose: some View {
@@ -151,14 +152,14 @@ struct TruckRow: View {
             HStack(spacing: 8) {
                 TruckRadio(on: current)
                 Text(Docs.str(truck, "name", ""))
-                    .font(.subheadline.weight(.medium))
+                    .font(.smMedium)
                     .multilineTextAlignment(.leading)
                 Spacer(minLength: 0)
                 if multi {
                     Text(TruckLogic.positionText(index))
-                        .font(.caption)
+                        .font(.xs)
                         .monospacedDigit()
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color.faded)
                 }
             }
             .frame(minHeight: TruckSize.touch)
@@ -184,7 +185,8 @@ struct TruckRow: View {
             Divider()
             Button(role: .destructive) { app.store.removeTruck(id) } label: { Label("Remove", systemImage: "trash") }
         } label: {
-            Image(systemName: "ellipsis.circle")
+            Image(systemName: "ellipsis")
+                .foregroundStyle(Color.ink)
                 .frame(minWidth: TruckSize.touch, minHeight: TruckSize.touch)
                 .contentShape(Rectangle())
         }
@@ -206,10 +208,10 @@ struct TruckSummary: View {
             Toggle("Verified dimensions", isOn: truckBinding(Docs.bool(truck, "verified")) { on in
                 app.store.updateTruck(Docs.with(truck, "verified", on))
             })
-            .font(.subheadline)
+            .font(.sm)
             if TruckLogic.showsUnverifiedNotice(truck) {
                 Label(TruckModel.unverifiedNotice(truck), systemImage: Tone.WARNING.symbol)
-                    .font(.caption)
+                    .font(.xs)
                     .foregroundStyle(Tone.WARNING.color)
             }
             TruckWideButton(title: "Edit truck", symbol: "pencil") {
@@ -217,7 +219,7 @@ struct TruckSummary: View {
             }
         }
         .padding(12)
-        .background(Color.page, in: RoundedRectangle(cornerRadius: 10))
+        .panel()
     }
 
     private var facts: [FactItem] {
@@ -280,7 +282,7 @@ struct TruckStepTwo: View {
     private var template: some View {
         HStack(spacing: 12) {
             Text("Download template:")
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color.faded)
             Button("Excel") { app.store.downloadTemplate("xlsx") }
                 .frame(minWidth: TruckSize.touch, minHeight: TruckSize.touch)
                 .accessibilityLabel("Download template, Excel")
@@ -288,8 +290,8 @@ struct TruckStepTwo: View {
                 .frame(minWidth: TruckSize.touch, minHeight: TruckSize.touch)
                 .accessibilityLabel("Download template, CSV")
         }
-        .font(.subheadline)
-        .buttonStyle(.borderless)
+        .font(.sm)
+        .buttonStyle(.words)
     }
 
     private func summary(_ figures: TruckFreightFigures) -> some View {
@@ -297,8 +299,8 @@ struct TruckStepTwo: View {
         return VStack(alignment: .leading, spacing: 10) {
             if let file = TruckModel.importInfoText(info) {
                 Label(file, systemImage: "doc.text")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .font(.xs)
+                    .foregroundStyle(Color.faded)
                     .lineLimit(2)
             }
             FactList(figures.facts)
@@ -307,13 +309,13 @@ struct TruckStepTwo: View {
                 Pill(TruckModel.attentionText(figures.attention), TruckLogic.attentionTone(figures.errors))
                 if figures.errors > 0 {
                     Text(TruckModel.errorsText(figures.errors))
-                        .font(.caption)
+                        .font(.xs)
                         .foregroundStyle(Tone.DANGER.color)
                 }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(12)
-        .background(Color.page, in: RoundedRectangle(cornerRadius: 10))
+        .panel()
     }
 }

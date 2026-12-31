@@ -23,8 +23,8 @@ struct TruckStructuresCard: View {
             TruckNote("Freight is never placed inside these.")
             if items.isEmpty {
                 Text(TruckLogic.NO_STRUCTURES)
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .font(.sm)
+                    .foregroundStyle(Color.faded)
             }
             ForEach(items) { item in
                 TruckStructureRow(form: form, id: item.id, structure: item.structure, kinds: kinds)
@@ -61,18 +61,18 @@ struct TruckStructureRow: View {
                 Toggle("Freight may stand on it", isOn: truckBinding(Docs.bool(structure, "bears_load")) { on in
                     form.patchStructure(id, TruckModel.bearsPatch(structure, on))
                 })
-                .font(.subheadline)
+                .font(.sm)
             }
             if TruckLogic.showsLoadLimit(structure) {
                 number(TruckLogic.STRUCTURE_LOAD)
                 Toggle("It is part of the floor", isOn: truckBinding(Docs.bool(structure, "is_floor")) { on in
                     form.patchStructure(id, Docs.of("is_floor", on))
                 })
-                .font(.subheadline)
+                .font(.sm)
             }
         }
         .padding(12)
-        .background(Color.page, in: RoundedRectangle(cornerRadius: 10))
+        .panel()
     }
 
     private var info: Structures.Kind? {
@@ -93,7 +93,7 @@ struct TruckStructureRow: View {
                         .frame(minWidth: TruckSize.touch, minHeight: TruckSize.touch)
                         .contentShape(Rectangle())
                 }
-                .buttonStyle(.borderless)
+                .buttonStyle(.words)
                 .accessibilityLabel("Remove this structure")
             }
             if let note = info?.note, !note.isEmpty {
@@ -114,7 +114,7 @@ struct TruckStructureRow: View {
     private var name: some View {
         Labeled("Name (optional)") {
             TextField(info?.label ?? "", text: nameText)
-                .textFieldStyle(.roundedBorder)
+                .textFieldStyle(ThemeField())
                 .submitLabel(.done)
                 .accessibilityLabel("Name (optional)")
         }

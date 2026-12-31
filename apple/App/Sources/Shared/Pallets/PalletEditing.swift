@@ -69,7 +69,7 @@ struct PalletMeasure: View {
                     .padding(.top, 10)
             } label: {
                 Text("Measured size, weight and stacking")
-                    .font(.headline)
+                    .font(.heading)
             }
         }
         .onChange(of: PalletsModel.measureOpen(view)) { now in open = now }
@@ -122,7 +122,7 @@ struct PalletMeasure: View {
                 patch { try PalletsLogic.stackablePatch(choice) }
             }
             Toggle("May stand on another pallet", isOn: mayTop)
-                .font(.subheadline)
+                .font(.sm)
         }
     }
 
@@ -149,8 +149,8 @@ struct PalletContents: View {
         Card("Contents") {
             if rows.isEmpty {
                 Text(PalletsLogic.NO_CONTENTS)
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .font(.sm)
+                    .foregroundStyle(Color.faded)
             }
             ForEach(Array(rows.enumerated()), id: \.offset) { item in
                 row(item.element, locked)
@@ -192,10 +192,10 @@ struct PalletContentWords: View {
         VStack(alignment: .leading, spacing: 2) {
             HStack(alignment: .firstTextBaseline) {
                 Text(sku.isEmpty ? "–" : sku)
-                    .font(.subheadline.weight(.semibold))
+                    .font(.smMedium)
                 Spacer(minLength: 8)
                 Text(boxes)
-                    .font(.subheadline)
+                    .font(.sm)
                     .monospacedDigit()
             }
             if !name.isEmpty {
@@ -205,8 +205,8 @@ struct PalletContentWords: View {
             Text("Order " + calm("–") { try PalletsModel.orderCell(content) })
             Text(size)
         }
-        .font(.caption)
-        .foregroundStyle(.secondary)
+        .font(.xs)
+        .foregroundStyle(Color.faded)
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
     }
@@ -246,7 +246,7 @@ struct PalletMove: View {
         let to: String = target.isEmpty || others.contains(target) ? target : ""
         PalletFlow {
             TextField("Boxes to move", text: $typed)
-                .textFieldStyle(.roundedBorder)
+                .textFieldStyle(ThemeField())
                 .palletNumberKeys()
                 .frame(width: 80)
                 .onSubmit { move(to) }
@@ -282,8 +282,8 @@ struct PalletAdd: View {
         let free: JList<PalletsModel.Free> = cache.free(app.state.project)
         if free.isEmpty() {
             Text(PalletsLogic.NOTHING_FREE)
-                .font(.caption)
-                .foregroundStyle(.secondary)
+                .font(.xs)
+                .foregroundStyle(Color.faded)
         } else {
             form(free)
         }
@@ -299,7 +299,7 @@ struct PalletAdd: View {
             }
             HStack(spacing: 8) {
                 TextField("Boxes", text: $typed)
-                    .textFieldStyle(.roundedBorder)
+                    .textFieldStyle(ThemeField())
                     .palletNumberKeys()
                     .frame(width: 96)
                     .onSubmit { add(free) }
@@ -343,6 +343,7 @@ struct PalletFreightPicker: View {
                 }
                 .buttonStyle(.plain)
             }
+            .listGround()
             .searchable(text: $query)
             .navigationTitle("Freight to add")
             #if os(iOS)

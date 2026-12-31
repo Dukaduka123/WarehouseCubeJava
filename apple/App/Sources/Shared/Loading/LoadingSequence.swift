@@ -10,7 +10,7 @@ struct LoadingProgress: View {
         let real: Int = Swift.max(1, calm(1) { try seq.realSteps() })
         return VStack(alignment: .leading, spacing: 6) {
             Text(calm("") { try LoadingLogic.progressText(seq) })
-                .font(.subheadline.weight(.medium))
+                .font(.smMedium)
                 .monospacedDigit()
             ProgressView(value: Swift.min(1.0, Double(done) / Double(real)))
                 .accessibilityHidden(true)
@@ -41,7 +41,7 @@ struct LoadingSteps: View {
             LoadingStepRow(seq: seq, unit: u, number: number)
                 .padding(8)
                 .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
-                .background(chosen ? Color.accentColor.opacity(0.14) : Color.clear, in: RoundedRectangle(cornerRadius: 8))
+                .background(chosen ? Color.brand.opacity(0.14) : Color.clear, in: RoundedRectangle(cornerRadius: 6))
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -61,19 +61,19 @@ struct LoadingStepRow: View {
             VStack(alignment: .leading, spacing: 3) {
                 PlannerFlow(spacing: 6) {
                     Text(calm("") { try seq.stepTitle(unit) })
-                        .font(.subheadline.bold())
+                        .font(.smMedium)
                     if loaded {
                         Text("loaded")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
+                            .font(.xs)
+                            .foregroundStyle(Color.faded)
                     }
                     ForEach(Array(pills.enumerated()), id: \.offset) { item in
                         Pill(item.element.text, item.element.tone)
                     }
                 }
                 Text(calm("") { try seq.stepLine(unit) })
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .font(.xs)
+                    .foregroundStyle(Color.faded)
             }
             .multilineTextAlignment(.leading)
         }
@@ -86,15 +86,15 @@ struct LoadingStepRow: View {
     @ViewBuilder private func mark(_ loaded: Bool) -> some View {
         if loaded {
             Image(systemName: "checkmark.circle.fill")
-                .font(.title3)
+                .font(.lgMedium)
                 .foregroundStyle(Tone.SUCCESS.color)
                 .frame(minWidth: 28)
                 .accessibilityHidden(true)
         } else {
             Text(String(number))
-                .font(.subheadline.weight(.medium))
+                .font(.smMedium)
                 .monospacedDigit()
-                .foregroundStyle(unit === seq.next() ? Color.accentColor : Color.secondary)
+                .foregroundStyle(unit === seq.next() ? Color.brand : Color.faded)
                 .frame(minWidth: 28, minHeight: 24)
         }
     }
@@ -120,7 +120,7 @@ struct LoadingStepper: View {
             }
             HStack {
                 Text(shownText)
-                    .font(.subheadline)
+                    .font(.sm)
                     .monospacedDigit()
                 Spacer(minLength: 8)
                 Button("As loaded now") { at = nil }
@@ -158,7 +158,7 @@ struct LoadingStepper: View {
                 .frame(width: side, height: side)
                 .contentShape(Rectangle())
         }
-        .buttonStyle(.borderless)
+        .buttonStyle(.words)
         .disabled(off)
         .help(name)
         .accessibilityLabel(name)

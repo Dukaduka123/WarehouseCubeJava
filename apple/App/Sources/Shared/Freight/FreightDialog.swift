@@ -88,8 +88,8 @@ struct FreightDialog: View {
 
     private var outdated: some View {
         Text(FreightLogic.OUTDATED_NOTE)
-            .font(.caption)
-            .foregroundStyle(.secondary)
+            .font(.xs)
+            .foregroundStyle(Color.faded)
     }
 
     // ------------------------------------------------------------------ over the lines
@@ -98,10 +98,10 @@ struct FreightDialog: View {
         VStack(alignment: .leading, spacing: 10) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(calm("") { try FreightRows.summary(all, app.lengthUnit, app.weightUnit) })
-                    .font(.subheadline)
+                    .font(.sm)
                 Text(FreightRows.unitsNote(app.lengthUnit, app.weightUnit))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .font(.xs)
+                    .foregroundStyle(Color.faded)
             }
             if wide {
                 HStack(spacing: 10) {
@@ -141,7 +141,7 @@ struct FreightDialog: View {
                 Text(f.label).tag(f.key)
             }
         }
-        .pickerStyle(.menu)
+        .selectBox()
         .labelsHidden()
         .fixedSize()
         .frame(minHeight: FreightMetrics.touch)
@@ -163,8 +163,8 @@ struct FreightDialog: View {
 
     private func shownNote(_ all: JList<PyDict>, _ shown: FreightListRows) -> some View {
         Text(FreightRows.shownText(shown.rows.count, all.size()))
-            .font(.caption)
-            .foregroundStyle(.secondary)
+            .font(.xs)
+            .foregroundStyle(Color.faded)
     }
 
     /// What the headers of the table do, for the list.
@@ -203,15 +203,15 @@ struct FreightDialog: View {
         Button { add(wide) } label: {
             Label("Add row", systemImage: "plus").frame(minHeight: FreightMetrics.touch - 12)
         }
-        .buttonStyle(.bordered)
+        .buttonStyle(.outline)
         Button { app.store.chooseImportFile() } label: {
             Label("Import another file", systemImage: "square.and.arrow.down").frame(minHeight: FreightMetrics.touch - 12)
         }
-        .buttonStyle(.bordered)
+        .buttonStyle(.outline)
         Button(role: .destructive) { clear(all) } label: {
             Label("Clear all", systemImage: "trash").frame(minHeight: FreightMetrics.touch - 12)
         }
-        .buttonStyle(.bordered)
+        .buttonStyle(.outline)
         .disabled(all.isEmpty())
     }
 
@@ -250,8 +250,8 @@ struct FreightDialog: View {
             Section {
                 if shown.rows.isEmpty {
                     Text(FreightLogic.emptyText(all))
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .font(.sm)
+                        .foregroundStyle(Color.faded)
                 }
                 ForEach(shown.rows) { row in
                     NavigationLink(value: row.lineId) {
@@ -267,6 +267,7 @@ struct FreightDialog: View {
                 }
             }
         }
+        .listGround()
     }
 }
 
@@ -280,16 +281,16 @@ private struct FreightListRow: View {
         VStack(alignment: .leading, spacing: 3) {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 FreightStateSign(line: line)
-                Text(title).font(.subheadline.weight(.semibold))
+                Text(title).font(.smMedium)
             }
             Text(facts)
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .font(.sm)
+                .foregroundStyle(Color.faded)
                 .monospacedDigit()
             if !line.state.isEmpty {
                 Text(FreightRows.messages(line.problems))
-                    .font(.caption)
-                    .foregroundStyle(line.state == "error" ? Tone.DANGER.color : Color.secondary)
+                    .font(.xs)
+                    .foregroundStyle(line.state == "error" ? Tone.DANGER.color : Color.faded)
                     .lineLimit(3)
                     .accessibilityHidden(true)
             }

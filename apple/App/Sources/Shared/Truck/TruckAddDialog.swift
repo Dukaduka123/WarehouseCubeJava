@@ -9,8 +9,8 @@ struct AddTruckDialog: View {
         NavigationStack {
             Page {
                 Text("Pick the equipment you are loading. Every value can be changed afterwards.")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .font(.sm)
+                    .foregroundStyle(Color.faded)
                 TruckWideButton(title: "Custom truck: enter my own dimensions", symbol: "pencil.and.outline") {
                     app.store.openDialog("editTruck", "new")
                 }
@@ -33,7 +33,7 @@ struct AddTruckDialog: View {
 
     private func heading(_ words: String, _ symbol: String) -> some View {
         Label(words, systemImage: symbol)
-            .font(.headline)
+            .font(.heading)
             .accessibilityAddTraits(.isHeader)
     }
 
@@ -104,7 +104,7 @@ struct TruckTemplateCard: View {
                         .frame(minWidth: TruckSize.touch, minHeight: TruckSize.touch)
                         .contentShape(Rectangle())
                 }
-                .buttonStyle(.borderless)
+                .buttonStyle(.words)
                 .accessibilityLabel("Delete saved truck " + label)
             }
         }
@@ -113,7 +113,7 @@ struct TruckTemplateCard: View {
     private var words: some View {
         VStack(alignment: .leading, spacing: 3) {
             Text(label)
-                .font(.subheadline.weight(.medium))
+                .font(.smMedium)
                 .padding(.trailing, delete == nil ? 0 : 32)
             Group {
                 Text(calm("") { try TruckModel.dimsText(truck ?? PyDict(), lengthUnit) })
@@ -122,14 +122,14 @@ struct TruckTemplateCard: View {
                     Text(n)
                 }
             }
-            .font(.caption)
+            .font(.xs)
             .monospacedDigit()
-            .foregroundStyle(.secondary)
+            .foregroundStyle(Color.faded)
         }
         .multilineTextAlignment(.leading)
         .frame(maxWidth: .infinity, minHeight: 72, alignment: .topLeading)
         .padding(12)
-        .background(Color.card, in: RoundedRectangle(cornerRadius: 10))
+        .panel()
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
     }

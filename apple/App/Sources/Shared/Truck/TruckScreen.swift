@@ -59,19 +59,35 @@ struct TruckScreen: View {
                     setup(false).frame(width: 320)
                     Divider()
                 }
+                if layout != .narrow {
+                    rail(leftButton(layout))
+                    Divider()
+                }
                 middle(layout)
+                if layout != .narrow {
+                    Divider()
+                    rail(rightButton(layout))
+                }
                 if rightShown(layout) {
                     Divider()
                     results.frame(width: 340)
                 }
             }
         }
-        .toolbar {
-            if layout != .narrow {
-                ToolbarItem(placement: .primaryAction) { leftButton(layout) }
-                ToolbarItem(placement: .primaryAction) { rightButton(layout) }
-            }
+    }
+
+    /// The strip beside the 3D view with the button that opens and closes the panel next to it.
+    private func rail<B: View>(_ button: B) -> some View {
+        VStack(spacing: 0) {
+            button
+                .labelStyle(.iconOnly)
+                .buttonStyle(.plain)
+                .foregroundStyle(Color.faded)
+                .frame(width: TruckSize.touch, height: TruckSize.touch)
+            Spacer(minLength: 0)
         }
+        .frame(width: TruckSize.touch)
+        .background(Color.card)
     }
 
     private var parts: some View {
@@ -105,13 +121,13 @@ struct TruckScreen: View {
     private func setup(_ compact: Bool) -> some View {
         TruckSetupPanel(compact: compact, advanced: $advanced)
             .frame(maxHeight: .infinity)
-            .background(Color.page)
+            .sidePanel()
     }
 
     private var results: some View {
         TruckResultsPanel(showView: { part = .view })
             .frame(maxHeight: .infinity)
-            .background(Color.page)
+            .sidePanel()
     }
 
     // ---- the side panels

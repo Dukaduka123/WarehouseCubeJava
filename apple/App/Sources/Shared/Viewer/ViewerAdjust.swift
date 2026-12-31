@@ -78,8 +78,8 @@ struct ViewerAdjust: View {
                         unit(u, model)
                     } else {
                         Text(v.hint)
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
+                            .font(.sm)
+                            .foregroundStyle(Color.faded)
                     }
                     locks(v)
                     problems(v)
@@ -115,7 +115,7 @@ struct ViewerAdjust: View {
     private func state(_ v: AdjustModel.View) -> some View {
         HStack(spacing: 8) {
             Text("Manual adjustment")
-                .font(.subheadline.weight(.semibold))
+                .font(.smMedium)
             Pill(v.status, v.valid ? .SUCCESS : .DANGER)
             if v.checking {
                 ProgressView()
@@ -141,7 +141,7 @@ struct ViewerAdjust: View {
                 Label("Re-optimize the rest", systemImage: "arrow.triangle.2.circlepath")
                     .frame(minHeight: ViewerSize.press - 14)
             }
-            .buttonStyle(.borderedProminent)
+            .buttonStyle(.main)
             .disabled(!v.canReoptimize)
             .help(v.reoptimizeTip)
             .accessibilityHint(v.reoptimizeTip)
@@ -154,15 +154,15 @@ struct ViewerAdjust: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 8) {
                 Text(u.name)
-                    .font(.subheadline.weight(.semibold))
+                    .font(.smMedium)
                     .lineLimit(1)
                 Text(u.step)
-                    .font(.caption)
+                    .font(.xs)
                     .monospacedDigit()
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.faded)
                 if u.locked {
                     Label("Locked", systemImage: "lock.fill")
-                        .font(.caption)
+                        .font(.xs)
                 }
             }
             ViewThatFits(in: .horizontal) {
@@ -217,7 +217,7 @@ struct ViewerAdjust: View {
         return Labeled(name) {
             HStack(spacing: 4) {
                 TextField(name, text: text)
-                    .textFieldStyle(.roundedBorder)
+                    .textFieldStyle(ThemeField())
                     #if os(iOS)
                     .keyboardType(.numbersAndPunctuation)
                     #endif
@@ -226,8 +226,8 @@ struct ViewerAdjust: View {
                     .accessibilityLabel(name)
                     .accessibilityHint(field.lengthUnit)
                 Text(field.lengthUnit)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .font(.xs)
+                    .foregroundStyle(Color.faded)
                     .accessibilityHidden(true)
             }
         }
@@ -249,7 +249,7 @@ struct ViewerAdjust: View {
                 Text(item.element).tag(item.offset)
             }
         }
-        .pickerStyle(.menu)
+        .selectBox()
         .labelsHidden()
         .frame(minHeight: ViewerSize.press)
         .disabled(!u.canTurn)
@@ -262,7 +262,7 @@ struct ViewerAdjust: View {
             Label(u.lockLabel, systemImage: u.locked ? "lock.open" : "lock")
                 .frame(minHeight: ViewerSize.press - 14)
         }
-        .buttonStyle(.bordered)
+        .buttonStyle(.outline)
         .disabled(!u.canLock)
     }
 
@@ -273,7 +273,7 @@ struct ViewerAdjust: View {
             Label("Remove from plan", systemImage: "trash")
                 .frame(minHeight: ViewerSize.press - 14)
         }
-        .buttonStyle(.bordered)
+        .buttonStyle(.outline)
         .disabled(u.frozen)
     }
 
@@ -303,7 +303,7 @@ struct ViewerAdjust: View {
             ViewerIconButton(symbol: ViewerAdjust.symbol(m), label: m.label, tip: m.tip) {
                 holder.act { model in try model.move(m) }
             }
-            .overlay(RoundedRectangle(cornerRadius: 7).strokeBorder(Color.primary.opacity(0.2)).allowsHitTesting(false))
+            .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Color.ink.opacity(0.2)).allowsHitTesting(false))
         } else {
             Color.clear
                 .frame(width: ViewerSize.press, height: ViewerSize.press)
@@ -331,7 +331,7 @@ struct ViewerAdjust: View {
                 Text(item.element.label).tag(item.element.cm)
             }
         }
-        .pickerStyle(.menu)
+        .selectBox()
         .labelsHidden()
         .fixedSize()
         .frame(minHeight: ViewerSize.press)
@@ -354,12 +354,12 @@ struct ViewerAdjust: View {
             }
             .disabled(!v.canUnlockAll)
             Text(v.lockedText)
-                .font(.caption)
+                .font(.xs)
                 .monospacedDigit()
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color.faded)
         }
-        .buttonStyle(.borderless)
-        .font(.subheadline)
+        .buttonStyle(.words)
+        .font(.sm)
     }
 
     @ViewBuilder private func problems(_ v: AdjustModel.View) -> some View {

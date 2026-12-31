@@ -199,7 +199,7 @@ struct TruckEditorDialog: View {
         TruckStructuresCard(form: form)
         Card("Note") {
             TextField("Note", text: text("note"), axis: .vertical)
-                .textFieldStyle(.roundedBorder)
+                .textFieldStyle(ThemeField())
                 .lineLimit(2...6)
         }
         if !form.problems.isEmpty() {
@@ -221,13 +221,13 @@ struct TruckEditorDialog: View {
         Card {
             Labeled("Name", problem: nameProblem) {
                 TextField("Name", text: text("name"))
-                    .textFieldStyle(.roundedBorder)
+                    .textFieldStyle(ThemeField())
                     .submitLabel(.done)
             }
             Toggle(isOn: truckBinding(Docs.bool(draft, "verified")) { on in form.patch(Docs.of("verified", on)) }) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Verified dimensions")
-                        .font(.subheadline)
+                        .font(.sm)
                     TruckNote("(measured on this equipment)")
                 }
             }
@@ -252,7 +252,7 @@ struct TruckEditorDialog: View {
         if let words = nameProblem ?? firstProblem {
             bar(Label(words, systemImage: Tone.DANGER.symbol).foregroundStyle(Tone.DANGER.color))
         } else if let volume = TruckLogic.editorVolumeText(form.volume, form.problems, app.lengthUnit) {
-            bar(Text(volume).monospacedDigit().foregroundStyle(.secondary))
+            bar(Text(volume).monospacedDigit().foregroundStyle(Color.faded))
         }
     }
 
@@ -264,12 +264,12 @@ struct TruckEditorDialog: View {
         VStack(spacing: 0) {
             Divider()
             words
-                .font(.caption)
+                .font(.xs)
                 .lineLimit(2)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 16)
                 .padding(.vertical, 8)
         }
-        .background(.bar)
+        .background(Color.card)
     }
 }

@@ -60,7 +60,7 @@ struct TruckCenter: View {
         if panel.outdated {
             Callout(.WARNING, CenterLogic.OUTDATED_TITLE, [CenterLogic.OUTDATED_TEXT]) {
                 Button(CenterLogic.OUTDATED_BUTTON) { app.store.optimize() }
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(.main)
                     .disabled(!panel.canOptimize)
             }
             .padding(8)
@@ -100,7 +100,7 @@ struct TruckCenter: View {
     private var stamp: some View {
         VStack {
             Text(CenterLogic.OUTDATED_STAMP)
-                .font(.title3.weight(.bold))
+                .font(.lgMedium)
                 .foregroundStyle(Tone.WARNING.color)
                 .padding(.horizontal, 14)
                 .padding(.vertical, 6)
@@ -161,8 +161,8 @@ struct TruckCenter: View {
         VStack(alignment: .leading, spacing: 10) {
             modes(panel)
             Text(panel.mode == "instructions" ? CenterLogic.VIEWING_ONLY : panel.loadedText)
-                .font(.caption)
-                .foregroundStyle(.secondary)
+                .font(.xs)
+                .foregroundStyle(Color.faded)
                 .monospacedDigit()
             if panel.mode == "instructions" {
                 ViewerInstructions(plan: plan, placements: panel.placements)
@@ -260,18 +260,18 @@ private struct ViewerTruckTabs: View {
                 Text(t.label)
                     .fontWeight(t.selected ? .semibold : .regular)
                 Text(t.share)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.faded)
                 if t.invalid {
                     Image(systemName: Tone.DANGER.symbol)
                         .foregroundStyle(Tone.DANGER.color)
                         .accessibilityLabel("Invalid plan")
                 }
             }
-            .font(.subheadline)
+            .font(.sm)
             .monospacedDigit()
             .padding(.horizontal, 12)
             .frame(minHeight: ViewerSize.press)
-            .background(Color.accentColor.opacity(t.selected ? 0.16 : 0.001), in: RoundedRectangle(cornerRadius: 8))
+            .background(Color.brand.opacity(t.selected ? 0.16 : 0.001), in: RoundedRectangle(cornerRadius: 6))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -290,7 +290,7 @@ private struct ViewerHint: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(hint.title)
-                .font(.subheadline.weight(.semibold))
+                .font(.smMedium)
             if narrow {
                 VStack(alignment: .leading, spacing: 6) { steps }
             } else {
@@ -301,7 +301,7 @@ private struct ViewerHint: View {
                     Label("Optimize Load", systemImage: "sparkles")
                         .frame(minHeight: ViewerSize.press - 14)
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(.main)
             }
         }
         .viewerCard(14)
@@ -316,12 +316,12 @@ private struct ViewerHint: View {
     private func step(_ one: CenterLogic.HintStep) -> some View {
         HStack(spacing: 6) {
             Image(systemName: one.done ? "checkmark.circle.fill" : "\(one.number).circle")
-                .foregroundStyle(one.done ? Tone.SUCCESS.color : Color.primary)
+                .foregroundStyle(one.done ? Tone.SUCCESS.color : Color.ink)
             Text(one.text)
                 .strikethrough(one.done)
-                .foregroundStyle(one.done ? Color.secondary : Color.primary)
+                .foregroundStyle(one.done ? Color.faded : Color.ink)
         }
-        .font(.subheadline)
+        .font(.sm)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(one.number). \(one.text)")
         .accessibilityValue(one.done ? "Done" : "To do")

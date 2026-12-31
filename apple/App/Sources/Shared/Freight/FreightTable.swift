@@ -32,8 +32,8 @@ struct FreightTable: View {
                     Divider()
                     if rows.isEmpty {
                         Text(empty)
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
+                            .font(.sm)
+                            .foregroundStyle(Color.faded)
                             .frame(width: Swift.max(200, room.size.width - 40), height: 120)
                         Spacer(minLength: 0)
                     } else {
@@ -124,7 +124,7 @@ private struct FreightTableHead: View {
             Spacer(minLength: 0)
         }
         .padding(.horizontal, FreightTableSizes.edge)
-        .background(Color.secondary.opacity(0.08))
+        .background(Color.quiet)
     }
 
     private func head(_ col: FreightColumns.Column) -> some View {
@@ -141,8 +141,8 @@ private struct FreightTableHead: View {
                         .imageScale(.small)
                 }
             }
-            .font(.caption.weight(.medium))
-            .foregroundStyle(.secondary)
+            .font(.xsMedium)
+            .foregroundStyle(Color.faded)
             .frame(width: FreightTableSizes.width(col), alignment: right ? .trailing : .leading)
             .frame(minHeight: FreightMetrics.touch)
             .contentShape(Rectangle())
@@ -183,7 +183,7 @@ private struct FreightTableRow: View {
                 }
                 Spacer(minLength: 0)
             }
-            .font(.subheadline)
+            .font(.sm)
             .padding(.horizontal, FreightTableSizes.edge)
             .frame(minHeight: FreightMetrics.tableRow)
             .background(line.state == "error" ? Tone.DANGER.wash : Color.clear)
@@ -194,7 +194,7 @@ private struct FreightTableRow: View {
     private func button(_ symbol: String, _ words: String, _ action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: symbol)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color.faded)
                 .frame(width: FreightTableSizes.button, height: FreightMetrics.tableRow)
                 .contentShape(Rectangle())
         }
@@ -234,7 +234,7 @@ private struct FreightTableRow: View {
             Text(shown.isEmpty ? col.placeholder ?? " " : shown)
                 .monospacedDigit()
                 .lineLimit(1)
-                .foregroundStyle(invalid ? Tone.DANGER.color : shown.isEmpty ? Color.secondary : Color.primary)
+                .foregroundStyle(invalid ? Tone.DANGER.color : shown.isEmpty ? Color.faded : Color.ink)
                 .underline(invalid)
                 .padding(.horizontal, 4)
                 .frame(maxWidth: .infinity, minHeight: FreightMetrics.tableRow, alignment: col.numeric() ? .trailing : .leading)

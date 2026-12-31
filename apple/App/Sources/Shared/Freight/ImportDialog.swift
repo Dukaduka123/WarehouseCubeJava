@@ -44,7 +44,7 @@ struct ImportDialog: View {
             HStack(spacing: 8) {
                 ProgressView()
                 Text("Reading " + (wizard.file?.name ?? "the file") + "…")
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.faded)
             }
             .padding(16)
         }
@@ -129,7 +129,7 @@ private struct ImportWork: View {
                         .padding(12)
                 }
                 .frame(width: 290)
-                .background(Color.card, in: RoundedRectangle(cornerRadius: 12))
+                .panel()
                 VStack(alignment: .leading, spacing: 8) {
                     ImportSummary(facts: facts)
                     ImportTable(wizard: wizard, facts: facts)
@@ -144,16 +144,16 @@ private struct ImportWork: View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 12) {
                 Text(Docs.str(facts.preview, "filename", ""))
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .font(.sm)
+                    .foregroundStyle(Color.faded)
                 Card { ImportUnits(wizard: wizard, facts: facts) }
                 ImportMappingCard(wizard: wizard, facts: facts)
                 ImportSummary(facts: facts)
                 ImportUnder(wizard: wizard, facts: facts)
                 if wizard.rows.isEmpty {
                     Text(facts.emptyText)
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .font(.sm)
+                        .foregroundStyle(Color.faded)
                 }
                 ForEach(wizard.rows) { row in
                     ImportCard(wizard: wizard, columns: facts.columns, row: row)
@@ -188,7 +188,7 @@ private struct ImportChoice: View {
                         Text(o.label).tag(o.key)
                     }
                 }
-                .pickerStyle(.menu)
+                .selectBox()
                 .labelsHidden()
                 .frame(minHeight: FreightMetrics.touch)
             }
@@ -228,17 +228,17 @@ private struct ImportUnits: View {
             }
             ForEach(Array(facts.unitNotes.enumerated()), id: \.offset) { item in
                 Text(item.element)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .font(.xs)
+                    .foregroundStyle(Color.faded)
             }
             if let warning = facts.unitWarning {
                 Label(warning, systemImage: Tone.WARNING.symbol)
-                    .font(.caption.weight(.medium))
+                    .font(.xsMedium)
             }
             if wizard.loading {
                 HStack(spacing: 6) {
                     ProgressView().controlSize(.small)
-                    Text("Checking…").font(.caption).foregroundStyle(.secondary)
+                    Text("Checking…").font(.xs).foregroundStyle(Color.faded)
                 }
             }
         }
@@ -254,7 +254,7 @@ private struct ImportMapping: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("Columns")
-                .font(.headline)
+                .font(.heading)
                 .accessibilityAddTraits(.isHeader)
             ImportMappingFields(wizard: wizard, facts: facts)
         }
@@ -274,8 +274,8 @@ private struct ImportMappingCard: View {
                     .padding(.top, 8)
             } label: {
                 Text("Columns")
-                    .font(.headline)
-                    .foregroundStyle(.primary)
+                    .font(.heading)
+                    .foregroundStyle(Color.ink)
                     .frame(minHeight: FreightMetrics.touch)
             }
         }
@@ -293,11 +293,11 @@ private struct ImportMappingFields: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Which column of the file holds what. Suggested from the headers.")
-                .font(.caption)
-                .foregroundStyle(.secondary)
+                .font(.xs)
+                .foregroundStyle(Color.faded)
             ForEach(Array(facts.groups.enumerated()), id: \.offset) { item in
                 Text(item.element.name)
-                    .font(.subheadline.weight(.semibold))
+                    .font(.smMedium)
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 200), spacing: 12, alignment: .topLeading)], alignment: .leading, spacing: 8) {
                     ForEach(Array(item.element.fields.a.enumerated()), id: \.offset) { field in
                         choice(field.element)
@@ -326,7 +326,7 @@ private struct ImportSummary: View {
         if facts.status.ready {
             VStack(alignment: .leading, spacing: 8) {
                 Text(facts.summary.joined(separator: " · "))
-                    .font(.subheadline)
+                    .font(.sm)
                     .monospacedDigit()
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 130), spacing: 6, alignment: .leading)], alignment: .leading, spacing: 6) {
                     ForEach(Array(facts.pills.enumerated()), id: \.offset) { item in
@@ -348,13 +348,13 @@ private struct ImportUnder: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             Toggle("Show only rows with problems", isOn: $wizard.onlyProblems)
-                .font(.subheadline)
+                .font(.sm)
                 .fixedSize(horizontal: false, vertical: true)
             if let words = facts.truncated {
-                Text(words).font(.caption).foregroundStyle(.secondary)
+                Text(words).font(.xs).foregroundStyle(Color.faded)
             }
             ForEach(Array(facts.issues.enumerated()), id: \.offset) { item in
-                Label(item.element, systemImage: Tone.WARNING.symbol).font(.caption)
+                Label(item.element, systemImage: Tone.WARNING.symbol).font(.xs)
             }
         }
     }
@@ -376,10 +376,10 @@ private struct ImportFoot: View {
                     existing
                 }
                 if let words = facts.skipText {
-                    Toggle(words, isOn: $wizard.skipInvalid).font(.subheadline)
+                    Toggle(words, isOn: $wizard.skipInvalid).font(.sm)
                 }
                 if let why = FreightLogic.whyText(facts.status) ?? FreightLogic.mappingText(facts.status), !why.isEmpty {
-                    Label(why, systemImage: Tone.WARNING.symbol).font(.caption)
+                    Label(why, systemImage: Tone.WARNING.symbol).font(.xs)
                 }
                 HStack(spacing: 10) {
                     Spacer(minLength: 0)
@@ -391,7 +391,7 @@ private struct ImportFoot: View {
                     } label: {
                         Text(facts.commitText).frame(minHeight: FreightMetrics.touch - 12)
                     }
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(.main)
                     .disabled(!facts.status.canImport)
                 }
             }
@@ -399,14 +399,14 @@ private struct ImportFoot: View {
             .padding(.bottom, 12)
             .disabled(wizard.committing)
         }
-        .background(.bar)
+        .background(Color.card)
     }
 
     private var existing: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(ImportModel.existingText(facts.existing))
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .font(.sm)
+                .foregroundStyle(Color.faded)
             HStack(spacing: 16) {
                 radio("Replace", false)
                 radio("Add to it / update", true)
@@ -422,7 +422,7 @@ private struct ImportFoot: View {
             wizard.append = adds
         } label: {
             Label(words, systemImage: on ? "largecircle.fill.circle" : "circle")
-                .font(.subheadline)
+                .font(.sm)
                 .frame(minHeight: FreightMetrics.touch)
                 .contentShape(Rectangle())
         }

@@ -21,8 +21,8 @@ struct TruckUnplacedCard: View {
         TruckResultsCard(ResultsModel.unplacedTitle(several), TruckLogic.unplacedPill(total), TruckLogic.unplacedTone(total)) {
             if rows.isEmpty() {
                 Text("No freight was left behind.")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .font(.sm)
+                    .foregroundStyle(Color.faded)
             } else {
                 ForEach(Array(rows.a.prefix(TruckUnplacedCard.FEW)), id: \.key) { row in
                     TruckUnplacedLine(row: row)
@@ -61,24 +61,24 @@ struct TruckUnplacedLine: View {
         VStack(alignment: .leading, spacing: 2) {
             HStack(alignment: .firstTextBaseline) {
                 Text(texts[0])
-                    .font(.subheadline.weight(.medium))
+                    .font(.smMedium)
                 Spacer(minLength: 8)
                 Text(texts[2] + " left")
-                    .font(.subheadline)
+                    .font(.sm)
                     .monospacedDigit()
             }
             if !texts[1].isEmpty {
                 Text(texts[1])
-                    .font(.caption)
+                    .font(.xs)
             }
             Text(texts[3] + " · " + texts[4])
-                .font(.caption)
+                .font(.xs)
                 .monospacedDigit()
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color.faded)
             if !texts[5].isEmpty {
                 Text(texts[5])
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .font(.xs)
+                    .foregroundStyle(Color.faded)
             }
         }
         .accessibilityElement(children: .combine)
@@ -98,6 +98,7 @@ struct TruckUnplacedList: View {
                     TruckUnplacedLine(row: row)
                 }
             }
+            .listGround()
             .navigationTitle(title)
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)

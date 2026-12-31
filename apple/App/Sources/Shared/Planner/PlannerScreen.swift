@@ -89,7 +89,7 @@ struct PlannerScreen: View {
                 DisclosureGroup("Stacking, volume goal, airbags, pallet type", isExpanded: $more) {
                     EmptyView()
                 }
-                .font(.subheadline.weight(.medium))
+                .font(.smMedium)
                 .frame(minHeight: 28)
             }
             if more {
@@ -118,6 +118,7 @@ struct PlannerScreen: View {
                 .padding(12)
         }
         .frame(width: 330)
+        .sidePanel()
     }
 
     @ViewBuilder private var seldom: some View {
@@ -167,15 +168,15 @@ struct PlannerScreen: View {
                     PlannerDoing.leaveFields()
                     PlannerDoing.plan(app.store)
                 }
-                .buttonStyle(.bordered)
+                .buttonStyle(.outline)
                 .disabled(app.state.whJob != nil)
             }
         }
         if calm(false, { try PlannerLogic.bothPlans(load) }) {
             VStack(alignment: .leading, spacing: 6) {
                 Text("Showing")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .font(.xs)
+                    .foregroundStyle(Color.faded)
                 ViewThatFits(in: .horizontal) {
                     HStack(spacing: 8) { choices }
                         .frame(minWidth: 520)

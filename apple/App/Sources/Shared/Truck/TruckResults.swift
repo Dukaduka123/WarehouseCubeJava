@@ -37,7 +37,7 @@ struct TruckResultsPanel: View {
     private func header(_ plan: PyDict?) -> some View {
         HStack(spacing: 8) {
             Text(calm("Results") { try ResultsModel.title(plan) })
-                .font(.headline)
+                .font(.heading)
                 .accessibilityAddTraits(.isHeader)
             Spacer(minLength: 8)
             if plan != nil && app.state.outdated {
@@ -85,7 +85,7 @@ struct TruckResultsCard<Content: View>: View {
         Card {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Text(title)
-                    .font(.headline)
+                    .font(.heading)
                     .accessibilityAddTraits(.isHeader)
                 Spacer(minLength: 8)
                 if let words = state {
@@ -112,7 +112,7 @@ struct TruckUtilizationCard: View {
                 Callout(.DANGER, "INVALID", [TruckLogic.INVALID_TEXT])
             }
             cube
-            TruckMeter(label: "Cube utilization", value: utilization, color: valid ? Color.accentColor : Tone.DANGER.color)
+            TruckMeter(label: "Cube utilization", value: utilization, color: valid ? Color.brand : Tone.DANGER.color)
             weight
         }
     }
@@ -129,21 +129,21 @@ struct TruckUtilizationCard: View {
         HStack(alignment: .bottom, spacing: 8) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(ResultsModel.cubeLabel(plan))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .font(.xs)
+                    .foregroundStyle(Color.faded)
                 Text(Format.percent(utilization, 1))
-                    .font(.largeTitle.weight(.semibold))
+                    .font(.geist(36, .medium))
                     .monospacedDigit()
                     .strikethrough(!valid)
-                    .foregroundStyle(valid ? Color.primary : Tone.DANGER.color)
+                    .foregroundStyle(valid ? Color.ink : Tone.DANGER.color)
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
             }
             Spacer(minLength: 8)
             Text(TruckLogic.volumesText(summary, lengthUnit))
-                .font(.caption)
+                .font(.xs)
                 .monospacedDigit()
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color.faded)
                 .multilineTextAlignment(.trailing)
         }
         .accessibilityElement(children: .combine)
@@ -165,7 +165,7 @@ struct TruckUtilizationCard: View {
         return VStack(alignment: .leading, spacing: 6) {
             HStack(alignment: .firstTextBaseline) {
                 Text("Weight utilization")
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.faded)
                 Spacer(minLength: 8)
                 if used > 1 {
                     Image(systemName: Tone.DANGER.symbol)
@@ -176,7 +176,7 @@ struct TruckUtilizationCard: View {
                     .fontWeight(.medium)
                     .monospacedDigit()
             }
-            .font(.subheadline)
+            .font(.sm)
             TruckMeter(label: "Weight utilization", value: used, color: used > 1 ? Tone.DANGER.color : Tone.INFO.color)
             TruckNote(calm("") { try ResultsModel.payloadLine(summary, weightUnit) })
         }
@@ -210,7 +210,7 @@ struct TruckFiguresCards: View {
         }
         Card("How it was found") {
             Text(Docs.str(summary, "result_statement", ""))
-                .font(.subheadline)
+                .font(.sm)
             FactList(FactItem.of(TruckLogic.runFacts(summary)))
             ForEach(Array(notes.enumerated()), id: \.offset) { n in
                 TruckNote(n.element)
@@ -244,19 +244,19 @@ struct TruckSplitBar: View {
                 Text(split.aLabel + " " + ResultsModel.share(split.a))
                 Spacer(minLength: 4)
                 Text(split.label)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.faded)
                 Spacer(minLength: 4)
                 Text(ResultsModel.share(split.b) + " " + split.bLabel)
             }
-            .font(.caption)
+            .font(.xs)
             .monospacedDigit()
             GeometryReader { geo in
                 HStack(spacing: 2) {
                     Rectangle()
-                        .fill(Color.accentColor)
+                        .fill(Color.brand)
                         .frame(width: Swift.max(0, (geo.size.width - 2) * share))
                     Rectangle()
-                        .fill(Color.accentColor.opacity(0.35))
+                        .fill(Color.brand.opacity(0.35))
                 }
             }
             .frame(height: 8)
@@ -280,8 +280,8 @@ struct TruckMoreButton: View {
 
     var body: some View {
         Button(all ? "Show fewer" : "Show all " + Format.count(count)) { all.toggle() }
-            .buttonStyle(.borderless)
-            .font(.subheadline)
+            .buttonStyle(.words)
+            .font(.sm)
             .frame(minHeight: TruckSize.touch)
     }
 }
@@ -311,11 +311,11 @@ struct TruckValidationCard: View {
         let shown: [String] = all ? lines : Array(lines.prefix(TruckValidationCard.FEW))
         return VStack(alignment: .leading, spacing: 6) {
             Label(ResultsModel.violationsTitle(violations), systemImage: Tone.DANGER.symbol)
-                .font(.subheadline.weight(.medium))
+                .font(.smMedium)
                 .foregroundStyle(Tone.DANGER.color)
             ForEach(Array(shown.enumerated()), id: \.offset) { line in
                 Text("• " + line.element)
-                    .font(.caption)
+                    .font(.xs)
             }
             if lines.count > TruckValidationCard.FEW {
                 TruckMoreButton(count: violations.size(), all: $all)
@@ -323,7 +323,7 @@ struct TruckValidationCard: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(10)
-        .background(Tone.DANGER.wash, in: RoundedRectangle(cornerRadius: 8))
+        .background(Tone.DANGER.wash, in: RoundedRectangle(cornerRadius: 6))
     }
 }
 
@@ -338,14 +338,14 @@ struct TruckCheckRow: View {
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text(Docs.str(check, "label", ""))
-                    .font(.subheadline)
+                    .font(.sm)
                 if let note = Docs.str(check, "note"), !note.isEmpty {
                     TruckNote(note)
                 }
             }
             Spacer(minLength: 8)
             Text(ResultsModel.checkWord(check))
-                .font(.caption)
+                .font(.xs)
                 .foregroundStyle(color)
         }
         .accessibilityElement(children: .combine)
@@ -363,7 +363,7 @@ struct TruckCheckRow: View {
         switch ResultsModel.checkState(check) {
         case "pass": return Tone.SUCCESS.color
         case "fail": return Tone.DANGER.color
-        default: return Color.secondary
+        default: return Color.faded
         }
     }
 }
@@ -398,7 +398,7 @@ struct TruckWarningsCard: View {
                 .foregroundStyle(tone.color)
                 .accessibilityHidden(true)
             (Text(lead).fontWeight(.medium).foregroundColor(tone.color) + Text(Docs.str(warning, "message", "")))
-                .font(.subheadline)
+                .font(.sm)
         }
     }
 
@@ -441,24 +441,24 @@ struct TruckFleetCard: View {
             VStack(alignment: .leading, spacing: 4) {
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
                     Text(load.title)
-                        .font(.subheadline.weight(.medium))
+                        .font(.smMedium)
                     Text(load.truckName)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .font(.xs)
+                        .foregroundStyle(Color.faded)
                         .lineLimit(1)
                     Spacer(minLength: 4)
                     if !load.valid {
                         Pill("INVALID", .DANGER)
                     }
                     Text(load.percent)
-                        .font(.subheadline)
+                        .font(.sm)
                         .monospacedDigit()
                 }
-                TruckMeter(label: load.title + " cube utilization", value: load.utilization, color: load.valid ? Color.accentColor : Tone.DANGER.color)
+                TruckMeter(label: load.title + " cube utilization", value: load.utilization, color: load.valid ? Color.brand : Tone.DANGER.color)
                 TruckNote(load.units)
             }
             .padding(10)
-            .background(load.current ? Color.accentColor.opacity(0.12) : Color.page, in: RoundedRectangle(cornerRadius: 8))
+            .background(load.current ? Color.brand.opacity(0.12) : Color.page, in: RoundedRectangle(cornerRadius: 6))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -514,7 +514,7 @@ struct TruckExportCard: View {
             }
             if let warning = TruckLogic.invalidExportNote(plan) {
                 Label(warning, systemImage: Tone.DANGER.symbol)
-                    .font(.caption)
+                    .font(.xs)
                     .foregroundStyle(Tone.DANGER.color)
             }
         }

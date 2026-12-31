@@ -15,8 +15,8 @@ struct ConsolidationPlans: View {
                 if plans.size() > 1 {
                     HStack(spacing: 8) {
                         Text("Plan")
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
+                            .font(.sm)
+                            .foregroundStyle(Color.faded)
                         PalletChoice(name: "Consolidation plan", options: calm([]) { try PalletsLogic.planOptions(plans).a },
                                      value: Docs.str(plan, "id", "")) { id in app.store.selectConsolidation(id) }
                     }
@@ -78,8 +78,8 @@ struct ConsolidationPlanView: View {
             Card("In the selected truck (forecast)") {
                 ForEach(Array(lines.enumerated()), id: \.offset) { item in
                     Text(item.element)
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .font(.sm)
+                        .foregroundStyle(Color.faded)
                 }
             }
         }
@@ -107,8 +107,8 @@ struct ConsolidationPlanView: View {
             }
             if PalletsLogic.canApprove(plan) {
                 Text(ConsolidationModel.transferNote(stacking))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .font(.xs)
+                    .foregroundStyle(Color.faded)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
@@ -118,7 +118,7 @@ struct ConsolidationPlanView: View {
         let busy: Bool = app.state.whBusy
         return PalletFlow {
             Text(PalletsLogic.transfersTitle(stacking))
-                .font(.headline)
+                .font(.heading)
                 .accessibilityAddTraits(.isHeader)
             if PalletsLogic.canTick(plan) {
                 PalletButton("Tick all", "checklist") {
@@ -145,14 +145,14 @@ struct ConsolidationPlanView: View {
     @ViewBuilder private var results: some View {
         let all: [PyDict] = calm([]) { try Docs.maps(plan, "result").a }
         Text("Resulting pallets")
-            .font(.headline)
+            .font(.heading)
             .accessibilityAddTraits(.isHeader)
         ForEach(Array(all.enumerated()), id: \.offset) { item in
             result(item.element)
         }
         if let words = calmly({ try PalletsLogic.emptiedText(plan) }) {
             Text(words)
-                .font(.subheadline)
+                .font(.sm)
                 .fixedSize(horizontal: false, vertical: true)
         }
     }
@@ -174,7 +174,7 @@ struct ConsolidationPlanView: View {
             }
         }
         .padding(12)
-        .background(Color.card, in: RoundedRectangle(cornerRadius: 10))
+        .panel()
     }
 }
 
@@ -192,17 +192,17 @@ struct ConsolidationPlanHead: View {
             PalletFlow {
                 Pill(ConsolidationModel.statusLabel(status), ConsolidationModel.statusTone(status))
                 Text(calm("") { try ConsolidationModel.strategyLine(plan, strategies) })
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .font(.sm)
+                    .foregroundStyle(Color.faded)
             }
             buttons
             Text(calm("") { try Vals.str(plan, "statement") })
-                .font(.subheadline)
+                .font(.sm)
                 .fixedSize(horizontal: false, vertical: true)
             if PalletsLogic.canApprove(plan) {
                 Text(consolidationWords(PalletsLogic.MODIFY_NOTE, wide))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .font(.xs)
+                    .foregroundStyle(Color.faded)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
@@ -271,20 +271,20 @@ struct ConsolidationTransferRow: View {
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 8)
-        .background(Color.card, in: RoundedRectangle(cornerRadius: 10))
+        .panel()
     }
 
     private var words: some View {
         let struck: Bool = ConsolidationModel.struck(plan, transfer)
         return VStack(alignment: .leading, spacing: 2) {
             Text(calm("") { try PalletsLogic.transferText(transfer) })
-                .font(.subheadline)
+                .font(.sm)
                 .strikethrough(struck)
-                .foregroundStyle(struck ? Color.secondary : Color.primary)
+                .foregroundStyle(struck ? Color.faded : Color.ink)
             if PalletsLogic.isStack(transfer) {
                 Text(calm("") { try ConsolidationModel.stackWords(transfer, app.lengthUnit, app.weightUnit) })
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .font(.xs)
+                    .foregroundStyle(Color.faded)
             }
         }
         .fixedSize(horizontal: false, vertical: true)
@@ -303,21 +303,21 @@ struct ConsolidationResultRow: View {
         HStack(alignment: .top, spacing: 8) {
             VStack(alignment: .leading, spacing: 3) {
                 Text(calm("") { try PalletsLogic.resultName(result) })
-                    .font(.subheadline.weight(.semibold))
+                    .font(.smMedium)
                 Text(figures)
-                    .font(.subheadline)
+                    .font(.sm)
                 Text(calm("") { try ConsolidationModel.contentsText(result) })
-                    .font(.caption)
+                    .font(.xs)
                     .lineLimit(open ? nil : 2)
                 Text(calm("") { try ConsolidationModel.fromText(result) })
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .font(.xs)
+                    .foregroundStyle(Color.faded)
                     .lineLimit(open ? nil : 1)
             }
             .multilineTextAlignment(.leading)
             Spacer(minLength: 0)
             Image(systemName: open ? "chevron.up" : "chevron.down")
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color.faded)
                 .accessibilityHidden(true)
         }
         .frame(minHeight: 44)
@@ -363,16 +363,16 @@ struct ConsolidationResultDetail: View {
                 PalletPills(pills)
             }
             Text(calm("") { try ConsolidationModel.resultSummary(result, app.lengthUnit, app.weightUnit) })
-                .font(.subheadline)
+                .font(.sm)
             contents
             if let metrics = calmly({ try Docs.map(result, "metrics") }) {
                 Text(calm("") { try ConsolidationModel.resultMetrics(metrics) })
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .font(.xs)
+                    .foregroundStyle(Color.faded)
             }
             ForEach(Array(restrictions.enumerated()), id: \.offset) { item in
                 Label(item.element, systemImage: Tone.WARNING.symbol)
-                    .font(.caption)
+                    .font(.xs)
                     .foregroundStyle(Tone.WARNING.color)
             }
             if let problems = calmly({ try PalletsLogic.failedProblems(result) }) {
@@ -386,7 +386,7 @@ struct ConsolidationResultDetail: View {
         return VStack(alignment: .leading, spacing: 2) {
             ForEach(Array(rows.enumerated()), id: \.offset) { item in
                 Text(calm("") { try Vals.text(item.element.get("count")) + " × " + ConsolidationModel.nameOf(item.element) })
-                    .font(.subheadline)
+                    .font(.sm)
                     .monospacedDigit()
             }
         }
@@ -397,14 +397,14 @@ struct ConsolidationResultDetail: View {
             PalletBoxesView(scene, nil, "3D view of the pallet " + Docs.str(result, "label", ""))
                 .frame(maxWidth: .infinity)
                 .frame(height: 288)
-                .clipShape(RoundedRectangle(cornerRadius: 12))
+                .clipShape(RoundedRectangle(cornerRadius: 5))
         } else {
             Text(PalletsLogic.STAYS)
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .font(.sm)
+                .foregroundStyle(Color.faded)
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: .infinity, minHeight: 96)
-                .background(Color.page, in: RoundedRectangle(cornerRadius: 12))
+                .panel()
         }
     }
 
@@ -446,8 +446,8 @@ struct ConsolidationCandidates: View {
                 Text("Outline used")
                 Text("In the truck (forecast)")
             }
-            .font(.caption.weight(.medium))
-            .foregroundStyle(.secondary)
+            .font(.xsMedium)
+            .foregroundStyle(Color.faded)
             ForEach(Array(all.enumerated()), id: \.offset) { item in
                 row(item.element)
             }
@@ -462,7 +462,7 @@ struct ConsolidationCandidates: View {
             Text(used(c))
             Text(fit(c))
         }
-        .font(.subheadline.weight(weight(c)))
+        .font(.geist(14, weight(c)))
         .monospacedDigit()
     }
 
@@ -470,13 +470,13 @@ struct ConsolidationCandidates: View {
         ForEach(Array(all.enumerated()), id: \.offset) { item in
             VStack(alignment: .leading, spacing: 2) {
                 Text(name(item.element))
-                    .font(.subheadline.weight(weight(item.element)))
+                    .font(.geist(14, weight(item.element)))
                 Text(number(item.element, "pallets") + " pallets · " + number(item.element, "boxes_to_transfer") + " boxes moved · "
                      + used(item.element) + " of the outline used")
-                    .font(.caption)
+                    .font(.xs)
                 Text("In the truck (forecast): " + fit(item.element))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .font(.xs)
+                    .foregroundStyle(Color.faded)
             }
             .accessibilityElement(children: .combine)
         }

@@ -17,8 +17,8 @@ struct ImportTable: View {
                     Divider()
                     if wizard.rows.isEmpty {
                         Text(facts.emptyText)
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
+                            .font(.sm)
+                            .foregroundStyle(Color.faded)
                             .padding(24)
                         Spacer(minLength: 0)
                     } else {
@@ -28,8 +28,8 @@ struct ImportTable: View {
                 .frame(width: widths.total, alignment: .leading)
             }
         }
-        .background(Color.card, in: RoundedRectangle(cornerRadius: 12))
-        .clipShape(RoundedRectangle(cornerRadius: 12))
+        .panel()
+        .clipShape(RoundedRectangle(cornerRadius: 5))
     }
 
     private func rows(_ widths: ImportWidths) -> some View {
@@ -96,8 +96,8 @@ private struct ImportTableHead: View {
             }
             Text("What to check").frame(width: widths.notes, alignment: .leading)
         }
-        .font(.caption.weight(.medium))
-        .foregroundStyle(.secondary)
+        .font(.xsMedium)
+        .foregroundStyle(Color.faded)
         .lineLimit(1)
         .padding(.horizontal, ImportWidths.edge)
         .frame(height: 32)
@@ -114,7 +114,7 @@ private struct ImportTableRow: View {
         VStack(spacing: 0) {
             HStack(spacing: ImportWidths.gap) {
                 Text(String(row.number))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.faded)
                     .frame(width: widths.number, alignment: .leading)
                 ImportStatus(status: row.status)
                     .frame(width: widths.status, alignment: .leading)
@@ -127,7 +127,7 @@ private struct ImportTableRow: View {
                     .help(notes)
                     .frame(width: widths.notes, alignment: .leading)
             }
-            .font(.caption)
+            .font(.xs)
             .monospacedDigit()
             .padding(.horizontal, ImportWidths.edge)
             .frame(minHeight: FreightMetrics.tableRow)
@@ -153,7 +153,7 @@ private struct ImportStatus: View {
                 .accessibilityHidden(true)
             Text(ImportModel.statusWord(status))
         }
-        .font(.caption)
+        .font(.xs)
         .lineLimit(1)
     }
 }
@@ -200,7 +200,7 @@ private struct ImportFix: View {
         TextField(label, text: $text, prompt: Text("–"))
             .labelsHidden()
             .focused($focused)
-            .textFieldStyle(.roundedBorder)
+            .textFieldStyle(ThemeField())
             .autocorrectionDisabled()
             .overlay {
                 RoundedRectangle(cornerRadius: 5)
@@ -241,14 +241,14 @@ struct ImportCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
-                Text("Row " + String(row.number)).font(.subheadline.weight(.semibold))
+                Text("Row " + String(row.number)).font(.smMedium)
                 Spacer(minLength: 8)
                 ImportStatus(status: row.status)
             }
             if !good.isEmpty {
                 Text(good)
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .font(.sm)
+                    .foregroundStyle(Color.faded)
             }
             ForEach(Array(wrong.enumerated()), id: \.offset) { item in
                 Labeled(Docs.str(item.element, "label", "")) {
@@ -257,13 +257,13 @@ struct ImportCard: View {
             }
             ForEach(Array(notes.enumerated()), id: \.offset) { item in
                 Text(item.element)
-                    .font(.caption)
+                    .font(.xs)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(12)
-        .background(Color.card, in: RoundedRectangle(cornerRadius: 10))
+        .panel()
     }
 
     private func hasError(_ column: PyDict) -> Bool {

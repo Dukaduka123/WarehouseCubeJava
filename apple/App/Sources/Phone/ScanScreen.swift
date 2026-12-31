@@ -28,14 +28,14 @@ struct ScanButton: View {
     var body: some View {
         if ARWorldTrackingConfiguration.isSupported {
             if case .new = target {
-                button.buttonStyle(.borderedProminent)
+                button.buttonStyle(.main)
             } else {
-                button.buttonStyle(.bordered)
+                button.buttonStyle(.outline)
             }
         } else {
             Text("This device cannot scan boxes.")
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .font(.sm)
+                .foregroundStyle(Color.faded)
         }
     }
 

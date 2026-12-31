@@ -10,10 +10,10 @@ struct PlannerTruckCard: View {
             Card("Truck") {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(Docs.str(truck, "name", ""))
-                        .font(.subheadline.weight(.medium))
+                        .font(.smMedium)
                     Text(calm("") { try PlannerModel.truckLine(truck, app.lengthUnit, app.weightUnit) })
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .font(.sm)
+                        .foregroundStyle(Color.faded)
                 }
             }
         } else {
@@ -43,8 +43,8 @@ struct PlannerModeCard: View {
             }
             if let totals: PyDict = calmly({ try Docs.map(app.state.wh, "totals") }) {
                 Text(calm("") { try PlannerModel.counts(totals) })
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .font(.xs)
+                    .foregroundStyle(Color.faded)
             }
         }
     }
@@ -76,10 +76,10 @@ struct PlannerToggleWords: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(title)
-                .font(.subheadline)
+                .font(.sm)
             Text(words)
-                .font(.caption)
-                .foregroundStyle(warning ? Tone.WARNING.color : Color.secondary)
+                .font(.xs)
+                .foregroundStyle(warning ? Tone.WARNING.color : Color.faded)
         }
         .fixedSize(horizontal: false, vertical: true)
     }
@@ -98,13 +98,13 @@ struct PlannerStackingCard: View {
                 }
             }
             .labelsHidden()
-            .pickerStyle(.menu)
+            .selectBox()
             Text(calm("") { try PlannerLogic.stackWords(app.state.boot, settings) })
-                .font(.caption)
-                .foregroundStyle(.secondary)
+                .font(.xs)
+                .foregroundStyle(Color.faded)
             if PlannerLogic.stacksShown(settings) {
                 Toggle("Stack only pallets of one destination", isOn: flag("stack_same_destination"))
-                    .font(.subheadline)
+                    .font(.sm)
                 Toggle(isOn: flag("allow_unverified_stacks")) {
                     PlannerToggleWords(title: "Allow unverified stacks", words: PlannerLogic.UNVERIFIED_WORDS, warning: true)
                 }
@@ -150,12 +150,12 @@ struct PlannerGoalCard: View {
                 }
                 .frame(width: 112)
                 Text(calm("") { try PlannerLogic.goalUnit(app.lengthUnit) })
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .font(.sm)
+                    .foregroundStyle(Color.faded)
             }
             Text(PlannerLogic.GOAL_WORDS)
-                .font(.caption)
-                .foregroundStyle(.secondary)
+                .font(.xs)
+                .foregroundStyle(Color.faded)
         }
     }
 
@@ -186,8 +186,8 @@ struct PlannerAirbagCard: View {
                 }
             }
             Text(PlannerModel.AIRBAG_HELP)
-                .font(.caption)
-                .foregroundStyle(.secondary)
+                .font(.xs)
+                .foregroundStyle(Color.faded)
         }
     }
 }
@@ -259,7 +259,7 @@ struct PlannerPlanBar: View {
                 Label(calm("Plan the load") { try PlannerLogic.planText(load) }, systemImage: "wand.and.stars")
                     .frame(maxWidth: .infinity)
             }
-            .buttonStyle(.borderedProminent)
+            .buttonStyle(.main)
             .controlSize(.large)
             .disabled(disabled)
             PlannerSafetyNote()

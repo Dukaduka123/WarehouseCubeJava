@@ -4,38 +4,40 @@ import WarehouseCubeKit
 // The building blocks the screens share. They look the same everywhere and say nothing by colour alone.
 
 extension Tone {
+    /// Words and marks of this tone.
     var color: Color {
         switch self {
-        case .NEUTRAL: return .secondary
-        case .INFO: return Tone.info
+        case .NEUTRAL: return Color.faded
+        case .INFO: return Color.ink
         case .SUCCESS: return Tone.success
         case .WARNING: return Tone.warning
         case .DANGER: return Tone.danger
         }
     }
 
-    // on dark ground the lighter hues the desktop program uses there: they are read as text too
-    private static let info = Color.themed(.blue, dark: "#7ab0f5")
-    private static let success = Color.themed(.green, dark: "#4cc38a")
-    private static let warning = Color.themed(.orange, dark: "#f2b53a")
-    private static let danger = Color.themed(.red, dark: "#f59b9a")
+    private static let success = Color.duo("#15803d", "#4cc38a")
+    private static let warning = Color.duo("#7a4f00", "#f2b53a")
+    private static let danger = Color.duo("#b3261e", "#f0807f")
 
-    /// The ground behind a message of this tone. A thin veil that is seen on white is lost on black,
-    /// so it is stronger there.
+    /// The ground behind a message of this tone.
     var wash: Color {
         switch self {
-        case .NEUTRAL: return Color.secondary.opacity(0.14)
-        case .INFO: return Tone.infoWash
+        case .NEUTRAL: return Color.quiet
+        case .INFO: return Color.card
         case .SUCCESS: return Tone.successWash
         case .WARNING: return Tone.warningWash
         case .DANGER: return Tone.dangerWash
         }
     }
 
-    private static let infoWash = Color.themed(.blue, 0.12, dark: "#7ab0f5", 0.16)
-    private static let successWash = Color.themed(.green, 0.12, dark: "#4cc38a", 0.16)
-    private static let warningWash = Color.themed(.orange, 0.12, dark: "#f2b53a", 0.16)
-    private static let dangerWash = Color.themed(.red, 0.12, dark: "#f59b9a", 0.16)
+    /// The hairline around it: a tone with a colour of its own needs none.
+    var edge: Color {
+        return self == .NEUTRAL || self == .INFO ? Color.line : Color.clear
+    }
+
+    private static let successWash = Color.themed(Color(hex: "#16a34a"), 0.10, dark: "#3fae6f", 0.14)
+    private static let warningWash = Color.themed(Color(hex: "#f2a90f"), 0.15, dark: "#f2a90f", 0.17)
+    private static let dangerWash = Color.themed(Color(hex: "#dc2626"), 0.10, dark: "#e5484d", 0.14)
 
     var symbol: String {
         switch self {
@@ -70,32 +72,9 @@ extension Color {
         })
         #endif
     }
-
-    /// The ground of a card on the ground of the page.
-    static var card: Color {
-        #if os(iOS)
-        return Color(uiColor: .secondarySystemGroupedBackground)
-        #else
-        return macCard
-        #endif
-    }
-
-    static var page: Color {
-        #if os(iOS)
-        return Color(uiColor: .systemGroupedBackground)
-        #else
-        return macPage
-        #endif
-    }
-
-    #if os(macOS)
-    // the system's own two would make a dark card darker than the page it lies on
-    private static let macCard = Color.themed(Color(nsColor: .controlBackgroundColor), dark: "#1e2024")
-    private static let macPage = Color.themed(Color(nsColor: .windowBackgroundColor), dark: "#121315")
-    #endif
 }
 
-/// A short state in a coloured capsule, with the icon of its tone.
+/// A short state in a coloured box, with the icon of its tone.
 struct Pill: View {
     let text: String
     let tone: Tone
@@ -113,11 +92,12 @@ struct Pill: View {
             }
             Text(text)
         }
-        .font(.caption.weight(.medium))
-        .foregroundStyle(tone == .NEUTRAL ? Color.primary : tone.color)
-        .padding(.horizontal, 8)
-        .padding(.vertical, 3)
-        .background(tone.wash, in: Capsule())
+        .font(.xsMedium)
+        .foregroundStyle(tone.color)
+        .padding(.horizontal, 6)
+        .padding(.vertical, 4)
+        .background(tone.wash, in: RoundedRectangle(cornerRadius: 4))
+        .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(tone.edge))
         .accessibilityElement(children: .combine)
     }
 }
@@ -143,12 +123,12 @@ struct Callout<Actions: View>: View {
             VStack(alignment: .leading, spacing: 4) {
                 if !title.isEmpty {
                     Text(title)
-                        .font(.subheadline.weight(.semibold))
+                        .font(.smMedium)
                 }
                 ForEach(Array(words.enumerated()), id: \.offset) { item in
                     Text(item.element)
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .font(.sm)
+                        .foregroundStyle(Color.faded)
                 }
                 actions
             }
@@ -156,7 +136,8 @@ struct Callout<Actions: View>: View {
         }
         .fixedSize(horizontal: false, vertical: true)
         .padding(12)
-        .background(tone.wash, in: RoundedRectangle(cornerRadius: 10))
+        .background(tone.wash, in: RoundedRectangle(cornerRadius: 5))
+        .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(tone.edge).allowsHitTesting(false))
     }
 }
 
@@ -168,6 +149,7 @@ extension Callout where Actions == EmptyView {
 
 /// A titled card.
 struct Card<Content: View>: View {
+    @Environment(\.flatCards) private var flat: Bool
     let title: String?
     let content: Content
 
@@ -177,17 +159,33 @@ struct Card<Content: View>: View {
     }
 
     var body: some View {
+        if flat {
+            inside
+                .padding(.bottom, 14)
+                .overlay(alignment: .bottom) {
+                    // from edge to edge of the panel
+                    Rectangle()
+                        .fill(Color.line)
+                        .frame(height: 1)
+                        .padding(.horizontal, -12)
+                }
+        } else {
+            inside
+                .padding(14)
+                .panel()
+        }
+    }
+
+    private var inside: some View {
         VStack(alignment: .leading, spacing: 12) {
             if let t = title {
                 Text(t)
-                    .font(.headline)
+                    .font(.heading)
                     .accessibilityAddTraits(.isHeader)
             }
             content
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(16)
-        .background(Color.card, in: RoundedRectangle(cornerRadius: 12))
     }
 }
 
@@ -229,7 +227,7 @@ struct FactList: View {
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(alignment: .firstTextBaseline) {
                         Text(f.name)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Color.faded)
                         Spacer(minLength: 12)
                         if let t = f.tone, t != .NEUTRAL {
                             Image(systemName: t.symbol)
@@ -242,11 +240,11 @@ struct FactList: View {
                     }
                     if let note = f.note, !note.isEmpty {
                         Text(note)
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
+                            .font(.xs)
+                            .foregroundStyle(Color.faded)
                     }
                 }
-                .font(.subheadline)
+                .font(.sm)
                 .accessibilityElement(children: .combine)
             }
         }
@@ -270,28 +268,29 @@ struct FigureTile: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(label)
-                .font(.caption)
-                .foregroundStyle(.secondary)
+                .font(.xs)
+                .foregroundStyle(Color.faded)
             HStack(spacing: 6) {
                 if let t = tone, t != .NEUTRAL {
                     Image(systemName: t.symbol)
                         .foregroundStyle(t.color)
                 }
                 Text(value)
-                    .font(.title3.weight(.semibold))
+                    .font(.lgMedium)
+                    .foregroundStyle(tone?.color ?? Color.ink)
                     .monospacedDigit()
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
             }
             if let n = note, !n.isEmpty {
                 Text(n)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .font(.xs)
+                    .foregroundStyle(Color.faded)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(12)
-        .background(Color.card, in: RoundedRectangle(cornerRadius: 10))
+        .panel()
         .accessibilityElement(children: .combine)
     }
 }
@@ -331,13 +330,13 @@ struct EmptyNote<Actions: View>: View {
         VStack(spacing: 10) {
             Image(systemName: symbol)
                 .font(.system(size: 36))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color.faded)
             Text(title)
-                .font(.headline)
+                .font(.heading)
             ForEach(Array(words.enumerated()), id: \.offset) { item in
                 Text(item.element)
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .font(.sm)
+                    .foregroundStyle(Color.faded)
                     .multilineTextAlignment(.center)
             }
             actions
@@ -375,7 +374,7 @@ struct CommitField: View {
     var body: some View {
         TextField(title, text: $text)
             .focused($focused)
-            .textFieldStyle(.roundedBorder)
+            .textFieldStyle(ThemeField())
             #if os(iOS)
             .keyboardType(decimal ? .numbersAndPunctuation : .default)
             #endif
@@ -425,17 +424,17 @@ struct Labeled<Content: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(name)
-                .font(.caption.weight(.medium))
-                .foregroundStyle(.secondary)
+                .font(.xsMedium)
+                .foregroundStyle(Color.faded)
             content
             if let p = problem, !p.isEmpty {
                 Label(p, systemImage: Tone.DANGER.symbol)
-                    .font(.caption)
+                    .font(.xs)
                     .foregroundStyle(Tone.DANGER.color)
             } else if let h = hint, !h.isEmpty {
                 Text(h)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .font(.xs)
+                    .foregroundStyle(Color.faded)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -453,7 +452,7 @@ struct JobBar: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
                 Text(title)
-                    .font(.subheadline)
+                    .font(.sm)
                 Spacer()
                 if let stop = cancel {
                     Button(cancelling ? "Stopping…" : "Stop", action: stop)

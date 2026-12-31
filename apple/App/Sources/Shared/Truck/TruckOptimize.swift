@@ -19,7 +19,7 @@ struct TruckStepThree: View {
                     .padding(.top, 8)
             } label: {
                 Text("Advanced settings")
-                    .font(.subheadline)
+                    .font(.sm)
                     .frame(minHeight: TruckSize.touch)
             }
         }
@@ -81,23 +81,23 @@ struct TruckModeCard: View {
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(alignment: .firstTextBaseline) {
                         Text(Docs.str(mode, "label", ""))
-                            .font(.subheadline.weight(.medium))
+                            .font(.smMedium)
                         Spacer(minLength: 8)
                         Text(calm("") { try TruckModel.targetText(mode) })
-                            .font(.caption)
+                            .font(.xs)
                             .monospacedDigit()
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Color.faded)
                             .help(TruckLogic.TARGET_TIP)
                     }
                     Text(Docs.str(mode, "description", ""))
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .font(.xs)
+                        .foregroundStyle(Color.faded)
                         .multilineTextAlignment(.leading)
                 }
             }
             .padding(10)
             .frame(maxWidth: .infinity, minHeight: TruckSize.touch, alignment: .leading)
-            .background(current ? Color.accentColor.opacity(0.12) : Color.page, in: RoundedRectangle(cornerRadius: 8))
+            .background(current ? Color.brand.opacity(0.12) : Color.page, in: RoundedRectangle(cornerRadius: 6))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -119,7 +119,7 @@ struct TruckSeveralOptions: View {
             Toggle("Add trucks automatically until everything is loaded", isOn: truckBinding(auto) { on in
                 app.store.setSettings(TruckModel.autoAllocatePatch(on, settings, trucks))
             })
-            .font(.subheadline)
+            .font(.sm)
             if auto {
                 kind(trucks)
                 TruckNumberField(TruckLogic.MAX_TRUCKS, Docs.num(settings, "max_trucks")) { v in
@@ -130,7 +130,7 @@ struct TruckSeveralOptions: View {
             }
         }
         .padding(12)
-        .background(Color.page, in: RoundedRectangle(cornerRadius: 10))
+        .panel()
     }
 
     private func kind(_ trucks: JList<PyDict>) -> some View {
@@ -157,7 +157,7 @@ struct TruckChoicePicker: View {
                 Text(c.label).tag(c.value)
             }
         }
-        .pickerStyle(.menu)
+        .selectBox()
         .labelsHidden()
         .frame(minHeight: TruckSize.touch)
     }
@@ -180,7 +180,7 @@ struct TruckAdvancedSettings: View {
             TruckStackRules(settings: settings)
         }
         .padding(12)
-        .background(Color.page, in: RoundedRectangle(cornerRadius: 10))
+        .panel()
     }
 
     private func number(_ field: TruckLogic.NumberField, hint: String? = nil, placeholder: String? = nil) -> some View {
@@ -225,7 +225,7 @@ struct TruckAdvancedSettings: View {
 
     private func flag(_ words: String, _ key: String) -> some View {
         Toggle(words, isOn: truckBinding(Docs.bool(settings, key)) { on in app.store.setSettings(Docs.of(key, on)) })
-            .font(.subheadline)
+            .font(.sm)
     }
 }
 
@@ -244,7 +244,7 @@ struct TruckStackRules: View {
         let categories: JList<String> = self.categories
         VStack(alignment: .leading, spacing: 8) {
             Text("Stacking rules by category")
-                .font(.subheadline.weight(.medium))
+                .font(.smMedium)
                 .accessibilityAddTraits(.isHeader)
             if let none = TruckLogic.noRulesText(rules, categories) {
                 TruckNote(none)
@@ -280,7 +280,7 @@ struct TruckStackRules: View {
                         .frame(minWidth: TruckSize.touch, minHeight: TruckSize.touch)
                         .contentShape(Rectangle())
                 }
-                .buttonStyle(.borderless)
+                .buttonStyle(.words)
                 .accessibilityLabel("Remove this rule")
             }
             TruckChoicePicker(title: "Allowed or not", choices: TruckLogic.RULE_CHOICES, chosen: TruckLogic.ruleChoice(rule)) { v in
@@ -290,7 +290,7 @@ struct TruckStackRules: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(8)
-        .background(Color.card, in: RoundedRectangle(cornerRadius: 8))
+        .background(Color.card, in: RoundedRectangle(cornerRadius: 6))
     }
 
     private func category(_ title: String, _ rule: PyDict, _ key: String, _ categories: JList<String>, _ choose: @escaping (String) -> Void) -> some View {
@@ -371,12 +371,12 @@ struct TruckJobProgress: View {
                 Text(TruckModel.jobPercent(job.status))
                     .monospacedDigit()
             }
-            .font(.subheadline.weight(.medium))
-            TruckMeter(label: "Optimization progress", value: TruckLogic.jobProgress(job.status), color: .accentColor)
+            .font(.smMedium)
+            TruckMeter(label: "Optimization progress", value: TruckLogic.jobProgress(job.status), color: .brand)
             TruckNote(TruckModel.jobStage(job.status))
             if let parts = best {
                 (Text(parts.get(0)) + Text(parts.get(1)).fontWeight(.semibold) + Text(parts.get(2)))
-                    .font(.caption)
+                    .font(.xs)
                     .monospacedDigit()
             }
             TruckWideButton(title: "Cancel", symbol: "xmark") { app.store.cancelJob() }

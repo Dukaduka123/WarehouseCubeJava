@@ -78,7 +78,7 @@ struct FreightSearchField: View {
     var body: some View {
         HStack(spacing: 6) {
             Image(systemName: "magnifyingglass")
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color.faded)
                 .accessibilityHidden(true)
             TextField(prompt, text: $text)
                 .textFieldStyle(.plain)
@@ -92,7 +92,7 @@ struct FreightSearchField: View {
                     text = ""
                 } label: {
                     Image(systemName: "xmark.circle.fill")
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color.faded)
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Clear the search")
@@ -100,7 +100,7 @@ struct FreightSearchField: View {
         }
         .padding(.horizontal, 10)
         .frame(minHeight: FreightMetrics.touch)
-        .background(Color.secondary.opacity(0.12), in: RoundedRectangle(cornerRadius: 8))
+        .background(Color.quiet, in: RoundedRectangle(cornerRadius: 6))
     }
 }
 
@@ -125,7 +125,7 @@ struct FreightCheck: View {
         Button(action: action) {
             Image(systemName: on ? "checkmark.square.fill" : "square")
                 .imageScale(.large)
-                .foregroundStyle(on ? Color.accentColor : Color.secondary)
+                .foregroundStyle(on ? Color.brand : Color.faded)
                 .frame(minWidth: 32, minHeight: FreightMetrics.touch)
                 .contentShape(Rectangle())
         }

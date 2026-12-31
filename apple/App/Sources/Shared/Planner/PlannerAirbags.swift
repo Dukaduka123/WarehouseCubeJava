@@ -116,7 +116,7 @@ struct PlannerAirbagList: View {
         Card("Airbags") {
             if let large: String = calmly({ try PlannerModel.airbagLarge(airbags) }) {
                 Label(large, systemImage: Tone.WARNING.symbol)
-                    .font(.subheadline)
+                    .font(.sm)
                     .foregroundStyle(Tone.WARNING.color)
             }
             LazyVStack(alignment: .leading, spacing: 10) {
@@ -125,8 +125,8 @@ struct PlannerAirbagList: View {
                 }
             }
             Text(PlannerModel.AIRBAG_NOTE)
-                .font(.caption)
-                .foregroundStyle(.secondary)
+                .font(.xs)
+                .foregroundStyle(Color.faded)
         }
     }
 
@@ -137,16 +137,16 @@ struct PlannerAirbagList: View {
     private func row(_ bag: PyDict) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 10) {
             Text(Docs.str(bag, "id", ""))
-                .font(.subheadline)
+                .font(.sm)
                 .monospacedDigit()
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color.faded)
                 .frame(minWidth: 28, alignment: .leading)
             VStack(alignment: .leading, spacing: 2) {
                 Text(calm("") { try PlannerModel.airbagWhere(bag) })
-                    .font(.subheadline.weight(.medium))
+                    .font(.smMedium)
                 Text(calm("") { try PlannerModel.airbagLine(bag, lengthUnit) })
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .font(.xs)
+                    .foregroundStyle(Color.faded)
             }
         }
         .accessibilityElement(children: .combine)

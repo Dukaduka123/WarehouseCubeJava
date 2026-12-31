@@ -118,10 +118,10 @@ struct PalletHead: View {
         } label: {
             HStack(spacing: 8) {
                 Text(label)
-                    .font(.title2.weight(.semibold))
+                    .font(.xlMedium)
                     .multilineTextAlignment(.leading)
                 Image(systemName: "pencil")
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.faded)
             }
             .frame(minHeight: 32)
             .contentShape(Rectangle())
@@ -135,7 +135,7 @@ struct PalletHead: View {
     private var rename: some View {
         VStack(alignment: .leading, spacing: 8) {
             TextField("Pallet label", text: $typed)
-                .textFieldStyle(.roundedBorder)
+                .textFieldStyle(ThemeField())
                 .palletLabelKeys()
                 .focused($focused)
                 .onSubmit { endRename() }
@@ -257,14 +257,14 @@ struct PalletArrangement: View {
                 .frame(maxWidth: 280)
             }
             Text(calm("") { try PalletsModel.arrangementKind(PalletsLogic.showingProposal(pallet, show), pallet) })
-                .font(.subheadline.weight(.medium))
+                .font(.smMedium)
                 .fixedSize(horizontal: false, vertical: true)
             if total > 1 {
                 steps(at, total, shown)
             }
             PalletBoxesView(scene, at, "3D view of the pallet " + label)
                 .frame(maxWidth: .infinity, minHeight: height ?? 200, maxHeight: height ?? .infinity)
-                .clipShape(RoundedRectangle(cornerRadius: 12))
+                .clipShape(RoundedRectangle(cornerRadius: 5))
         }
     }
 
@@ -280,8 +280,8 @@ struct PalletArrangement: View {
         let place = Binding<Double>(get: { Double(at) }, set: { step = Int($0.rounded()) })
         return HStack(spacing: 4) {
             Text("Build step")
-                .font(.caption)
-                .foregroundStyle(.secondary)
+                .font(.xs)
+                .foregroundStyle(Color.faded)
             one("minus", "One box less", at > 1) { step = at - 1 }
             Slider(value: place, in: 1...Double(total)) {
                 Text("Build step")
@@ -290,9 +290,9 @@ struct PalletArrangement: View {
             .accessibilityValue(calm("") { try PalletsLogic.stepText(at, shown) })
             one("plus", "One box more", at < total) { step = at + 1 }
             Text(calm("") { try PalletsLogic.stepText(at, shown) })
-                .font(.caption)
+                .font(.xs)
                 .monospacedDigit()
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color.faded)
                 .fixedSize()
         }
     }
@@ -303,7 +303,7 @@ struct PalletArrangement: View {
                 .frame(minWidth: 32, minHeight: 44)
                 .contentShape(Rectangle())
         }
-        .buttonStyle(.borderless)
+        .buttonStyle(.words)
         .disabled(!can)
         .accessibilityLabel(name)
     }
@@ -361,7 +361,7 @@ struct PalletFacts: View {
             }
             if !weightNote.isEmpty {
                 Label(weightNote, systemImage: Tone.WARNING.symbol)
-                    .font(.caption)
+                    .font(.xs)
                     .foregroundStyle(Tone.WARNING.color)
             }
         }
@@ -414,8 +414,8 @@ struct PalletProposal: View {
             comparison
             checks
             Text(PalletsLogic.PROPOSAL_NOTE)
-                .font(.caption)
-                .foregroundStyle(.secondary)
+                .font(.xs)
+                .foregroundStyle(Color.faded)
                 .fixedSize(horizontal: false, vertical: true)
             buttons
             if open {
@@ -434,16 +434,16 @@ struct PalletProposal: View {
                     Text("Now")
                     Text("Proposed")
                 }
-                .font(.caption.weight(.medium))
+                .font(.xsMedium)
                 ForEach(Array(rows.enumerated()), id: \.offset) { item in
                     GridRow {
                         Text(item.element.what)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Color.faded)
                         Text(item.element.now)
                         Text(item.element.proposed)
                             .fontWeight(.medium)
                     }
-                    .font(.subheadline)
+                    .font(.sm)
                 }
             }
         }
@@ -461,8 +461,8 @@ struct PalletProposal: View {
         }
         ForEach(Array(notes.enumerated()), id: \.offset) { item in
             Text(item.element)
-                .font(.caption)
-                .foregroundStyle(.secondary)
+                .font(.xs)
+                .foregroundStyle(Color.faded)
         }
     }
 
@@ -505,11 +505,11 @@ struct PalletStepRow: View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
             Text(calm("") { try Vals.text(step.get("n")) + "." })
                 .monospacedDigit()
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color.faded)
                 .frame(minWidth: 28, alignment: .trailing)
             Text(name).bold() + Text(words)
         }
-        .font(.subheadline)
+        .font(.sm)
         .accessibilityElement(children: .combine)
     }
 }
