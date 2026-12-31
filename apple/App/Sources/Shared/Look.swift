@@ -36,6 +36,11 @@ enum Look {
 
     static func begin(_ store: Store, _ started: Promise<Void>) {
         started.thenAsync { (_: Void) throws -> Promise<Void> in
+            #if os(iOS)
+            if value("SAMPLE") != nil {
+                return TestLoads.open(store)
+            }
+            #endif
             guard let path = value("OPEN") else {
                 return Promise<Void>.resolved(store.loop(), ())
             }

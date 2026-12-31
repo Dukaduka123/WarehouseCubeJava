@@ -25,6 +25,8 @@ targets:
         group: Scanner
         excludes:
           - AppDelegate.swift
+      - path: Samples
+        buildPhase: resources
       - path: Fonts
         optional: true
         buildPhase: resources

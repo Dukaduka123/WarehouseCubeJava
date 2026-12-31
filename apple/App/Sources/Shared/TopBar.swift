@@ -203,6 +203,9 @@ struct FileMenu: View {
                     Label("Recent projects", systemImage: "clock")
                 }
             }
+            #if os(iOS)
+            Button { TestLoads.open(app.store) } label: { Label("Open a test load", systemImage: "shippingbox") }
+            #endif
             Divider()
             Button { app.store.saveProject(true) } label: { Label("Save as…", systemImage: "square.and.arrow.down.on.square") }
         } label: {
