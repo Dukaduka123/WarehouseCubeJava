@@ -157,8 +157,7 @@ struct TruckChoicePicker: View {
                 Text(c.label).tag(c.value)
             }
         }
-        .selectBox()
-        .labelsHidden()
+        .selectBox(title, choices.a.first { $0.value == chosen }?.label ?? "")
         .frame(minHeight: TruckSize.touch)
     }
 }

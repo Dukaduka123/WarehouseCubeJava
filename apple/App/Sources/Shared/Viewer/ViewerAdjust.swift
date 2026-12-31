@@ -249,8 +249,7 @@ struct ViewerAdjust: View {
                 Text(item.element).tag(item.offset)
             }
         }
-        .selectBox()
-        .labelsHidden()
+        .selectBox("Orientation", u.orientation >= 0 && u.orientation < u.orientations.a.count ? u.orientations.a[u.orientation] : u.orientationPrompt)
         .frame(minHeight: ViewerSize.press)
         .disabled(!u.canTurn)
     }
@@ -331,8 +330,7 @@ struct ViewerAdjust: View {
                 Text(item.element.label).tag(item.element.cm)
             }
         }
-        .selectBox()
-        .labelsHidden()
+        .selectBox("Step", model.steps.a.first { $0.cm == choice.wrappedValue }?.label ?? "")
         .fixedSize()
         .frame(minHeight: ViewerSize.press)
     }

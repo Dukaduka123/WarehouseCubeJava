@@ -246,8 +246,7 @@ struct PalletChoice: View {
                 Text(o.label).tag(o.value)
             }
         }
-        .selectBox()
-        .labelsHidden()
+        .selectBox(name, options.first { $0.value == value }?.label ?? "")
         #if os(iOS)
         .frame(minHeight: 44)
         #endif

@@ -188,8 +188,7 @@ private struct ImportChoice: View {
                         Text(o.label).tag(o.key)
                     }
                 }
-                .selectBox()
-                .labelsHidden()
+                .selectBox(name, options.first { $0.key == value }?.label ?? (value.isEmpty ? "–" : value))
                 .frame(minHeight: FreightMetrics.touch)
             }
         }

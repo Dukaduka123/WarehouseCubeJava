@@ -141,8 +141,7 @@ struct FreightDialog: View {
                 Text(f.label).tag(f.key)
             }
         }
-        .selectBox()
-        .labelsHidden()
+        .selectBox("Filter", FreightOption.of(FreightColumns.FILTERS).first { $0.key == filter }?.label ?? "")
         .fixedSize()
         .frame(minHeight: FreightMetrics.touch)
     }

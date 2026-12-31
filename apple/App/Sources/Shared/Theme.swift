@@ -110,19 +110,32 @@ extension View {
             .background(Color.page)
     }
 
-    /// A choice from a menu, in the frame of a field.
-    func selectBox() -> some View {
+    /// A picker as a menu, in the frame of a field. `shown`: the words of the choice made. The system
+    /// draws them in its own type and size, so they are drawn here.
+    @ViewBuilder func selectBox(_ name: String, _ shown: String) -> some View {
         #if os(iOS)
-        return self
-            .pickerStyle(.menu)
-            // the words of a menu follow the size of the control, not the font around it
-            .controlSize(.small)
-            .tint(Color.ink)
-            .frame(minHeight: 36)
+        Menu {
+            self.pickerStyle(.inline).labelsHidden()
+        } label: {
+            HStack(spacing: 8) {
+                Text(shown)
+                    .font(.sm)
+                    .lineLimit(1)
+                Image(systemName: "chevron.down")
+                    .font(.system(size: 10, weight: .semibold))
+                    .foregroundStyle(Color.faded)
+            }
+            .foregroundStyle(Color.ink)
+            .padding(.horizontal, 10)
+            .frame(minHeight: ThemeField.height)
             .background(Color.field, in: RoundedRectangle(cornerRadius: 6))
-            .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Color.fieldLine).allowsHitTesting(false))
+            .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Color.fieldLine))
+            .contentShape(Rectangle())
+        }
+        .accessibilityLabel(name)
+        .accessibilityValue(shown)
         #else
-        return self.pickerStyle(.menu)
+        self.pickerStyle(.menu).labelsHidden()
         #endif
     }
 }

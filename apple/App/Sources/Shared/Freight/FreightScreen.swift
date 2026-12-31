@@ -243,8 +243,7 @@ private struct FreightStatusView: View {
                 Text(f.label).tag(f.key)
             }
         }
-        .selectBox()
-        .labelsHidden()
+        .selectBox("Packing status", FreightOption.of(FreightLogic.STATUS_FILTERS).first { $0.key == filter }?.label ?? "")
         .fixedSize()
         .frame(minHeight: FreightMetrics.touch)
     }

@@ -259,7 +259,7 @@ struct LoadingElsewhereCard: View {
                 }
             }
             .labelsHidden()
-            .selectBox()
+            .selectBox("Stands on", floor.first { $0.value == on.wrappedValue }?.label ?? "")
         }
         PlannerFlow(spacing: 8) {
             Button(calm("") { try LoadingLogic.elsewhereText(current) }) { record(e.label) }

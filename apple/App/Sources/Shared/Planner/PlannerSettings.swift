@@ -98,7 +98,7 @@ struct PlannerStackingCard: View {
                 }
             }
             .labelsHidden()
-            .selectBox()
+            .selectBox("Stacking", options.first { $0.value == mode.wrappedValue }?.label ?? "")
             Text(calm("") { try PlannerLogic.stackWords(app.state.boot, settings) })
                 .font(.xs)
                 .foregroundStyle(Color.faded)

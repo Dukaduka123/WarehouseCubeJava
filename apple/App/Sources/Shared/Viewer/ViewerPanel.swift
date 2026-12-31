@@ -231,8 +231,7 @@ private struct ViewerColourChoice: View {
                 Text(item.element.label).tag(item.element.key)
             }
         }
-        .selectBox()
-        .labelsHidden()
+        .selectBox("Colour by", WarehouseCubeKit.Colors.COLOR_BY.a.first { $0.key == choice.wrappedValue }?.label ?? "")
         .fixedSize()
         .frame(minHeight: ViewerSize.press)
     }
