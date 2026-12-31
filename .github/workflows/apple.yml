@@ -64,35 +64,54 @@ jobs:
             apple/WarehouseCubeKit/test.log
 
   app:
-    name: App (iPhone, iPad, Mac)
+    name: App (${{ matrix.name }})
     # An Intel Mac: the newer ones were not to be had (jobs waited until they were given up).
     runs-on: macos-15-intel
     timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - key: ios
+            name: iPhone and iPad
+          - key: mac
+            name: Mac
     steps:
       - uses: actions/checkout@v4
 
-      - name: Build the apps
-        id: app
-        continue-on-error: true
+      - name: Make the project
         run: |
-          set -o pipefail
           brew install xcodegen
           cd apple/App
           mkdir -p Fonts
-          cp ../../src/main/resources/com/warehousecube/ui/fonts/Geist-Regular.ttf ../../src/main/resources/com/warehousecube/ui/fonts/Geist-Medium.ttf ../../src/main/resources/com/warehousecube/ui/fonts/GeistTnum-Medium.ttf Fonts/
+          fonts=../../src/main/resources/com/warehousecube/ui/fonts
+          cp $fonts/Geist-Regular.ttf $fonts/Geist-Medium.ttf $fonts/GeistTnum-Medium.ttf Fonts/
           xcodegen generate
-          xcodebuild -project WarehouseCube.xcodeproj -scheme WarehouseCube -configuration Release -sdk iphoneos \
-            -destination 'generic/platform=iOS' -derivedDataPath build \
-            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY= build 2>&1 | tee "$RUNNER_TEMP/build-ios.log" | grep -E "error:|warning: unre|\*\* BUILD" || true
-          grep -q "BUILD SUCCEEDED" "$RUNNER_TEMP/build-ios.log"
-          rm -rf Payload && mkdir Payload
-          cp -R build/Build/Products/Release-iphoneos/WarehouseCube.app Payload/
-          zip -qry "$RUNNER_TEMP/WarehouseCube.ipa" Payload
-          xcodebuild -project WarehouseCube.xcodeproj -scheme WarehouseCubeMac -configuration Release \
-            -destination 'generic/platform=macOS' -derivedDataPath build \
-            CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO build 2>&1 | tee "$RUNNER_TEMP/build-mac.log" | grep -E "error:|warning: unre|\*\* BUILD" || true
-          grep -q "BUILD SUCCEEDED" "$RUNNER_TEMP/build-mac.log"
-          (cd build/Build/Products/Release && zip -qry "$RUNNER_TEMP/WarehouseCube-Mac.zip" WarehouseCube.app)
+
+      - name: Build the app
+        id: app
+        continue-on-error: true
+        working-directory: apple/App
+        run: |
+          log="$RUNNER_TEMP/build-${{ matrix.key }}.log"
+          if [ "${{ matrix.key }}" = ios ]; then
+            xcodebuild -project WarehouseCube.xcodeproj -scheme WarehouseCube -configuration Release -sdk iphoneos \
+              -destination 'generic/platform=iOS' -derivedDataPath build \
+              CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY= build > "$log" 2>&1 || true
+          else
+            xcodebuild -project WarehouseCube.xcodeproj -scheme WarehouseCubeMac -configuration Release \
+              -destination 'generic/platform=macOS' -derivedDataPath build \
+              CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO build > "$log" 2>&1 || true
+          fi
+          grep -E "error:|\*\* BUILD" "$log" | sort -u | head -n 200 || true
+          grep -q "BUILD SUCCEEDED" "$log"
+          if [ "${{ matrix.key }}" = ios ]; then
+            rm -rf Payload && mkdir Payload
+            cp -R build/Build/Products/Release-iphoneos/WarehouseCube.app Payload/
+            zip -qry "$RUNNER_TEMP/WarehouseCube.ipa" Payload
+          else
+            (cd build/Build/Products/Release && zip -qry "$RUNNER_TEMP/WarehouseCube-Mac.zip" WarehouseCube.app)
+          fi
 
       # The results are kept as files of one pre-release, so that they can be fetched without signing in.
       - name: Publish the results
@@ -101,14 +120,15 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           cd "$RUNNER_TEMP"
-          touch build-ios.log build-mac.log
-          grep -E "error:|error |\*\* BUILD" build-ios.log build-mac.log | head -400 > summary.txt || true
-          echo "commit ${{ github.sha }} · apps ${{ steps.app.outcome }}" >> summary.txt
+          key=${{ matrix.key }}
+          touch build-$key.log
+          grep -E "error:|error |\*\* BUILD" build-$key.log | head -400 > summary-$key.txt || true
+          echo "commit ${{ github.sha }} · app ${{ steps.app.outcome }}" >> summary-$key.txt
           gh release view apple-app-build -R "${{ github.repository }}" >/dev/null 2>&1 || gh release create apple-app-build -R "${{ github.repository }}" --prerelease --target "${{ github.sha }}" \
             --title "WarehouseCube for iPhone, iPad and Mac (latest build)" --notes "Built by the workflow 'Apple app' from the latest commit that touched apple/. Unsigned and unfinished: the program is being rewritten in Swift section by section. Not a release of WarehouseCube."
-          files="summary.txt build-ios.log build-mac.log"
-          if [ -f WarehouseCube.ipa ]; then files="$files WarehouseCube.ipa"; fi
-          if [ -f WarehouseCube-Mac.zip ]; then files="$files WarehouseCube-Mac.zip"; fi
+          files="summary-$key.txt build-$key.log"
+          if [ $key = ios ] && [ -f WarehouseCube.ipa ]; then files="$files WarehouseCube.ipa"; fi
+          if [ $key = mac ] && [ -f WarehouseCube-Mac.zip ]; then files="$files WarehouseCube-Mac.zip"; fi
           gh release upload apple-app-build -R "${{ github.repository }}" --clobber $files
 
       - name: Fail when the build failed

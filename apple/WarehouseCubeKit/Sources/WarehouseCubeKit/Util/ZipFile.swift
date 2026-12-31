@@ -212,8 +212,9 @@ public final class ZipFile {
             let extra = try reader.bytes(raw.offset + 30 + nameLength, extraLength)
             var name = raw.name
             if !raw.isUtf8 {
-                let better = ZipFile.unicodeName(extra, raw.rawName) ?? ZipFile.unicodeName(raw.extra, raw.rawName)
-                if let b = better {
+                // the field before the data goes before the one in the directory, even when it is no use
+                let here = ZipFile.field(extra, 0x7075) != nil
+                if let b = ZipFile.unicodeName(here ? extra : raw.extra, raw.rawName) {
                     name = ZipFile.folders(b, raw.fat)
                 }
             }

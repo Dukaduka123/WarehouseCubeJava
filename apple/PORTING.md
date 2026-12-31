@@ -17,6 +17,7 @@ There is no Swift compiler on the Windows PC. The package is built and tested on
 | `core` | `.../Core` |
 | `io` | `.../Io` |
 | `app` | `.../App` |
+| `ui` (logic only) | `.../Ui` |
 | tests | `WarehouseCubeKit/Tests/WarehouseCubeKitTests` |
 
 One Swift file per Java file, with the same name (`Packer.java` becomes `Engine/Packer.swift`).
@@ -28,6 +29,19 @@ Port faithfully, line by line: the same types, the same method names, the same o
 statements, the same arithmetic in the same order (floating-point results depend on it), the same
 texts of messages. Do not improve, simplify, reorder or leave anything out. Keep the comments
 (as `/** ... */` and `//`, without the `{@code}` and `<p>` of Javadoc).
+
+## The logic of the screens
+
+Of the package `ui` only what does not draw is ported, all into the one folder `Ui` (Java's
+`ui/lib`, `ui/state`, the `...Model` classes, the data of the 3D views). The screens themselves are
+written anew in SwiftUI under `apple/App`; they hold no rules of their own.
+
+- It is one module, so three classes have another name than in Java: `ui.state.Api` is `UiApi`,
+  `ui.lib.Instructions` is `UiInstructions`, `ui.wh.Labels` is `WhLabels` (their test classes
+  likewise: `UiApiTest`, `WhLabelsTest`).
+- `Store.select` (a JavaFX observable) becomes `select(_ selector) -> Selected<T>` with
+  `get()` and `listen(_ listener: (T, T) -> Void) -> () -> Void`, called under the same conditions.
+- What belongs to the phone link and the measuring card is left out: the app has its own scanner.
 
 ## Names and shapes
 
