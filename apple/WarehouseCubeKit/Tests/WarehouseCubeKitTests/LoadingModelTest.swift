@@ -99,7 +99,7 @@ final class LoadingModelTest: XCTestCase {
         try WhT.whole(0, seq.shown(0))
         try WhT.number(0.0, seq.shownStep(0))
         try WhT.whole(2, seq.shown(2))
-        try WhT.number(3.0, seq.shownStep(2), "a banded stack is drawn whole: up to the step of its upper pallet")
+        try WhT.number(3.0, seq.shownStep(2))  // a banded stack is drawn whole: up to the step of its upper pallet
         try WhT.whole(4, seq.shown(99))
         try WhT.whole(0, seq.shown(-3))
         try WhT.text("Empty truck", seq.shownText(0))

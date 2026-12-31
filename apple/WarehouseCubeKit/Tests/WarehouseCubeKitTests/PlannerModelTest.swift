@@ -160,7 +160,7 @@ final class PlannerModelTest: XCTestCase {
         try WhT.text("Not placed: too tall · " + WhLabels.grossText(nil, "kg"), PlannerModel.unitLine(b, "cm", "kg"))
         try WhT.text(WhLabels.KIND_LABEL.get("loaded"), PlannerModel.unitKindText(c))
         let loose: PyDict = Py.dict("label", "L", "loose", true, "kind", "loose", "contents", Py.listOf(Py.dict("sku", "", "name", "Drum")))
-        try WhT.text(WhLabels.KIND_LABEL.get("loose") + ": Drum", PlannerModel.unitKindText(loose))
+        try WhT.text((WhLabels.KIND_LABEL.get("loose") ?? "") + ": Drum", PlannerModel.unitKindText(loose))
         try WhT.texts(["w1", "w2"], PlannerModel.unitWarnings(Py.dict("warnings", Py.listOf("w1", "w2", "w3"))))
     }
 
