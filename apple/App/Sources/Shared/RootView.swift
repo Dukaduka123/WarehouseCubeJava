@@ -53,20 +53,35 @@ struct RootView: View {
     private var frame: some View {
         NavigationSplitView {
             List(selection: section) {
-                ForEach(Store.SECTIONS.a, id: \.key) { s in
-                    Label(s.label, systemImage: SYMBOLS[s.key] ?? "square")
-                        .tag(s.key)
-                        .help(s.hint)
+                Section {
+                    ForEach(Store.SECTIONS.a, id: \.key) { s in
+                        Label(s.label, systemImage: SYMBOLS[s.key] ?? "square")
+                            .tag(s.key)
+                            .help(s.hint)
+                    }
+                }
+                Section("Settings") {
+                    SettingsRows()
                 }
             }
             .navigationTitle("WarehouseCube")
+            #if os(iOS)
+            .toolbar {
+                ToolbarItem(placement: .primaryAction) { FileMenu() }
+            }
+            #endif
             #if os(macOS)
             .navigationSplitViewColumnWidth(min: 180, ideal: 210)
             #endif
         } detail: {
             NavigationStack {
                 SectionView(section: app.state.section)
-                    .toolbar { ProjectToolbar() }
+                    .toolbar {
+                        SaveToolbar()
+                        #if os(macOS)
+                        ToolbarItem(placement: .primaryAction) { FileMenu() }
+                        #endif
+                    }
             }
         }
     }
@@ -272,8 +287,8 @@ struct ToastStack: View {
     }
 }
 
-/// What is done with the whole project: new, open, save, units, theme.
-struct ProjectToolbar: ToolbarContent {
+/// Saving, from every section.
+struct SaveToolbar: ToolbarContent {
     @EnvironmentObject private var app: AppModel
 
     var body: some ToolbarContent {
@@ -284,39 +299,63 @@ struct ProjectToolbar: ToolbarContent {
                 Label(app.state.dirty ? "Save changes" : "Save", systemImage: app.state.dirty ? "square.and.arrow.down.fill" : "square.and.arrow.down")
             }
         }
-        ToolbarItem(placement: .primaryAction) {
-            Menu {
-                Button("New load") { app.store.newProjectAction() }
-                Button("Open…") { app.store.openProject(nil) }
-                Button("Save as…") { app.store.saveProject(true) }
-                if !app.state.recent.isEmpty() {
-                    Menu("Recent") {
-                        ForEach(Array(app.state.recent.a.enumerated()), id: \.offset) { item in
-                            Button(Docs.str(item.element, "name", Docs.str(item.element, "path", ""))) {
-                                if let path = Docs.str(item.element, "path") {
-                                    app.store.openProject(path)
-                                }
+    }
+}
+
+/// What is done with the load as a file, and nothing else.
+struct FileMenu: View {
+    @EnvironmentObject private var app: AppModel
+
+    var body: some View {
+        Menu {
+            Button { app.store.newProjectAction() } label: { Label("New load", systemImage: "plus") }
+            Button { app.store.openProject(nil) } label: { Label("Open…", systemImage: "folder") }
+            if !app.state.recent.isEmpty() {
+                Menu {
+                    ForEach(Array(app.state.recent.a.enumerated()), id: \.offset) { item in
+                        Button(Docs.str(item.element, "name", Docs.str(item.element, "path", ""))) {
+                            if let path = Docs.str(item.element, "path") {
+                                app.store.openProject(path)
                             }
                         }
                     }
+                } label: {
+                    Label("Recent", systemImage: "clock")
                 }
-                Divider()
-                Button("Import freight…") { app.store.chooseImportFile() }
-                Divider()
-                Picker("Length", selection: Binding(get: { app.lengthUnit }, set: { app.store.setUnits($0, app.weightUnit) })) {
-                    ForEach(Storage.LENGTH_UNITS.a, id: \.self) { Text($0).tag($0) }
-                }
-                Picker("Weight", selection: Binding(get: { app.weightUnit }, set: { app.store.setUnits(app.lengthUnit, $0) })) {
-                    ForEach(Storage.WEIGHT_UNITS.a, id: \.self) { Text($0).tag($0) }
-                }
-                Picker("Appearance", selection: Binding(get: { app.state.theme }, set: { app.store.setTheme($0) })) {
-                    Text("System").tag("system")
-                    Text("Light").tag("light")
-                    Text("Dark").tag("dark")
-                }
-            } label: {
-                Label("Project", systemImage: "ellipsis.circle")
             }
+            Divider()
+            Button { app.store.saveProject() } label: { Label("Save", systemImage: "square.and.arrow.down") }
+            Button { app.store.saveProject(true) } label: { Label("Save as…", systemImage: "square.and.arrow.down.on.square") }
+        } label: {
+            Label("File", systemImage: "folder")
         }
+    }
+}
+
+/// The settings of the app, on the main screen under the sections.
+struct SettingsRows: View {
+    @EnvironmentObject private var app: AppModel
+
+    var body: some View {
+        Picker(selection: Binding(get: { app.state.theme }, set: { app.store.setTheme($0) })) {
+            Text("System").tag("system")
+            Text("Light").tag("light")
+            Text("Dark").tag("dark")
+        } label: {
+            Label("Appearance", systemImage: "circle.lefthalf.filled")
+        }
+        .pickerStyle(.menu)
+        Picker(selection: Binding(get: { app.lengthUnit }, set: { app.store.setUnits($0, app.weightUnit) })) {
+            ForEach(Storage.LENGTH_UNITS.a, id: \.self) { Text($0).tag($0) }
+        } label: {
+            Label("Length", systemImage: "ruler")
+        }
+        .pickerStyle(.menu)
+        Picker(selection: Binding(get: { app.weightUnit }, set: { app.store.setUnits(app.lengthUnit, $0) })) {
+            ForEach(Storage.WEIGHT_UNITS.a, id: \.self) { Text($0).tag($0) }
+        } label: {
+            Label("Weight", systemImage: "scalemass")
+        }
+        .pickerStyle(.menu)
     }
 }
