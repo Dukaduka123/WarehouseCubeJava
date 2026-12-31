@@ -1,4 +1,5 @@
 import SwiftUI
+import WarehouseCubeKit
 
 // The look of the desktop program: its colours, type, corners and controls, with the figures of
 // its style sheet (src/main/resources/com/warehousecube/ui/theme.css). What is pressed with a
