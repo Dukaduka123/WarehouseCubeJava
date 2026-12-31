@@ -115,6 +115,8 @@ extension View {
         #if os(iOS)
         return self
             .pickerStyle(.menu)
+            // the words of a menu follow the size of the control, not the font around it
+            .controlSize(.small)
             .tint(Color.ink)
             .frame(minHeight: 36)
             .background(Color.field, in: RoundedRectangle(cornerRadius: 6))
@@ -151,6 +153,7 @@ private struct ThemeButtonFace: View {
 
     var body: some View {
         configuration.label
+            .labelStyle(ThemeLabel())
             .font(size == .small || size == .mini ? .xsMedium : .smMedium)
             .foregroundStyle(ink)
             .padding(.horizontal, kind == .link ? 0 : 12)
@@ -206,6 +209,16 @@ extension ButtonStyle where Self == ThemeButton {
     static var words: ThemeButton { ThemeButton(kind: .link) }
 }
 
+/// Icon and words of a button, as close together in a list as anywhere else.
+private struct ThemeLabel: LabelStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(spacing: 8) {
+            configuration.icon
+            configuration.title
+        }
+    }
+}
+
 /// A text field in a hairline frame.
 struct ThemeField: TextFieldStyle {
     // the one way there is to draw a text field
@@ -235,8 +248,9 @@ enum Theme {
         let title: UIFont = UIFont(name: "Geist-Medium", size: 16) ?? UIFont.systemFont(ofSize: 16, weight: .medium)
 
         let parts = UISegmentedControl.appearance()
-        parts.backgroundColor = UIColor.duo("#f0f1f3", "#1e2023")
-        parts.selectedSegmentTintColor = UIColor.duo("#ffffff", "#2c2e32")
+        // the system lays a grey veil of its own over the ground, so the ground is darker than it looks
+        parts.backgroundColor = UIColor.duo("#f0f1f3", "#060607")
+        parts.selectedSegmentTintColor = UIColor.duo("#ffffff", "#41444b")
         parts.setTitleTextAttributes([.font: medium, .foregroundColor: faded], for: .normal)
         parts.setTitleTextAttributes([.font: medium, .foregroundColor: ink], for: .selected)
 

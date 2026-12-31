@@ -44,7 +44,8 @@ struct TruckStep<Content: View>: View {
         Card {
             HStack(spacing: 8) {
                 Image(systemName: done ? "checkmark.circle.fill" : String(number) + ".circle.fill")
-                    .foregroundStyle(done ? Tone.SUCCESS.color : Color.brand)
+                    .symbolRenderingMode(.palette)
+                    .foregroundStyle(Color.white, done ? Color.duo("#16a34a", "#3fae6f") : Color.brand)
                 Text(title)
             }
             .font(.heading)

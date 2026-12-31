@@ -97,6 +97,7 @@ struct TruckUnplacedList: View {
                 ForEach(rows.a, id: \.key) { row in
                     TruckUnplacedLine(row: row)
                 }
+                .listRowBackground(Color.card)
             }
             .listGround()
             .navigationTitle(title)

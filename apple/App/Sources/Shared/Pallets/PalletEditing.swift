@@ -342,6 +342,7 @@ struct PalletFreightPicker: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .listRowBackground(Color.card)
             }
             .listGround()
             .searchable(text: $query)

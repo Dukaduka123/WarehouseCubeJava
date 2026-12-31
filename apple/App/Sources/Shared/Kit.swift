@@ -288,7 +288,8 @@ struct FigureTile: View {
                     .foregroundStyle(Color.faded)
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        // as tall as the tallest of its row
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .padding(12)
         .panel()
         .accessibilityElement(children: .combine)

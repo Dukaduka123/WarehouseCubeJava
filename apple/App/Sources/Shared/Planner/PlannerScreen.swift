@@ -90,6 +90,7 @@ struct PlannerScreen: View {
                     EmptyView()
                 }
                 .font(.smMedium)
+                .tint(Color.ink)
                 .frame(minHeight: 28)
             }
             if more {

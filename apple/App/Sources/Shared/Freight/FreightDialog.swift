@@ -238,6 +238,7 @@ struct FreightDialog: View {
 
     private func narrow(_ all: JList<PyDict>, _ shown: FreightListRows) -> some View {
         List {
+            Group {
             Section {
                 head(all, shown, false)
                     .buttonStyle(.borderless)
@@ -266,6 +267,8 @@ struct FreightDialog: View {
                     }
                 }
             }
+            }
+            .listRowBackground(Color.card)
         }
         .listGround()
     }

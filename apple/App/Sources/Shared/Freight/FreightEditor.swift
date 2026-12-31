@@ -41,6 +41,7 @@ struct FreightEditor: View {
 
     private func form(_ line: FreightLine) -> some View {
         Form {
+            Group {
             if !line.state.isEmpty {
                 Section {
                     HStack(alignment: .firstTextBaseline, spacing: 8) {
@@ -75,6 +76,8 @@ struct FreightEditor: View {
                     Label("Remove this record", systemImage: "trash")
                 }
             }
+            }
+            .listRowBackground(Color.card)
         }
         .formStyle(.grouped)
         .listGround()
