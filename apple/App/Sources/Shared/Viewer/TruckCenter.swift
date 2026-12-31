@@ -171,6 +171,11 @@ struct TruckCenter: View {
             } else {
                 ViewerSequence(n: panel.placements.size())
             }
+            #if os(iOS)
+            if panel.mode != "adjust" {
+                TruckPhotoButton(panel: panel)
+            }
+            #endif
         }
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)

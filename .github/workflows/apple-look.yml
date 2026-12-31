@@ -123,6 +123,13 @@ jobs:
             look 16-loading 14 OPEN=$projects/p21.warehousecube SECTION=loading
             look 16-loading-later 60 OPEN=$projects/p21.warehousecube SECTION=loading TIME=1
             look 17-results 12 OPEN=$projects/p21.warehousecube SECTION=results
+            photo="OPEN=$projects/p01.warehousecube SECTION=truck PART=view"
+            look 19-photo-mark 16 $photo PHOTO=mark
+            look 20-photo-first 16 $photo PHOTO=one
+            look 21-photo-later 16 $photo PHOTO=loaded STEP=300
+            look 22-photo-near 16 $photo PHOTO=near STEP=300
+            look 23-photo-all 16 $photo PHOTO=all STEP=120
+            look 24-photo-pallets 16 OPEN=$projects/p21.warehousecube SECTION=loading PHOTO=all
             look 18-dark 14 OPEN=$projects/p01.warehousecube SECTION=truck PART=view THEME=dark
           } | tee "$out/run.txt"
           cp ~/Library/Logs/DiagnosticReports/WarehouseCube*.ips "$out/" 2>/dev/null

@@ -72,7 +72,7 @@ targets:
         UILaunchScreen: {}
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
-        NSCameraUsageDescription: The app measures a box by looking at it with the camera. The picture stays on this device.
+        NSCameraUsageDescription: The app measures a box by looking at it with the camera, and draws the loading plan into a picture of the truck. The pictures stay on this device.
         UIAppFonts: [Geist-Regular.ttf, Geist-Medium.ttf, GeistTnum-Medium.ttf]
   WarehouseCubeMac:
     type: application

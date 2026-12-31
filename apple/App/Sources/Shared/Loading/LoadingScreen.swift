@@ -152,6 +152,7 @@ struct LoadingBoard: View {
             notices
             LoadingProgress(seq: seq)
             LoadingPalletCard(seq: seq, at: $at)
+            pictureButton
             if seq.next() != nil {
                 LoadingConfirmCard(seq: seq, at: $at, said: $said, withButton: false)
             }
@@ -183,6 +184,13 @@ struct LoadingBoard: View {
 
     private var title: String {
         calm("Loading sequence") { try LoadingLogic.sequenceTitle(record) }
+    }
+
+    /// Only on a device with a camera to take along.
+    @ViewBuilder private var pictureButton: some View {
+        #if os(iOS)
+        PalletPhotoButton(record: record, seq: seq, at: $at)
+        #endif
     }
 
     private var printButton: some View {
@@ -233,6 +241,7 @@ struct LoadingBoard: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
                 LoadingPalletCard(seq: seq, at: $at)
+                pictureButton
                 if seq.next() != nil {
                     LoadingConfirmCard(seq: seq, at: $at, said: $said, withButton: true)
                 }

@@ -56,6 +56,9 @@ enum Look {
             if let mode = value("MODE") {
                 store.setMode(mode)
             }
+            if let step = value("STEP").flatMap({ Int($0) }) {
+                store.setUpTo(step)
+            }
             if value("OPTIMIZE") != nil {
                 store.optimize()
             }
