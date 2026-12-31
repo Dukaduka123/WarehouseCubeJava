@@ -38,7 +38,12 @@ final class AppModel: ObservableObject {
             self?.toasts.removeAll { $0.id == id }
         }
         ViewerCapture.register(store)
-        store.start()
+        let started: Promise<Void> = store.start()
+        #if DEBUG
+        Look.begin(store, started)
+        #else
+        _ = started
+        #endif
     }
 
     private func show(_ t: Toasts.Toast) {

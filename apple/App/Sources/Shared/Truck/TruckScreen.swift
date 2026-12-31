@@ -15,7 +15,7 @@ private enum TruckLayout {
     }
 }
 
-private enum TruckPart: Hashable {
+enum TruckPart: Hashable {
     case setup
     case view
     case results
@@ -26,7 +26,11 @@ private enum TruckPart: Hashable {
 struct TruckScreen: View {
     @EnvironmentObject private var app: AppModel
     /// What a narrow screen shows.
+    #if DEBUG
+    @State private var part: TruckPart = Look.part
+    #else
     @State private var part: TruckPart = .setup
+    #endif
     /// The panel beside the 3D view when there is room for one only: `setup`, `results` or none.
     @State private var side: TruckPart? = .setup
     @State private var advanced: Bool = false

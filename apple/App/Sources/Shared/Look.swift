@@ -1,0 +1,53 @@
+#if DEBUG
+import Foundation
+import WarehouseCubeKit
+
+/// Only in builds for trying the app out: what it shows at the start is said from outside, so that a
+/// simulator can go through the screens without a hand. See .github/workflows/apple-look.yml.
+enum Look {
+    /// The part of the Truck section shown on a narrow screen: "view" or "results".
+    static var part: TruckPart {
+        switch value("PART") {
+        case "view": return .view
+        case "results": return .results
+        default: return .setup
+        }
+    }
+
+    static func value(_ name: String) -> String? {
+        let v = ProcessInfo.processInfo.environment["WC_" + name]
+        return v == nil || v == "" ? nil : v
+    }
+
+    static func begin(_ store: Store, _ started: Promise<Void>) {
+        started.thenAsync { (_: Void) throws -> Promise<Void> in
+            guard let path = value("OPEN") else {
+                return Promise<Void>.resolved(store.loop(), ())
+            }
+            return store.openProject(path)
+        }.thenRun { (_: Void) throws -> Void in
+            if let theme = value("THEME") {
+                store.setTheme(theme)
+            }
+            if let section = value("SECTION") {
+                store.setSection(section)
+            }
+            if let label = value("PALLET") {
+                store.selectPallet(label)
+            }
+            if let mode = value("MODE") {
+                store.setMode(mode)
+            }
+            if value("OPTIMIZE") != nil {
+                store.optimize()
+            }
+            if let dialog = value("DIALOG") {
+                store.openDialog(dialog)
+            }
+            if let file = value("FILE") {
+                store.takeFile(FileRef.of(file))
+            }
+        }
+    }
+}
+#endif

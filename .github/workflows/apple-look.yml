@@ -1,0 +1,107 @@
+name: Look at the Apple app
+
+# Starts the app in simulators of an iPhone and an iPad and on the Mac, goes through its sections
+# with sample loads, and keeps a picture of each. Started by hand: the pictures are looked at.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  look:
+    name: Look (${{ matrix.key }})
+    runs-on: macos-15-intel
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        key: [iphone, ipad, mac]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build for trying out
+        run: |
+          brew install xcodegen
+          cd apple/App
+          mkdir -p Fonts "$RUNNER_TEMP/look"
+          fonts=../../src/main/resources/com/warehousecube/ui/fonts
+          cp $fonts/Geist-Regular.ttf $fonts/Geist-Medium.ttf $fonts/GeistTnum-Medium.ttf Fonts/
+          xcodegen generate
+          log="$RUNNER_TEMP/look/build.log"
+          if [ "${{ matrix.key }}" = mac ]; then
+            xcodebuild -project WarehouseCube.xcodeproj -scheme WarehouseCubeMac -configuration Debug -destination 'platform=macOS' \
+              -derivedDataPath build CODE_SIGN_IDENTITY=- build > "$log" 2>&1 || true
+          else
+            xcodebuild -project WarehouseCube.xcodeproj -scheme WarehouseCube -configuration Debug -sdk iphonesimulator \
+              -destination 'generic/platform=iOS Simulator' -derivedDataPath build ARCHS=x86_64 CODE_SIGNING_ALLOWED=NO build > "$log" 2>&1 || true
+          fi
+          grep -E "error:|\*\* BUILD" "$log" | sort -u | head -n 60
+          grep -q "BUILD SUCCEEDED" "$log"
+      - name: Go through the screens
+        run: |
+          key=${{ matrix.key }}
+          out="$RUNNER_TEMP/look"
+          projects="$PWD/src/test/resources/golden/io/storage/projects"
+          examples="$PWD/examples"
+          products="$PWD/apple/App/build/Build/Products"
+          id=com.warehousecube.app
+          if [ $key != mac ]; then
+            if [ $key = iphone ]; then want='iPhone 16 ('; else want='iPad Pro 11-inch'; fi
+            xcrun simctl list devices available > "$out/devices.txt"
+            udid=$(grep -F "$want" "$out/devices.txt" | head -1 | grep -oE '[0-9A-F]{8}-[0-9A-F-]{27}')
+            echo "device $udid"
+            xcrun simctl boot "$udid"
+            xcrun simctl bootstatus "$udid" -b > /dev/null
+            xcrun simctl install "$udid" "$products/Debug-iphonesimulator/WarehouseCube.app"
+          fi
+          # look <name> <seconds> VAR=value ...
+          look() {
+            name=$1; wait=$2; shift 2
+            if [ $key = mac ]; then
+              args=(); for a in "$@"; do args+=("WC_$a"); done
+              env "${args[@]}" "$products/Debug/WarehouseCube.app/Contents/MacOS/WarehouseCube" > "$out/$name.txt" 2>&1 &
+              pid=$!
+              sleep "$wait"
+              kill -0 $pid 2>/dev/null && echo "$name: runs" || echo "$name: CRASHED"
+              screencapture -x "$out/$name.png" || true
+              kill $pid 2>/dev/null || true
+              wait $pid 2>/dev/null || true
+            else
+              args=(); for a in "$@"; do args+=("SIMCTL_CHILD_WC_$a"); done
+              xcrun simctl terminate "$udid" $id 2>/dev/null || true
+              env "${args[@]}" xcrun simctl launch --stdout="$out/$name.txt" --stderr="$out/$name.err.txt" "$udid" $id > /dev/null
+              sleep "$wait"
+              xcrun simctl spawn "$udid" launchctl list | grep -q "$id" && echo "$name: runs" || echo "$name: CRASHED"
+              xcrun simctl io "$udid" screenshot "$out/$name.png" > /dev/null 2>&1 || true
+            fi
+          }
+          set +e
+          {
+            look 01-start 25 THEME=light
+            look 02-truck 12 OPEN=$projects/p01.warehousecube SECTION=truck
+            look 03-truck-view 14 OPEN=$projects/p01.warehousecube SECTION=truck PART=view
+            look 04-truck-steps 14 OPEN=$projects/p01.warehousecube SECTION=truck PART=view MODE=instructions
+            look 05-truck-adjust 14 OPEN=$projects/p01.warehousecube SECTION=truck PART=view MODE=adjust
+            look 06-truck-results 12 OPEN=$projects/p01.warehousecube SECTION=truck PART=results
+            look 07-optimize 40 OPEN=$projects/p12.warehousecube SECTION=truck OPTIMIZE=1
+            look 08-freight 12 OPEN=$projects/p21.warehousecube SECTION=freight
+            look 09-freight-list 12 OPEN=$projects/p21.warehousecube SECTION=freight DIALOG=freight
+            look 10-add-truck 12 OPEN=$projects/p01.warehousecube SECTION=truck DIALOG=addTruck
+            look 11-import 15 SECTION=freight FILE=$examples/example-pallet-manifest.xlsx
+            look 12-pallets 12 OPEN=$projects/p21.warehousecube SECTION=pallets
+            look 13-pallet 14 OPEN=$projects/p21.warehousecube SECTION=pallets PALLET=PLT-001
+            look 14-consolidation 12 OPEN=$projects/p23.warehousecube SECTION=consolidation
+            look 15-planner 14 OPEN=$projects/p21.warehousecube SECTION=planner
+            look 16-loading 14 OPEN=$projects/p21.warehousecube SECTION=loading
+            look 17-results 12 OPEN=$projects/p21.warehousecube SECTION=results
+            look 18-dark 14 OPEN=$projects/p01.warehousecube SECTION=truck PART=view THEME=dark
+          } | tee "$out/run.txt"
+          cp ~/Library/Logs/DiagnosticReports/WarehouseCube*.ips "$out/" 2>/dev/null
+          ! grep -q CRASHED "$out/run.txt"
+      - name: Keep the pictures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: look-${{ matrix.key }}
+          path: ${{ runner.temp }}/look

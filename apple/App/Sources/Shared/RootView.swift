@@ -72,7 +72,11 @@ struct RootView: View {
     }
 
     /// On a phone nothing is chosen until the user chooses, so the list of sections comes first.
+    #if DEBUG
+    @State private var touched = Look.value("SECTION") != nil
+    #else
     @State private var touched = false
+    #endif
 
     private var section: Binding<String?> {
         Binding(get: { touched || !narrow ? app.state.section : nil }, set: { now in
