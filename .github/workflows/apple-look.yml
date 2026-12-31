@@ -104,6 +104,8 @@ jobs:
           set +e
           {
             if [ "$dark" = yes ]; then look 01-start 25; else look 01-start 25 THEME=light; fi
+            # the first start of a new simulator is slow: the main screen is there at the second
+            if [ "$dark" = yes ]; then look 01-start-again 25; else look 01-start-again 25 THEME=light; fi
             look 02-truck 12 OPEN=$projects/p01.warehousecube SECTION=truck
             look 03-truck-view 14 OPEN=$projects/p01.warehousecube SECTION=truck PART=view
             look 04-truck-steps 14 OPEN=$projects/p01.warehousecube SECTION=truck PART=view MODE=instructions

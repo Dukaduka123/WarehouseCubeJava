@@ -51,7 +51,7 @@ struct RootView: View {
     }
 
     private var frame: some View {
-        NavigationSplitView {
+        NavigationSplitView(columnVisibility: $columns) {
             List(selection: section) {
                 Section {
                     ForEach(Store.SECTIONS.a, id: \.key) { s in
@@ -85,6 +85,13 @@ struct RootView: View {
             }
         }
     }
+
+    /// The main screen, with the sections and the settings, is there at the start on an iPad held upright too.
+    #if DEBUG
+    @State private var columns: NavigationSplitViewVisibility = Look.value("SECTION") != nil ? .automatic : .all
+    #else
+    @State private var columns: NavigationSplitViewVisibility = .all
+    #endif
 
     /// On a phone nothing is chosen until the user chooses, so the list of sections comes first.
     #if DEBUG
