@@ -31,14 +31,14 @@ enum ImporterCases {
         return out
     }
 
-    static func tables(_ sheets: JMap<String, Importer.Table>) -> PyDict {
+    static func tables(_ sheets: JMap<ExactText, Importer.Table>) -> PyDict {
         let out = PyDict()
         for e in sheets.entrySet() {
             let t: Importer.Table = e.value
             if let why = t.failure {
-                out.put(e.key, Py.dict("failure", why.getMessage()))
+                out.put(e.key.text, Py.dict("failure", why.getMessage()))
             } else {
-                out.put(e.key, Py.dict("columns", t.columns, "rows", t.rows, "numbers", t.numbers))
+                out.put(e.key.text, Py.dict("columns", t.columns, "rows", t.rows, "numbers", t.numbers))
             }
         }
         return out

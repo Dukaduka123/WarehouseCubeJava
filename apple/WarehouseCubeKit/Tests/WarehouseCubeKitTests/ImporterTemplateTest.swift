@@ -53,6 +53,31 @@ final class ImporterTemplateTest: XCTestCase {
         try checkWorkbook(Importer.templateXlsx("metric", true, extra), Importer.templateTable("metric"), true, extra)
     }
 
+    // No counterpart in Java, where texts are always compared unit by unit: two sheets whose names
+    // look the same, with the accent written in two ways, are two sheets.
+    func testSheetsAreToldApartByTheirExactNames() throws {
+        let composed: String = "Caf\u{e9}"
+        let apart: String = "Cafe\u{301}"
+        let zip: ZipFile = try ZipFile(Importer.templateXlsx("metric"))
+        let writer = ZipWriter()
+        for entry in zip.entries() {
+            var data: [UInt8] = try zip.read(entry, 1_000_000)
+            if entry.name == "xl/workbook.xml" {
+                let text: String = String(decoding: data, as: UTF8.self)
+                    .replacingOccurrences(of: "\"Freight\"", with: "\"" + composed + "\"")
+                    .replacingOccurrences(of: "\"Read me\"", with: "\"" + apart + "\"")
+                data = [UInt8](text.utf8)
+            }
+            writer.add(entry.name, data)
+        }
+        let imp: Importer.Import = try Importer.Import("t.xlsx", writer.finish())
+        let names: [[UInt8]] = imp.sheets.entrySet().map { [UInt8]($0.key.text.utf8) }
+        XCTAssertEqual(names, [[UInt8](composed.utf8), [UInt8](apart.utf8)])
+        XCTAssertEqual([UInt8](imp.sheet.utf8), [UInt8](composed.utf8))
+        try imp.apply(Py.dict("sheet", composed))
+        XCTAssertGreaterThan(try jNeed(imp.sheets.get(ExactText(composed))).columns.size(), 5)
+    }
+
     private func part(_ zip: ZipFile, _ name: String) throws -> XmlElement {
         let entry: ZipEntry = try XCTUnwrap(zip.getEntry(name), "no part " + name)
         return try JXml.dom(zip.read(entry, 1_000_000))

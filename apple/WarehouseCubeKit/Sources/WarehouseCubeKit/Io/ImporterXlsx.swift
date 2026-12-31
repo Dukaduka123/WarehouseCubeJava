@@ -1000,7 +1000,7 @@ enum ImporterXlsx {
     }
 
     /** {sheet name: table, or why the sheet cannot be used}, for the visible sheets in workbook order. */
-    static func read(_ data: [UInt8]) throws -> JMap<String, Importer.Table> {
+    static func read(_ data: [UInt8]) throws -> JMap<ExactText, Importer.Table> {
         let zip: ZipFile
         do {
             zip = try ZipFile(data)
@@ -1025,7 +1025,7 @@ enum ImporterXlsx {
         } catch let e as JException {
             throw Importer.ImportFailure("The workbook could not be opened: " + describe(e))
         }
-        let out = JMap<String, Importer.Table>()
+        let out = JMap<ExactText, Importer.Table>()
         for sheet in book.sheets {
             if sheet.state != "visible" {
                 continue
@@ -1045,7 +1045,7 @@ enum ImporterXlsx {
             } catch let e as IOException {
                 throw UncheckedIOException(e.description, e)
             }
-            out.put(sheet.title, try builder.finish())
+            out.put(ExactText(sheet.title), try builder.finish())
         }
         if out.isEmpty() {
             throw Importer.ImportFailure("The workbook has no visible sheet.")

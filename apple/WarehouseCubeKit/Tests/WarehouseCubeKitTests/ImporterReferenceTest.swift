@@ -71,7 +71,7 @@ final class ImporterReferenceTest: XCTestCase {
                 case "open_brief":
                     let opened: Importer.Import = try Importer.Import(filename, data)
                     imp = opened
-                    let table: Importer.Table = try jNeed(opened.sheets.get(opened.sheet))
+                    let table: Importer.Table = try jNeed(opened.sheets.get(ExactText(opened.sheet)))
                     actual = Py.dict("sheet", opened.sheet, "filename", opened.filename, "rows", table.rows.size())
                 case "read":
                     actual = ImporterCases.tables(try Importer.readFile(filename, data))

@@ -98,7 +98,7 @@ enum ImporterXls {
     }
 
     /** {sheet name: table, or why the sheet cannot be used}, for the visible sheets in workbook order. */
-    static func read(_ data: [UInt8]) throws -> JMap<String, Importer.Table> {
+    static func read(_ data: [UInt8]) throws -> JMap<ExactText, Importer.Table> {
         if !isCompoundDocument(data) {
             // a bare record stream must begin with the record that opens a workbook or sheet
             if data.count < 2 {
@@ -120,7 +120,7 @@ enum ImporterXls {
         } catch let e as JException {
             throw cannotOpen(e.message ?? String(describing: type(of: e)))
         }
-        let out = JMap<String, Importer.Table>()
+        let out = JMap<ExactText, Importer.Table>()
         for i in 0..<book.sheets.size() {
             let name: BiffSheetName = try book.names.getChecked(i)
             if !name.visible {
@@ -140,7 +140,7 @@ enum ImporterXls {
                 }
                 try builder.add(row.number + 1, cells)
             }
-            out.put(name.name, try builder.finish())
+            out.put(ExactText(name.name), try builder.finish())
         }
         if out.isEmpty() {
             throw Importer.ImportFailure("The workbook has no visible sheet.")

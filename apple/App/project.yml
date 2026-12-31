@@ -49,20 +49,36 @@ targets:
         CFBundleShortVersionString: "$(MARKETING_VERSION)"
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         LSRequiresIPhoneOS: true
+        UIFileSharingEnabled: true
+        # the 3D colours are final: see-through ones are to be blended as they are
+        SCNDisableLinearSpaceRendering: true
+        LSSupportsOpeningDocumentsInPlace: false
+        CFBundleDocumentTypes:
+          - CFBundleTypeName: WarehouseCube load
+            CFBundleTypeRole: Editor
+            LSHandlerRank: Owner
+            LSItemContentTypes: [com.warehousecube.project]
+          - CFBundleTypeName: Freight list
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Alternate
+            LSItemContentTypes: [public.comma-separated-values-text, org.openxmlformats.spreadsheetml.sheet, com.microsoft.excel.xls]
+        UTExportedTypeDeclarations:
+          - UTTypeIdentifier: com.warehousecube.project
+            UTTypeDescription: WarehouseCube load
+            UTTypeConformsTo: [public.data, public.content]
+            UTTypeTagSpecification:
+              public.filename-extension: [warehousecube]
         UILaunchScreen: {}
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         NSCameraUsageDescription: The app measures a box by looking at it with the camera. The picture stays on this device.
-        NSLocalNetworkUsageDescription: A size you confirm can be sent to a WarehouseCube computer on the same network.
-        NSAppTransportSecurity:
-          NSAllowsLocalNetworking: true
-          NSAllowsArbitraryLoads: true
         UIAppFonts: [Geist-Regular.ttf, Geist-Medium.ttf, GeistTnum-Medium.ttf]
   WarehouseCubeMac:
     type: application
     platform: macOS
     sources:
       - path: Sources/Shared
+      - path: Sources/Mac
       - path: Fonts
         optional: true
         buildPhase: resources
@@ -84,5 +100,21 @@ targets:
         CFBundleShortVersionString: "$(MARKETING_VERSION)"
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         LSApplicationCategoryType: public.app-category.business
+        CFBundleDocumentTypes:
+          - CFBundleTypeName: WarehouseCube load
+            CFBundleTypeRole: Editor
+            LSHandlerRank: Owner
+            LSItemContentTypes: [com.warehousecube.project]
+          - CFBundleTypeName: Freight list
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Alternate
+            LSItemContentTypes: [public.comma-separated-values-text, org.openxmlformats.spreadsheetml.sheet, com.microsoft.excel.xls]
+        UTExportedTypeDeclarations:
+          - UTTypeIdentifier: com.warehousecube.project
+            UTTypeDescription: WarehouseCube load
+            UTTypeConformsTo: [public.data, public.content]
+            UTTypeTagSpecification:
+              public.filename-extension: [warehousecube]
         NSHighResolutionCapable: true
+        SCNDisableLinearSpaceRendering: true
         ATSApplicationFontsPath: .

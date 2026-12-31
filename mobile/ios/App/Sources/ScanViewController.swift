@@ -3,6 +3,27 @@ import AVFoundation
 import Measure
 import UIKit
 
+/// What became of a size that was handed on: done or refused, and the sentence to show for it.
+struct ScanAnswer {
+    let ok: Bool
+    let message: String
+    /// For a pallet: whether the loading plan needs review because of the size.
+    let review: Bool
+}
+
+/// Takes the sizes inside the app itself, in place of a computer on the network. Everything here is
+/// called on the main thread, and `completion` is to be called there, once.
+protocol ScanReceiver: AnyObject {
+    /// The length unit of the project ("in", "ft", "cm", "m"), shown until the user chooses another.
+    var lengthUnit: String { get }
+
+    /// A box for the freight list.
+    func addBox(name: String, code: String, quantity: Int, measurement: Measurement, completion: @escaping (ScanAnswer) -> Void)
+
+    /// The size of the one thing the scanner was opened for. `check`: only say what would come of it.
+    func measurePallet(label: String, measurement: Measurement, check: Bool, completion: @escaping (ScanAnswer) -> Void)
+}
+
 /// The one screen of the app: the camera with the box drawn on it, the size for confirmation, and
 /// the link to the WarehouseCube computer the size is sent to.
 final class ScanViewController: UIViewController, ScannerListener, UITextFieldDelegate {
@@ -72,6 +93,15 @@ final class ScanViewController: UIViewController, ScannerListener, UITextFieldDe
     override var prefersStatusBarHidden: Bool { return true }
     override var supportedInterfaceOrientations: UIInterfaceOrientationMask { return .portrait }
 
+    /// Set before the screen is shown: sizes go to it, and neither a computer nor the network is used.
+    var receiver: ScanReceiver?
+    /// With a receiver: what is measured; nil for new boxes, one after the other.
+    var palletLabel: String?
+    /// With a receiver: close this screen.
+    var onClose: (() -> Void)?
+    /// With a receiver: the device is held sideways, where the drawing over the picture would be wrong.
+    private var sideways = false
+
     // ------------------------------------------------------------------ the screen
 
     override func viewDidLoad() {
@@ -113,7 +143,14 @@ final class ScanViewController: UIViewController, ScannerListener, UITextFieldDe
         torchButton.widthAnchor.constraint(equalToConstant: 64).isActive = true
         chipLabel.numberOfLines = 3
         let chipBox = Views.padded(chipLabel, Colors.scrim, 12, 12, 8)
-        let bar = Views.row([chipBox, connectButton.tall(40), torchButton.tall(40)], 8, false)
+        var barViews: [UIView] = [chipBox, connectButton.tall(40), torchButton.tall(40)]
+        if receiver != nil {
+            let closeButton = ActionButton("Close", false) { [weak self] in self?.onClose?() }
+            closeButton.titleLabel?.font = Fonts.medium(14)
+            closeButton.widthAnchor.constraint(equalToConstant: 72).isActive = true
+            barViews = [chipBox, torchButton.tall(44), closeButton.tall(44)]
+        }
+        let bar = Views.row(barViews, 8, false)
         bar.alignment = .top
         hintBox = Views.padded(hintLabel, Colors.scrim, 14, 14, 10)
         progress.progressTintColor = Colors.primary
@@ -245,7 +282,19 @@ final class ScanViewController: UIViewController, ScannerListener, UITextFieldDe
             unit = LengthUnit.of(saved)
             unitChosen = true
         }
-        if let kept = DeskAddress.parse(prefs.string(forKey: "desk") ?? "") {
+        if let receiver = receiver {
+            if !unitChosen {
+                unit = LengthUnit.of(receiver.lengthUnit)
+            }
+            if let label = palletLabel {
+                target = .pallet
+                targetId = label
+                targetTitle = label
+            } else {
+                target = .new
+            }
+            fixedTarget = true
+        } else if let kept = DeskAddress.parse(prefs.string(forKey: "desk") ?? "") {
             desk = DeskClient(kept)
             target = .new
         }
@@ -269,6 +318,36 @@ final class ScanViewController: UIViewController, ScannerListener, UITextFieldDe
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
         scanner.setViewport(view.bounds.size)
+        if receiver != nil {
+            lookUpright()
+        }
+    }
+
+    /// An iPad may show this screen sideways: then ask to turn it, instead of drawing the box in a wrong place.
+    private func lookUpright() {
+        guard let held = view.window?.windowScene?.interfaceOrientation, held != .unknown else {
+            return
+        }
+        let now = held != .portrait
+        if now == sideways {
+            return
+        }
+        sideways = now
+        if now {
+            stopAr()
+            showNotice("Hold the device upright", "The scanner works in portrait only. Turn the device to go on.", "Close", { [weak self] in self?.onClose?() }, nil, nil)
+        } else {
+            hideNotice()
+            startAr()
+        }
+    }
+
+    override func viewDidDisappear(_ animated: Bool) {
+        super.viewDidDisappear(animated)
+        if receiver != nil {
+            appeared = false
+            stopAr()                                       // the screen was closed: the camera is not needed any more
+        }
     }
 
     override func viewDidAppear(_ animated: Bool) {
@@ -276,6 +355,9 @@ final class ScanViewController: UIViewController, ScannerListener, UITextFieldDe
         appeared = true
         active = UIApplication.shared.applicationState == .active
         lastActive = Date()
+        if receiver != nil {
+            lookUpright()
+        }
         startAr()
         poll()
     }
@@ -343,7 +425,7 @@ final class ScanViewController: UIViewController, ScannerListener, UITextFieldDe
     // ------------------------------------------------------------------ the camera and ARKit
 
     private func startAr() {
-        if !active || !appeared || arRunning {
+        if !active || !appeared || arRunning || sideways {
             return
         }
         switch AVCaptureDevice.authorizationStatus(for: .video) {
@@ -601,6 +683,9 @@ final class ScanViewController: UIViewController, ScannerListener, UITextFieldDe
 
     /// Ask the computer every three seconds what it waits for.
     private func poll() {
+        if receiver != nil {
+            return
+        }
         pollToken += 1
         let token = pollToken
         if let client = desk, active, !sending {
@@ -652,6 +737,8 @@ final class ScanViewController: UIViewController, ScannerListener, UITextFieldDe
                 let name = project ?? ""
                 words = "A new line of the freight list" + (name.isEmpty ? "" : " · " + name)
             }
+        } else if receiver != nil {
+            words = target == .pallet ? "Measured size of " + targetTitle : "A new line of the freight list"
         } else {
             words = "No computer connected: the size is shown here only"
         }
@@ -784,7 +871,7 @@ final class ScanViewController: UIViewController, ScannerListener, UITextFieldDe
                 add(callout("The numbers were changed by hand after the scan.", false), 10)
             }
         }
-        if target == .new && desk != nil && !adjusting && !sent {
+        if target == .new && (desk != nil || receiver != nil) && !adjusting && !sent {
             let name = Views.field(keptName, "Name of the box", .default, false)
             name.autocapitalizationType = .sentences
             let code = Views.field(keptCode, "Code or SKU (optional)", .default, false)
@@ -826,7 +913,10 @@ final class ScanViewController: UIViewController, ScannerListener, UITextFieldDe
         }
         ok.isEnabled = !sending && !sent
         let next = ActionButton("Scan Next Box", sent) { [weak self] in self?.again(true) }
-        if sent {
+        let onlyOne = receiver != nil && target == .pallet   // one thing is measured: there is no next one
+        if sent && onlyOne {
+            // "Done", below, is what is left to do
+        } else if sent {
             add(next.tall(56), 14)
         } else {
             add(ok.tall(56), 14)
@@ -842,8 +932,15 @@ final class ScanViewController: UIViewController, ScannerListener, UITextFieldDe
         let againButton = ActionButton("Scan Again", false) { [weak self] in self?.again(false) }
         againButton.isEnabled = !sending
         add(Views.row([adjust.tall(52), againButton.tall(52)]), 8)
-        let cancel = ActionButton(sent ? "Done" : "Cancel", false) { [weak self] in self?.closeResult() }
-        if sent {
+        let cancel = ActionButton(sent ? "Done" : "Cancel", sent && onlyOne) { [weak self] in
+            guard let self = self else { return }
+            if self.sent, let close = self.onClose {
+                close()
+            } else {
+                self.closeResult()
+            }
+        }
+        if sent || onlyOne {
             add(cancel.tall(52), 8)
         } else {
             add(Views.row([next.tall(52), cancel.tall(52)]), 8)
@@ -893,7 +990,7 @@ final class ScanViewController: UIViewController, ScannerListener, UITextFieldDe
         guard let m = measured else {
             return
         }
-        guard let client = desk, target != .none else {
+        if receiver == nil && (desk == nil || target == .none) {
             let words = "Length " + unit.format(m.length) + ", width " + unit.format(m.width) + ", height " + unit.format(m.height)
                 + ", volume " + LengthUnit.number(m.cubicFeet(), 2) + " ft\u{00b3} (" + LengthUnit.number(m.cubicMeters(), 4) + " m\u{00b3})"
             UIPasteboard.general.string = words
@@ -924,25 +1021,41 @@ final class ScanViewController: UIViewController, ScannerListener, UITextFieldDe
         let check = what == .pallet && !palletChecked
         let pieces = quantity
         let token = sendToken
+        if let receiver = receiver {
+            let back: (ScanAnswer) -> Void = { [weak self] a in self?.answered(a, check, token) }
+            if what == .pallet {
+                receiver.measurePallet(label: id, measurement: m, check: check, completion: back)
+            } else {
+                receiver.addBox(name: name, code: code, quantity: pieces, measurement: m, completion: back)
+            }
+            return
+        }
+        guard let client = desk else {
+            return
+        }
         network.async {
             let a = what == .request ? client.answerScan(id, m) : what == .pallet ? client.measurePallet(id, m, check) : client.addBox(name, code, pieces, nil, m)
             DispatchQueue.main.async {
-                if token != self.sendToken {
-                    return
-                }
-                self.sending = false
-                self.note = self.text(a.message)
-                self.noteOk = a.ok
-                if a.ok && check {
-                    self.palletChecked = true              // the computer has said what the plan makes of it; recording is the next tap
-                    self.note = self.text(a.message) + " Nothing is recorded yet."
-                    self.noteOk = !a.review
-                } else if a.ok {
-                    self.sent = true
-                }
-                self.buildResult()
+                self.answered(ScanAnswer(ok: a.ok, message: self.text(a.message), review: a.review), check, token)
             }
         }
+    }
+
+    private func answered(_ a: ScanAnswer, _ check: Bool, _ token: Int) {
+        if token != sendToken {
+            return
+        }
+        sending = false
+        note = a.message
+        noteOk = a.ok
+        if a.ok && check {
+            palletChecked = true                           // it was said what the plan makes of it; recording is the next tap
+            note = a.message + " Nothing is recorded yet."
+            noteOk = !a.review
+        } else if a.ok {
+            sent = true
+        }
+        buildResult()
     }
 
     func textFieldShouldReturn(_ textField: UITextField) -> Bool {

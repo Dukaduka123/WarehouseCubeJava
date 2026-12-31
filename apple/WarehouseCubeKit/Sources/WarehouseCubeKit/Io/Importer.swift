@@ -3,18 +3,18 @@ import Foundation
 // PORT: helper. Swift holds two texts for equal that look the same (an accent apart or not); Java
 // compares them unit by unit. Where that decides something (column names, pallet labels, bar codes,
 // duplicates) a text is a key through this type, which compares the bytes.
-private struct ExactText: Hashable {
-    let text: String
+public struct ExactText: Hashable {
+    public let text: String
 
-    init(_ text: String) {
+    public init(_ text: String) {
         self.text = text
     }
 
-    static func == (a: ExactText, b: ExactText) -> Bool {
+    public static func == (a: ExactText, b: ExactText) -> Bool {
         return a.text.utf8.elementsEqual(b.text.utf8)
     }
 
-    func hash(into hasher: inout Hasher) {
+    public func hash(into hasher: inout Hasher) {
         for b in text.utf8 {
             hasher.combine(b)
         }
@@ -524,7 +524,7 @@ public enum Importer {
         }
     }
 
-    private static func readCsv(_ data: [UInt8]) throws -> JMap<String, Table> {
+    private static func readCsv(_ data: [UInt8]) throws -> JMap<ExactText, Table> {
         guard let text = ImporterCsv.decode(data), text.jIndexOf(UInt16(0)) < 0 else {
             throw ImportFailure("The file is not readable text. Save it as CSV (UTF-8) or as .xlsx.")
         }
@@ -544,8 +544,8 @@ public enum Importer {
             }
             builder.add(n, cells)
         }
-        let out = JMap<String, Table>()
-        out.put("", try builder.table())
+        let out = JMap<ExactText, Table>()
+        out.put(ExactText(""), try builder.table())
         return out
     }
 
@@ -558,11 +558,9 @@ public enum Importer {
         return false
     }
 
-    // PORT: the sheets are kept by their names in Swift's way of comparing texts. Two sheets whose
-    // names differ only in how an accent is written would be one here (in Java two); a spreadsheet
-    // program does not make such a workbook.
+    // PORT: the sheets are told apart as Java does it (`ExactText`).
     /** {sheet name: table, or why the sheet cannot be used}. CSV has one sheet named "". */
-    public static func readFile(_ filename: String?, _ data: [UInt8]) throws -> JMap<String, Table> {
+    public static func readFile(_ filename: String?, _ data: [UInt8]) throws -> JMap<ExactText, Table> {
         if data.count > MAX_FILE_BYTES {
             throw ImportFailure("The file is larger than 60 MB.")
         }
@@ -680,10 +678,10 @@ public enum Importer {
     public final class Import {
         public let token: String
         public let filename: String
-        public let sheets: JMap<String, Table>
+        public let sheets: JMap<ExactText, Table>
         public var sheet: String
         /** The column of each field, per sheet. */
-        public let mapping: JMap<String, JMap<String, String?>> = JMap<String, JMap<String, String?>>()
+        public let mapping: JMap<ExactText, JMap<String, String?>> = JMap<ExactText, JMap<String, String?>>()
         public var lengthUnit: String? = nil
         public var weightUnit: String? = nil
         /** Corrected cells: spreadsheet row number, then field, then the text to read instead. */
@@ -693,12 +691,12 @@ public enum Importer {
             self.token = "imp-" + jRandomHex().jSubstring(0, 12)
             let given: String = filename ?? ""
             self.filename = given.isEmpty ? "freight" : given
-            let read: JMap<String, Table> = try Importer.readFile(filename, data)
+            let read: JMap<ExactText, Table> = try Importer.readFile(filename, data)
             self.sheets = read
             var usable: String? = nil
             for e in read.entrySet() {
                 if e.value.ok() {
-                    usable = e.key
+                    usable = e.key.text
                     break
                 }
             }
@@ -713,7 +711,7 @@ public enum Importer {
                 if e.value.ok() {
                     let m: JMap<String, String?> = Importer.suggestMapping(e.value.columns)
                     if Import.mapped(m, "length") && Import.mapped(m, "width") && Import.mapped(m, "height") {
-                        first = e.key
+                        first = e.key.text
                         break
                     }
                 }
@@ -723,10 +721,10 @@ public enum Importer {
 
         private func currentMapping(_ columns: JList<String>) -> JMap<String, String?> {
             let suggested: JMap<String, String?> = Importer.suggestMapping(columns)
-            if let current = mapping.get(sheet) {
+            if let current = mapping.get(ExactText(sheet)) {
                 return current
             }
-            mapping.put(sheet, suggested)
+            mapping.put(ExactText(sheet), suggested)
             return suggested
         }
 
@@ -739,7 +737,7 @@ public enum Importer {
             if let wanted = opts.get("sheet") {
                 let name: String? = wanted as? String
                 if name == nil || !sameText(name ?? "", sheet) {
-                    guard let chosen = name, let t = sheets.get(chosen) else {
+                    guard let chosen = name, let t = sheets.get(ExactText(chosen)) else {
                         throw ImportFailure("The workbook has no sheet named '" + Py.str(wanted) + "'.")
                     }
                     if let why = t.failure {
@@ -749,7 +747,7 @@ public enum Importer {
                     overrides = JMap<Int, JMap<String, String>>()
                 }
             }
-            let columns: JList<String> = try jNeed(sheets.get(sheet)).columns
+            let columns: JList<String> = try jNeed(sheets.get(ExactText(sheet))).columns
             if opts.get("mapping") != nil {
                 let current: JMap<String, String?> = currentMapping(columns)
                 for e in try Py.map(opts.get("mapping")).entrySet() {
@@ -946,7 +944,7 @@ public enum Importer {
          * `Importer.publicResult` leaves those out.
          */
         public func analyse() throws -> PyDict {
-            let table: Table = try jNeed(sheets.get(sheet))
+            let table: Table = try jNeed(sheets.get(ExactText(sheet)))
             let columns: JList<String> = table.columns
             let rows: JList<JList<String>> = table.rows
             let numbers: JList<Int> = table.numbers
@@ -1435,11 +1433,11 @@ public enum Importer {
             let sheetNames = PyList()
             let unreadable = PyDict()
             for e in sheets.entrySet() {
-                if !e.key.isEmpty {
-                    sheetNames.add(e.key)
+                if !e.key.text.isEmpty {
+                    sheetNames.add(e.key.text)
                 }
                 if let why = e.value.failure {
-                    unreadable.put(e.key, why.getMessage())
+                    unreadable.put(e.key.text, why.getMessage())
                 }
             }
             let shownIssues = PyList()
@@ -1521,7 +1519,7 @@ public enum Importer {
                 validRows.add(try Py.i(n))
             }
             let skipped = PyList()
-            for n in try jNeed(sheets.get(sheet)).numbers {
+            for n in try jNeed(sheets.get(ExactText(sheet))).numbers {
                 if !validRows.contains(n) {
                     skipped.add(n)
                 }

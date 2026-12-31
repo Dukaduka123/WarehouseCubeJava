@@ -1,74 +1,302 @@
 import SwiftUI
+import UniformTypeIdentifiers
 import WarehouseCubeKit
 
-/// The sections of the program, as the desktop program has them.
-enum AppSection: String, CaseIterable, Identifiable {
-    case truck = "Truck"
-    case freight = "Freight"
-    case pallets = "Pallets"
-    case consolidation = "Consolidation"
-    case planner = "Load Planner"
-    case loading = "Loading Mode"
-    case results = "Results"
+private let SYMBOLS: [String: String] = [
+    "truck": "box.truck", "freight": "shippingbox", "pallets": "square.stack.3d.up",
+    "consolidation": "arrow.triangle.merge", "planner": "square.grid.3x3.topleft.filled",
+    "loading": "list.number", "results": "chart.bar.doc.horizontal"
+]
 
-    var id: String { rawValue }
-
-    var symbol: String {
-        switch self {
-        case .truck: return "truck.box"
-        case .freight: return "shippingbox"
-        case .pallets: return "square.stack.3d.up"
-        case .consolidation: return "arrow.triangle.merge"
-        case .planner: return "square.grid.3x3.topleft.filled"
-        case .loading: return "list.number"
-        case .results: return "chart.bar.doc.horizontal"
-        }
-    }
-}
-
-/// The frame of the app: the sections at the side (a list on a phone), the chosen one beside it.
+/// The frame of the app: the sections at the side (a list on a phone), the chosen one beside it,
+/// and what belongs to the whole window: dialogs, questions, short messages, files dropped on it.
 struct RootView: View {
-    @State private var section: AppSection? = nil
+    @EnvironmentObject private var app: AppModel
+    @Environment(\.colorScheme) private var scheme
+    @State private var dropping = false
 
     var body: some View {
+        Group {
+            if app.state.boot != nil {
+                frame
+            } else {
+                BootView()
+            }
+        }
+        .overlay(alignment: .bottom) { ToastStack() }
+        .overlay {
+            if dropping {
+                RoundedRectangle(cornerRadius: 16)
+                    .strokeBorder(Color.accentColor, style: StrokeStyle(lineWidth: 3, dash: [10]))
+                    .overlay(Label("Drop the file to import it", systemImage: "square.and.arrow.down").font(.title3))
+                    .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 16))
+                    .padding(24)
+                    .allowsHitTesting(false)
+            }
+        }
+        .onDrop(of: [UTType.fileURL], isTargeted: $dropping, perform: drop)
+        .onOpenURL { app.take($0) }
+        .sheet(isPresented: dialogShown) {
+            DialogView(name: app.state.dialog ?? "")
+                .environmentObject(app)
+        }
+        .alert(app.state.confirm?.title ?? "", isPresented: asking, presenting: app.state.confirm) { question in
+            Button("Cancel", role: .cancel) { app.store.answer(false) }
+            Button(question.confirm ?? "Confirm", role: question.destructive ? .destructive : nil) { app.store.answer(true) }
+        } message: { question in
+            Text(question.description ?? "")
+        }
+        .preferredColorScheme(app.state.theme == "system" ? nil : app.state.theme == "dark" ? .dark : .light)
+        .onChange(of: scheme) { _ in app.store.systemThemeChanged() }
+    }
+
+    private var frame: some View {
         NavigationSplitView {
-            List(AppSection.allCases, selection: $section) { s in
-                NavigationLink(value: s) {
-                    Label(s.rawValue, systemImage: s.symbol)
+            List(selection: section) {
+                ForEach(Store.SECTIONS.a, id: \.key) { s in
+                    Label(s.label, systemImage: SYMBOLS[s.key] ?? "square")
+                        .tag(s.key)
+                        .help(s.hint)
                 }
             }
             .navigationTitle("WarehouseCube")
+            #if os(macOS)
+            .navigationSplitViewColumnWidth(min: 180, ideal: 210)
+            #endif
         } detail: {
-            if let s = section {
-                SectionView(section: s)
+            NavigationStack {
+                SectionView(section: app.state.section)
+                    .toolbar { ProjectToolbar() }
+            }
+        }
+    }
+
+    /// On a phone nothing is chosen until the user chooses, so the list of sections comes first.
+    @State private var touched = false
+
+    private var section: Binding<String?> {
+        Binding(get: { touched || !narrow ? app.state.section : nil }, set: { now in
+            if let s = now {
+                touched = true
+                app.store.setSection(s)
             } else {
-                Text("Choose a section")
+                touched = false
+            }
+        })
+    }
+
+    private var narrow: Bool {
+        #if os(iOS)
+        return UIDevice.current.userInterfaceIdiom == .phone
+        #else
+        return false
+        #endif
+    }
+
+    private var dialogShown: Binding<Bool> {
+        Binding(get: { app.state.boot != nil && app.state.dialog != nil }, set: { shown in
+            if !shown && app.state.dialog != nil {
+                app.store.openDialog(nil)
+            }
+        })
+    }
+
+    private var asking: Binding<Bool> {
+        Binding(get: { app.state.confirm != nil && app.state.dialog == nil }, set: { shown in
+            if !shown && app.state.confirm != nil {
+                app.store.answer(false)
+            }
+        })
+    }
+
+    private func drop(_ providers: [NSItemProvider]) -> Bool {
+        guard let one = providers.first(where: { $0.hasItemConformingToTypeIdentifier(UTType.fileURL.identifier) }) else {
+            return false
+        }
+        _ = one.loadObject(ofClass: URL.self) { url, _ in
+            if let u = url {
+                DispatchQueue.main.async { app.take(u) }
+            }
+        }
+        return true
+    }
+}
+
+/// The start-up screen, until the backend has answered.
+struct BootView: View {
+    @EnvironmentObject private var app: AppModel
+
+    var body: some View {
+        VStack(spacing: 12) {
+            if let error = app.state.bootError {
+                Callout(.DANGER, "WarehouseCube could not start", [error])
+                Button("Try again") {
+                    app.store.clearBootError()
+                    app.store.start()
+                }
+                .buttonStyle(.borderedProminent)
+            } else {
+                ProgressView()
+                Text("Starting WarehouseCube…")
                     .foregroundStyle(.secondary)
             }
+        }
+        .frame(maxWidth: 448)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .padding()
+        .background(Color.page)
+    }
+}
+
+/// The screen of one section.
+struct SectionView: View {
+    let section: String
+
+    var body: some View {
+        Group {
+            switch section {
+            case "truck": TruckScreen()
+            case "freight": FreightScreen()
+            case "pallets": PalletsScreen()
+            case "consolidation": ConsolidationScreen()
+            case "planner": PlannerScreen()
+            case "loading": LoadingScreen()
+            case "results": ResultsScreen()
+            default: EmptyView()
+            }
+        }
+        .navigationTitle(Store.SECTIONS.a.first { $0.key == section }?.label ?? "")
+        #if os(iOS)
+        .navigationBarTitleDisplayMode(.inline)
+        #endif
+    }
+}
+
+/// A dialog the state opens by its name. Questions asked while it is open are shown on it.
+struct DialogView: View {
+    @EnvironmentObject private var app: AppModel
+    let name: String
+
+    var body: some View {
+        Group {
+            switch name {
+            case "addTruck": AddTruckDialog()
+            case "editTruck": TruckEditorDialog()
+            case "import": ImportDialog()
+            case "freight": FreightDialog()
+            default: EmptyView()
+            }
+        }
+        #if os(macOS)
+        .frame(minWidth: 720, idealWidth: 900, minHeight: 520, idealHeight: 680)
+        #endif
+        .overlay(alignment: .bottom) { ToastStack() }
+        .alert(app.state.confirm?.title ?? "", isPresented: asking, presenting: app.state.confirm) { question in
+            Button("Cancel", role: .cancel) { app.store.answer(false) }
+            Button(question.confirm ?? "Confirm", role: question.destructive ? .destructive : nil) { app.store.answer(true) }
+        } message: { question in
+            Text(question.description ?? "")
+        }
+    }
+
+    private var asking: Binding<Bool> {
+        Binding(get: { app.state.confirm != nil }, set: { shown in
+            if !shown && app.state.confirm != nil {
+                app.store.answer(false)
+            }
+        })
+    }
+}
+
+/// Short messages at the bottom of the window.
+struct ToastStack: View {
+    @EnvironmentObject private var app: AppModel
+
+    var body: some View {
+        VStack(spacing: 8) {
+            ForEach(app.toasts, id: \.id) { t in
+                HStack(alignment: .top, spacing: 10) {
+                    Image(systemName: tone(t.kind).symbol)
+                        .foregroundStyle(tone(t.kind).color)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(t.title)
+                            .font(.subheadline.weight(.medium))
+                        if let d = t.description, !d.isEmpty {
+                            Text(d)
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                    Spacer(minLength: 0)
+                }
+                .padding(12)
+                .frame(maxWidth: 420)
+                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
+                .shadow(radius: 6, y: 2)
+                .onTapGesture { app.dismiss(t) }
+                .accessibilityElement(children: .combine)
+            }
+        }
+        .padding()
+        .animation(.easeOut(duration: 0.2), value: app.toasts.map(\.id))
+    }
+
+    private func tone(_ kind: String) -> Tone {
+        switch kind {
+        case "success": return .SUCCESS
+        case "error": return .DANGER
+        case "warning": return .WARNING
+        case "info": return .INFO
+        default: return .NEUTRAL
         }
     }
 }
 
-/// One section. The sections are being built one after the other; one that is not there yet says so.
-struct SectionView: View {
-    let section: AppSection
+/// What is done with the whole project: new, open, save, units, theme.
+struct ProjectToolbar: ToolbarContent {
+    @EnvironmentObject private var app: AppModel
 
-    var body: some View {
-        VStack(spacing: 16) {
-            Image(systemName: section.symbol)
-                .font(.system(size: 44))
-                .foregroundStyle(.secondary)
-            Text(section.rawValue)
-                .font(.title2)
-            Text("This section is not built yet.")
-                .foregroundStyle(.secondary)
-            #if os(iOS)
-            if section == .freight {
-                ScanButton()
+    var body: some ToolbarContent {
+        ToolbarItem(placement: .primaryAction) {
+            Button {
+                app.store.saveProject()
+            } label: {
+                Label(app.state.dirty ? "Save changes" : "Save", systemImage: app.state.dirty ? "square.and.arrow.down.fill" : "square.and.arrow.down")
             }
-            #endif
         }
-        .padding()
-        .navigationTitle(section.rawValue)
+        ToolbarItem(placement: .primaryAction) {
+            Menu {
+                Button("New load") { app.store.newProjectAction() }
+                Button("Open…") { app.store.openProject(nil) }
+                Button("Save as…") { app.store.saveProject(true) }
+                if !app.state.recent.isEmpty() {
+                    Menu("Recent") {
+                        ForEach(Array(app.state.recent.a.enumerated()), id: \.offset) { item in
+                            Button(Docs.str(item.element, "name", Docs.str(item.element, "path", ""))) {
+                                if let path = Docs.str(item.element, "path") {
+                                    app.store.openProject(path)
+                                }
+                            }
+                        }
+                    }
+                }
+                Divider()
+                Button("Import freight…") { app.store.chooseImportFile() }
+                Divider()
+                Picker("Length", selection: Binding(get: { app.lengthUnit }, set: { app.store.setUnits($0, app.weightUnit) })) {
+                    ForEach(Storage.LENGTH_UNITS.a, id: \.self) { Text($0).tag($0) }
+                }
+                Picker("Weight", selection: Binding(get: { app.weightUnit }, set: { app.store.setUnits(app.lengthUnit, $0) })) {
+                    ForEach(Storage.WEIGHT_UNITS.a, id: \.self) { Text($0).tag($0) }
+                }
+                Picker("Appearance", selection: Binding(get: { app.state.theme }, set: { app.store.setTheme($0) })) {
+                    Text("System").tag("system")
+                    Text("Light").tag("light")
+                    Text("Dark").tag("dark")
+                }
+            } label: {
+                Label("Project", systemImage: "ellipsis.circle")
+            }
+        }
     }
 }
