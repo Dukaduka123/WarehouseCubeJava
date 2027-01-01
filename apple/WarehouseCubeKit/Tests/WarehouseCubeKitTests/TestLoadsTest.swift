@@ -5,6 +5,7 @@ import XCTest
 /** The loads that come with the phone app open without a remark, and their plans are valid and belong to them. */
 final class TestLoadsTest: XCTestCase {
     func testLoadsOfTheAppAreSound() throws {
+        Api.wire()      // as the app does when it starts
         for i in 1...3 {
             let name: String = "test-load-\(i)"
             let url = Golden.repository.appendingPathComponent("apple/App/Samples/" + name + ".warehousecube")
