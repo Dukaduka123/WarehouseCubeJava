@@ -58,6 +58,11 @@ enum Look {
             if let label = value("PALLET") {
                 store.selectPallet(label)
             }
+            if value("NEWPALLET") != nil {
+                store.whAct(try PalletsLogic.createAction("")).thenRun { _ in
+                    store.selectPallet(calmly { try PalletsLogic.createdLabel(Docs.list(store.get().project, "pallets")) })
+                }
+            }
             if let mode = value("MODE") {
                 store.setMode(mode)
             }

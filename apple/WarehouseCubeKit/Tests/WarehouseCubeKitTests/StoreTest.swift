@@ -1047,6 +1047,26 @@ final class StoreTest: UiTestCase {
         assertFalse(s().outdated)
     }
 
+    func testANewBoxGoesIntoTheListAndOnThePalletAndOutAgainWhenRefused() throws {
+        ready()
+        backend.on("wh_apply") { p in
+            try StoreTest.whAnswer(Docs.list(Docs.map(p, "project"), "lines"), Docs.listOf(Docs.of("label", "A")), nil)
+        }
+        let put = store.addNewBoxes("A", Docs.with(StoreTest.line("f1"), "quantity", 3))
+        loop.run()
+        assertTrue(put.value())
+        try assertEquals(1, Docs.list(s().project, "lines").size())
+        assertEquals("{\"type\":\"pallet_assign\",\"label\":\"A\",\"line_id\":\"f1\",\"count\":3}",
+                     Js.stringify(backend.of("wh_apply").get(0).params.get("action")))
+
+        backend.next("wh_apply", FakeBackend.refuse("Pallet A is loaded."))
+        let refused = store.addNewBoxes("A", StoreTest.line("f2"))
+        loop.run()
+        assertFalse(refused.value())
+        try assertEquals(names("f1"), ids(Docs.maps(s().project, "lines")))
+        assertEquals(names("Pallet A is loaded."), titles())
+    }
+
     func testShowsARefusalAndGoesOnWithTheNextAction() throws {
         ready()
         backend.next("wh_apply", FakeBackend.refuse("That label is taken."))

@@ -133,10 +133,9 @@ struct PalletMeasure: View {
 
 // ---------------------------------------------------------------------- the contents
 
-/// What is on the pallet. Boxes are moved to another pallet or taken off it, and others put on it.
+/// What is on the pallet. Boxes are moved to another pallet or taken off it; `PalletAdd` puts others on it.
 struct PalletContents: View {
     @EnvironmentObject private var app: AppModel
-    @ObservedObject var cache: PalletCache
     /// The freight line whose boxes are being moved.
     @State private var moving: String? = nil
 
@@ -155,9 +154,6 @@ struct PalletContents: View {
             ForEach(Array(rows.enumerated()), id: \.offset) { item in
                 row(item.element, locked)
                 Divider()
-            }
-            if !locked {
-                PalletAdd(cache: cache, label: label)
             }
         }
     }
@@ -264,109 +260,6 @@ struct PalletMove: View {
                 close()
             }
         }
-    }
-}
-
-/// Putting boxes on the pallet that are on none yet.
-struct PalletAdd: View {
-    @EnvironmentObject private var app: AppModel
-    @ObservedObject var cache: PalletCache
-    @State private var chosen: String? = nil
-    @State private var typed = ""
-    @State private var choosing = false
-    @State private var options: [PalletsLogic.Option] = []
-
-    let label: String
-
-    var body: some View {
-        let free: JList<PalletsModel.Free> = cache.free(app.state.project)
-        if free.isEmpty() {
-            Text(PalletsLogic.NOTHING_FREE)
-                .font(.xs)
-                .foregroundStyle(Color.faded)
-        } else {
-            form(free)
-        }
-    }
-
-    private func form(_ free: JList<PalletsModel.Free>) -> some View {
-        let line: PalletsModel.Free? = calmly { try PalletsLogic.chosenFree(free, chosen) }
-        let words: String = calm("") { try line.map { try PalletsModel.freeLabel($0) } ?? "" }
-        return VStack(alignment: .leading, spacing: 8) {
-            PalletButton(words.isEmpty ? "Add boxes of…" : words, "shippingbox") {
-                options = calm([]) { try PalletsLogic.addOptions(free).a.filter { !$0.value.isEmpty } }
-                choosing = true
-            }
-            HStack(spacing: 8) {
-                TextField("Boxes", text: $typed)
-                    .textFieldStyle(ThemeField())
-                    .palletNumberKeys()
-                    .frame(width: 96)
-                    .onSubmit { add(free) }
-                    .accessibilityLabel("Number of boxes")
-                PalletButton("Add", "plus", .main) { add(free) }
-                    .disabled(calm(true) { try PalletsLogic.addDisabled(free, chosen, typed) })
-            }
-        }
-        .sheet(isPresented: $choosing) {
-            PalletFreightPicker(options: options) { chosen = $0 }
-        }
-    }
-
-    private func add(_ free: JList<PalletsModel.Free>) {
-        app.palletAct(false, { try PalletsLogic.addAction(label, free, chosen, typed) }) { done in
-            if done {
-                typed = ""
-            }
-        }
-    }
-}
-
-/// The freight to choose from. A list with a search, since a manifest can have thousands of lines.
-struct PalletFreightPicker: View {
-    @Environment(\.dismiss) private var dismiss
-    @State private var query = ""
-
-    let options: [PalletsLogic.Option]
-    let pick: (String) -> Void
-
-    var body: some View {
-        NavigationStack {
-            List(shown, id: \.value) { o in
-                Button {
-                    pick(o.value)
-                    dismiss()
-                } label: {
-                    Text(o.label)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .listRowBackground(Color.card)
-            }
-            .listGround()
-            .searchable(text: $query)
-            .navigationTitle("Freight to add")
-            #if os(iOS)
-            .navigationBarTitleDisplayMode(.inline)
-            #endif
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { dismiss() }
-                }
-            }
-        }
-        #if os(macOS)
-        .frame(minWidth: 420, minHeight: 420)
-        #endif
-    }
-
-    private var shown: [PalletsLogic.Option] {
-        let wanted: String = calm("") { try Vals.key(query) }
-        if wanted.isEmpty {
-            return options
-        }
-        return options.filter { Vals.lower($0.label).contains(wanted) }
     }
 }
 

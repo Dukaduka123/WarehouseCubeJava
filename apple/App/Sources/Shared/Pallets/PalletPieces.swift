@@ -44,10 +44,6 @@ final class PalletCache: ObservableObject {
     private var sceneLines: JList<PyDict>?
     private var made: PalletScene.Pallet?
 
-    private var freeLines: JList<PyDict>?
-    private var freePallets: JList<PyDict>?
-    private var freeMade = JList<PalletsModel.Free>()
-
     /// The boxes of an arrangement for the 3D view; nil when they cannot be drawn.
     func scene(_ wanted: PyDict, _ project: PyDict) -> PalletScene.Pallet? {
         let lines: JList<PyDict> = calm(JList<PyDict>()) { try Docs.maps(project, "lines") }
@@ -63,21 +59,6 @@ final class PalletCache: ObservableObject {
             return try PalletScene.pallet(Docs.list(wanted, "boxes"), space, Docs.objects(lines))
         }
         return made
-    }
-
-    /// The freight with boxes that are on no pallet.
-    func free(_ project: PyDict) -> JList<PalletsModel.Free> {
-        let lines: JList<PyDict> = calm(JList<PyDict>()) { try Docs.maps(project, "lines") }
-        let pallets: JList<PyDict> = calm(JList<PyDict>()) { try Docs.maps(project, "pallets") }
-        if freeLines === lines && freePallets === pallets {
-            return freeMade
-        }
-        freeLines = lines
-        freePallets = pallets
-        freeMade = calm(JList<PalletsModel.Free>()) {
-            try PalletsModel.freeLines(Docs.objects(lines), Docs.objects(pallets))
-        }
-        return freeMade
     }
 }
 

@@ -138,6 +138,11 @@ jobs:
             look 29-size-pallet 16 OPEN=$projects/p21.warehousecube SECTION=pallets PALLET=PLT-001 SIZE=1
             look 30-airbags 30 OPEN=$samples/test-load-2.warehousecube SECTION=planner PLAN=1
             look 31-airbags-none 30 OPEN=$projects/p21.warehousecube SECTION=planner PLAN=1
+            look 32-boxes-none 20 SECTION=pallets NEWPALLET=1
+            look 33-boxes-new 20 SECTION=pallets NEWPALLET=1 BOXES=new
+            look 34-boxes-put 30 SECTION=pallets NEWPALLET=1 BOXES=put
+            look 35-boxes-pick 20 OPEN=$samples/test-load-2.warehousecube SECTION=pallets NEWPALLET=1 BOXES=pick
+            look 36-boxes-picked 20 OPEN=$samples/test-load-2.warehousecube SECTION=pallets NEWPALLET=1 BOXES=picked
             look 18-dark 14 OPEN=$projects/p01.warehousecube SECTION=truck PART=view THEME=dark
           } | tee "$out/run.txt"
           cp ~/Library/Logs/DiagnosticReports/WarehouseCube*.ips "$out/" 2>/dev/null

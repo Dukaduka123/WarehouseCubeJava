@@ -36,6 +36,7 @@ struct PalletDetail: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 12) {
                         size
+                        adding
                         facts
                     }
                     .padding(12)
@@ -50,6 +51,7 @@ struct PalletDetail: View {
             VStack(alignment: .leading, spacing: 16) {
                 head
                 size
+                adding
                 arrangement(340)
                 facts
             }
@@ -68,6 +70,13 @@ struct PalletDetail: View {
         PalletOwnSize(label: label, view: view, pallet: pallet)
     }
 
+    /// High up, so that an empty pallet can be filled without looking for it.
+    @ViewBuilder private var adding: some View {
+        if !PalletsLogic.locked(view) {
+            PalletAdd(label: label, view: view)
+        }
+    }
+
     private func arrangement(_ height: CGFloat?) -> some View {
         PalletArrangement(cache: cache, show: $show, step: $step, label: label, view: view, pallet: pallet, height: height)
     }
@@ -82,7 +91,7 @@ struct PalletDetail: View {
             if PalletsLogic.measurable(view) {
                 PalletMeasure(label: label, view: view, pallet: pallet)
             }
-            PalletContents(cache: cache, label: label, view: view)
+            PalletContents(label: label, view: view)
             if calm(false, { try PalletsLogic.reportable(view) }) {
                 PalletReport(label: label)
             }
