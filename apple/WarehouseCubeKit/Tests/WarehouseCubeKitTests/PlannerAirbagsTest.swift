@@ -38,6 +38,34 @@ final class PlannerAirbagsTest: XCTestCase {
         try WhT.text("space the airbags take up in total · 2 gaps of 10.2 cm or more, up to 45.7 cm per airbag", metric.note)
     }
 
+    /** Two pallets beside each other in a trailer, with this much room between them and the right wall (cm). */
+    private static func record(_ room: Double) -> PyDict {
+        func unit(_ label: String, _ y: Double) -> PyDict {
+            return Py.dict("label", label, "placed", true, "x", 0.0, "y", y, "z", 0.0, "l", 101.6, "w", 121.92, "h", 120.0)
+        }
+        return Py.dict("id", "lp-1", "units", Py.listOf(unit("A", 0.0), unit("B", 121.92)),
+                "plan", Py.dict("truck", Py.dict("length_cm", 600.0, "width_cm", 243.84 + room, "height_cm", 250.0)))
+    }
+
+    func testAPlanWithoutAirbagsSaysSo() throws {
+        let narrow: PyDict = PlannerAirbagsTest.record(7.62)
+        let none: PyDict = try Airbags.of(narrow, nil, Docs.of("min_gap_cm", 10.16, "max_gap_cm", 45.72))
+        try WhT.no(PlannerModel.hasAirbags(none))
+        let widest: Double? = try PlannerLogic.airbagWidest(narrow, 10.16)
+        XCTAssertEqual(7.62, try XCTUnwrap(widest), accuracy: 0.01)
+        let text = try XCTUnwrap(try PlannerLogic.airbagsNone(narrow, narrow, none, widest, "in"))
+        try WhT.text("No airbags in this plan", text.title)
+        try WhT.text("No gap inside the load has room for an airbag from 4 in on.", text.words.get(0))
+        try WhT.text("The widest gap is 3 in. To fill it, lower “Airbag from gap” in the settings.", text.words.get(1))
+        XCTAssertNil(try PlannerLogic.airbagWidest(PlannerAirbagsTest.record(0), 10.16), "a full floor")
+        XCTAssertNil(try PlannerLogic.airbagsNone(narrow, nil, nil, nil, "in"), "not worked out yet")
+
+        let wide: PyDict = PlannerAirbagsTest.record(30)
+        let some: PyDict = try Airbags.of(wide, nil, Docs.of("min_gap_cm", 10.16, "max_gap_cm", 45.72))
+        try WhT.yes(PlannerModel.hasAirbags(some))
+        XCTAssertNil(try PlannerLogic.airbagsNone(wide, wide, some, nil, "in"))
+    }
+
     func testSmallVolumesKeepTheirDecimals() throws {
         try WhT.text("16.7 ft³", PlannerModel.airbagVolume(0.4719, "in"))
         try WhT.text("3.53 ft³", PlannerModel.airbagVolume(0.1, "in"))

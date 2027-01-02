@@ -14,6 +14,7 @@ final class PlannerAirbags: ObservableObject {
     @Published private var maxTried: Double? = nil
 
     @Published private var answer: PyDict? = nil
+    private var widest: Double? = nil
     private var answerFor: PyDict? = nil
     private var asked: Asked? = nil
 
@@ -70,6 +71,11 @@ final class PlannerAirbags: ObservableObject {
         calmly { try PlannerLogic.airbagsFor(record, answerFor, answer) }
     }
 
+    /// What to say when the plan has none; nil until that is known.
+    func none(_ record: PyDict, _ lengthUnit: String) -> PalletsLogic.EmptyText? {
+        calmly { try PlannerLogic.airbagsNone(record, answerFor, answer, widest, lengthUnit) }
+    }
+
     /// Ask for the airbags of a plan, once for a plan and a pair of widths. An answer that came too late is dropped.
     func ask(_ store: Store, _ record: PyDict, _ pending: Bool, _ lengthUnit: String) {
         let low: Double = minCm(lengthUnit)
@@ -86,8 +92,10 @@ final class PlannerAirbags: ObservableObject {
             guard let me = self, me.asked === mark else {
                 return
             }
+            let bags: PyDict? = try Docs.map(found, "airbags")
             me.answerFor = record
-            me.answer = try Docs.map(found, "airbags")
+            me.widest = calmly { try PlannerModel.hasAirbags(bags) ? nil : PlannerLogic.airbagWidest(record, low) }
+            me.answer = bags
         }.rescue { [weak self] (e: Error) throws -> Void in
             guard let me = self, me.asked === mark else {
                 return

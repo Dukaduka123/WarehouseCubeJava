@@ -59,6 +59,7 @@ jobs:
           dark='${{ inputs.dark }}'
           out="$RUNNER_TEMP/look"
           projects="$PWD/src/test/resources/golden/io/storage/projects"
+          samples="$PWD/apple/App/Samples"
           examples="$PWD/examples"
           products="$PWD/apple/App/build/Build/Products"
           id=com.warehousecube.app
@@ -135,6 +136,8 @@ jobs:
             look 27-size-start 16 SECTION=pallets
             look 28-size-open 16 OPEN=$projects/p21.warehousecube SECTION=pallets SIZE=1
             look 29-size-pallet 16 OPEN=$projects/p21.warehousecube SECTION=pallets PALLET=PLT-001 SIZE=1
+            look 30-airbags 30 OPEN=$samples/test-load-2.warehousecube SECTION=planner PLAN=1
+            look 31-airbags-none 30 OPEN=$projects/p21.warehousecube SECTION=planner PLAN=1
             look 18-dark 14 OPEN=$projects/p01.warehousecube SECTION=truck PART=view THEME=dark
           } | tee "$out/run.txt"
           cp ~/Library/Logs/DiagnosticReports/WarehouseCube*.ips "$out/" 2>/dev/null

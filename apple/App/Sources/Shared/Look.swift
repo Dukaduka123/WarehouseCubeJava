@@ -67,6 +67,10 @@ enum Look {
             if value("OPTIMIZE") != nil {
                 store.optimize()
             }
+            if value("PLAN") != nil {
+                // as by hand: the screen is there before the button is pressed
+                DispatchQueue.main.asyncAfter(deadline: .now() + .seconds(3)) { PlannerDoing.plan(store) }
+            }
             if let dialog = value("DIALOG") {
                 store.openDialog(dialog)
             }

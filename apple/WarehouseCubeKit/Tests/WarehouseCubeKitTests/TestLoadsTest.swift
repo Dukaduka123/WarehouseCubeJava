@@ -23,6 +23,7 @@ final class TestLoadsTest: XCTestCase {
 
             let load = try XCTUnwrap(try Docs.map(project, "load"), name)
             let approved = try XCTUnwrap(try Docs.map(load, "plan"), name)
+            XCTAssertTrue(try PlannerModel.hasAirbags(Airbags.of(approved, nil, nil)), name + " has a gap for airbags")
             let pallets = try XCTUnwrap(try Docs.map(approved, "plan"), name)
             XCTAssertTrue(Py.truthy(pallets.get("valid")), name)
             XCTAssertEqual(try Docs.maps(pallets, "placements").a.count, try Docs.maps(project, "pallets").a.count, name)

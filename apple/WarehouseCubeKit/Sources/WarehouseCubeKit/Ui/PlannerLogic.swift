@@ -167,6 +167,36 @@ public enum PlannerLogic {
         return try same && PlannerModel.hasAirbags(airbags) ? airbags : nil
     }
 
+    /**
+     * The widest gap inside the load that is narrower than `min` and so gets no airbag (cm); null when
+     * the floor is full. Only in the Swift app, which says so where the desktop shows nothing.
+     */
+    public static func airbagWidest(_ record: PyDict, _ min: Double) throws -> Double? {
+        let found: PyDict = try Airbags.of(record, nil, Docs.of("min_gap_cm", Swift.min(1.0, min), "max_gap_cm", Swift.max(45.0, min)))
+        var widest: Double = 0
+        for v in try Docs.maps(found, "voids") {
+            widest = Swift.max(widest, Docs.num(v, "gap_cm", 0))
+        }
+        return widest > 0 && widest < min ? widest : nil
+    }
+
+    /** What is said of a plan without airbags; null while they are not worked out yet, and when there are some. */
+    public static func airbagsNone(_ record: PyDict, _ askedFor: PyDict?, _ airbags: PyDict?, _ widest: Double?,
+                                   _ lengthUnit: String) throws -> PalletsLogic.EmptyText? {
+        guard let asked = askedFor, let none = airbags, try Vals.str(asked, "id") == Vals.str(record, "id"),
+              try !PlannerModel.hasAirbags(none) else {
+            return nil
+        }
+        let low: String = try Units.formatLength(Docs.num(Docs.map(none, "options"), "min_gap_cm"), lengthUnit)
+        let words = JList<String>()
+        words.add("No gap inside the load has room for an airbag from " + low + " on.")
+        if let w = widest {
+            words.add(try "The widest gap is " + Units.formatLength(w, lengthUnit) + ". To fill it, lower “Airbag from gap” in the settings.")
+        }
+        words.add("The free length behind the load gets no airbags: secure the last pallets as your procedure says.")
+        return PalletsLogic.EmptyText("No airbags in this plan", words)
+    }
+
     // ------------------------------------------------------------------ one plan record
 
     /** Java: `PlannerScreen.draw`. Is the record on screen the new plan. */
