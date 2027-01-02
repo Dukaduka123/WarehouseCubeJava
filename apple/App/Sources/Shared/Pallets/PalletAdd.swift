@@ -219,6 +219,10 @@ struct PalletAdd: View {
     #if DEBUG
     /// For the pictures of the simulator: what a hand would tap and type.
     private func look() {
+        if Look.boxesDone {
+            return
+        }
+        Look.boxesDone = true
         switch Look.value("BOXES") {
         case "pick":
             choosing = true

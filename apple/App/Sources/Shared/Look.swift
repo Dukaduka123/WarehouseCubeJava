@@ -20,6 +20,8 @@ enum Look {
     }
 
     private static var stop: (() -> Void)?
+    /// A view made twice must not press its buttons twice.
+    static var boxesDone = false
 
     /// Writes how long the figures of the pallets take to arrive after a project was opened.
     private static func time(_ store: Store) {

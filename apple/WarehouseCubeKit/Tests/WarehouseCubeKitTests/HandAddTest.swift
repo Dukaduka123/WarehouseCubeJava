@@ -64,6 +64,14 @@ final class HandAddTest: XCTestCase {
         let done = try apply(more, PalletBoxes.handAction(label, Docs.str(line, "id", ""), 1, nil))
         XCTAssertEqual(try boxes(p, label) + 1, try boxes(done.project, label))
         XCTAssertTrue(Py.truthy(try Warehouse.find(done.project, label).get("loaded")))
+        // no other pallet changed: the review has to come from the loaded one itself, also after saving
+        XCTAssertFalse(Vals.truthy(try LoadPlan.review(more), "needs_review"))
+        let kept: PyDict = try Warehouse.prepare(done.project)
+        let reasons: [String] = try Vals.texts(try LoadPlan.review(kept), "reasons").a
+        XCTAssertEqual(1, reasons.count, reasons.joined(separator: " "))
+        XCTAssertTrue(reasons.allSatisfy { $0.contains(label) && $0.contains("changed") }, reasons.joined(separator: " "))
+        // the plan the action was given is not touched
+        XCTAssertFalse(Vals.truthy(try LoadPlan.review(p), "needs_review"))
     }
 
     func testItIsSaidWhenTheBoxesDoNotFitOnThePallet() throws {
