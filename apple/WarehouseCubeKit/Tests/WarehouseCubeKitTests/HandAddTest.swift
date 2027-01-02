@@ -66,6 +66,20 @@ final class HandAddTest: XCTestCase {
         XCTAssertTrue(Py.truthy(try Warehouse.find(done.project, label).get("loaded")))
     }
 
+    func testItIsSaidWhenTheBoxesDoNotFitOnThePallet() throws {
+        let (p, label) = try loaded()
+        var t = PalletBoxes.Typed()
+        t.length = "20"
+        t.width = "16"
+        t.height = "12"
+        t.count = "60"
+        let line: PyDict = try XCTUnwrap(try PalletBoxes.line(t, "", "in", "lb"))
+        let more: PyDict = Docs.with(p, "lines", Docs.append(try Docs.maps(p, "lines"), line))
+        let done = try apply(more, PalletBoxes.handAction(label, Docs.str(line, "id", ""), 60, nil))
+        XCTAssertTrue(done.message.contains("do not fit on it"), done.message)
+        XCTAssertEqual(try boxes(p, label) + 60, try boxes(done.project, label))
+    }
+
     func testAMeasurementFromBeforeNoLongerCounts() throws {
         let (p, label) = try loaded()
         try Warehouse.find(p, label).put("measured", Docs.of("gross_kg", 300.0))

@@ -27,9 +27,14 @@ public enum HandAdd {
         pallet.put("measured", nil)
         let key: String = try Warehouse.keyOf(pallet.get("label"))
         try Palletize.refresh(project, JSet<String>.of(key))
-        try raise(project, pallet, key)
+        let view: PyDict = try Warehouse.view(project, pallet)
+        try raise(project, pallet, key, view.get("height_cm"))
         try Warehouse.event(project, "hand_added", message + " By hand, on the trailer.", Py.dict("label", pallet.get("label")))
         message += " It stays recorded as loaded. Plan the rest of the load again."
+        if Py.eq(view.get("fits"), false) {
+            message += " Check the pallet: by estimate these boxes do not fit on it below its maximum height, "
+            message += "and the plan still counts the height it had before."
+        }
         if measured {
             message += " Its measured size and weight no longer count: measure it again."
         }
@@ -37,7 +42,7 @@ public enum HandAdd {
     }
 
     /** The height recorded on the trailer grows with the pallet, unless another one stands on it. */
-    private static func raise(_ project: PyDict, _ pallet: PyDict, _ key: String) throws {
+    private static func raise(_ project: PyDict, _ pallet: PyDict, _ key: String, _ now: Any?) throws {
         for p in try Py.maps(project.get("pallets")) {
             if Py.truthy(p.get("loaded")) {
                 let on: Any? = try Py.map(p.get("loaded")).get("on")
@@ -46,7 +51,6 @@ public enum HandAdd {
                 }
             }
         }
-        let now: Any? = try Warehouse.view(project, pallet).get("height_cm")
         let record = try Py.map(pallet.get("loaded"))
         if try now != nil && Py.f(now) > Py.f(record.get("h")) {
             record.put("h", try Py.f(now))
