@@ -239,7 +239,7 @@ final class StoreTest: UiTestCase {
         assertEquals(names("trucks", "lines", "settings"), JList<String>(sent.keySet()))
         assertFalse(s().outdated)
         backend.on("input_hash") { _ in FakeBackend.ok("hash", "h2") }
-        store.updateLine("f1", Docs.of("quantity", 3), false)
+        store.updateLine("f1", Docs.of("quantity", 3))
         loop.advance(250)
         assertTrue(s().outdated)
         try assertEquals(3, Docs.maps(s().project, "lines").get(0).get("quantity"))
