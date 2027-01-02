@@ -132,6 +132,9 @@ jobs:
             look 24-photo-pallets 16 OPEN=$projects/p21.warehousecube SECTION=loading PHOTO=all
             look 25-test-truck 16 SAMPLE=1 PART=view
             look 26-test-loading 16 SAMPLE=1 SECTION=loading
+            look 27-size-start 16 SECTION=pallets
+            look 28-size-open 16 OPEN=$projects/p21.warehousecube SECTION=pallets SIZE=1
+            look 29-size-pallet 16 OPEN=$projects/p21.warehousecube SECTION=pallets PALLET=PLT-001 SIZE=1
             look 18-dark 14 OPEN=$projects/p01.warehousecube SECTION=truck PART=view THEME=dark
           } | tee "$out/run.txt"
           cp ~/Library/Logs/DiagnosticReports/WarehouseCube*.ips "$out/" 2>/dev/null

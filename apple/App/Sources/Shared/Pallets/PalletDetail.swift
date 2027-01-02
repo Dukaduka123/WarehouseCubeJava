@@ -34,8 +34,11 @@ struct PalletDetail: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                 Divider()
                 ScrollView {
-                    facts
-                        .padding(12)
+                    VStack(alignment: .leading, spacing: 12) {
+                        size
+                        facts
+                    }
+                    .padding(12)
                 }
                 .frame(width: 400)
             }
@@ -46,6 +49,7 @@ struct PalletDetail: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 head
+                size
                 arrangement(340)
                 facts
             }
@@ -58,6 +62,10 @@ struct PalletDetail: View {
             show = "proposed"
             step = nil
         }
+    }
+
+    private var size: some View {
+        PalletOwnSize(label: label, view: view, pallet: pallet)
     }
 
     private func arrangement(_ height: CGFloat?) -> some View {

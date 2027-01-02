@@ -133,6 +133,7 @@ struct PalletListColumn: View {
                 if !wide {
                     PalletErrorNote()
                 }
+                PalletSizeCard()
                 head(all, chosen)
                 find(all.size())
                 simulation(all)
@@ -140,6 +141,7 @@ struct PalletListColumn: View {
             }
             .padding(12)
         }
+        .scrollDismissesKeyboard(.interactively)
     }
 
     // ------------------------------------------------------------------ making and marking

@@ -15,7 +15,7 @@ private let STACKING: [PalletsLogic.Option] = [
 
 /// Measurements that were typed and not yet answered for. A patch holds the whole measurement, so one that
 /// is made while another is on its way has to carry that one too, or it would undo it.
-private final class PalletMeasureWaiting {
+final class PalletMeasureWaiting {
     struct Entry {
         let label: String
         let key: String
