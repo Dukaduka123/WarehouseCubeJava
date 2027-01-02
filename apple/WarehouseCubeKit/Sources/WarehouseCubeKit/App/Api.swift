@@ -864,6 +864,7 @@ public final class Api: Backend {
     private static func actions() -> JMap<String, Warehouse.Action> {
         let all = JMap<String, Warehouse.Action>(Palletize.ACTIONS)
         all.putAll(LoadPlan.ACTIONS)
+        all.putAll(HandAdd.ACTIONS)         // PORT: only in the Swift app
         return all
     }
 

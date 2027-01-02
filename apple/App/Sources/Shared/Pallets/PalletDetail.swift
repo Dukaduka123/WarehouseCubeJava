@@ -71,10 +71,8 @@ struct PalletDetail: View {
     }
 
     /// High up, so that an empty pallet can be filled without looking for it.
-    @ViewBuilder private var adding: some View {
-        if !PalletsLogic.locked(view) {
-            PalletAdd(label: label, view: view)
-        }
+    private var adding: some View {
+        PalletAdd(label: label, view: view)
     }
 
     private func arrangement(_ height: CGFloat?) -> some View {

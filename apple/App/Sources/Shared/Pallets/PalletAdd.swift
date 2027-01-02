@@ -1,7 +1,8 @@
 import SwiftUI
 import WarehouseCubeKit
 
-/// Putting boxes on a pallet: boxes of the freight list, boxes of another pallet, or a new box.
+/// Putting boxes on a pallet: boxes of an order, of the freight list or of another pallet, or a new box.
+/// On a pallet that is already on the truck too: then it is recorded as added by hand.
 struct PalletAdd: View {
     private enum Way {
         case none
@@ -15,12 +16,15 @@ struct PalletAdd: View {
     /// The boxes chosen, by the id of their source.
     @State private var chosen: String? = nil
     @State private var count = ""
+    @State private var order = ""
     @State private var typed = PalletBoxes.Typed()
     /// Adding was tried: from then on it is said what is missing.
     @State private var tried = false
 
     let label: String
     let view: PyDict
+
+    private var onTruck: Bool { PalletsLogic.locked(view) }
 
     var body: some View {
         let sources: [PalletBoxes.Source] = calm([]) { try PalletBoxes.sources(app.state.project, label) }
@@ -37,13 +41,17 @@ struct PalletAdd: View {
             case .new:
                 form
             }
+            if onTruck {
+                Text("This pallet is on the truck. Boxes added here are recorded as added by hand, and the pallet stays loaded.")
+                    .font(.xs)
+                    .foregroundStyle(Color.faded)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
         // the list is made here from what is there now, not kept from an earlier tap
         .sheet(isPresented: $choosing) {
             PalletBoxPicker(sources: sources) { source in
-                chosen = source.id
-                count = String(source.count)
-                way = .pick
+                take(source)
             }
         }
         #if DEBUG
@@ -52,12 +60,38 @@ struct PalletAdd: View {
     }
 
     private func ways(_ sources: [PalletBoxes.Source]) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
+        let found: [PalletBoxes.Source] = PalletBoxes.ofOrder(sources, order)
+        return VStack(alignment: .leading, spacing: 8) {
+            Labeled("Order number") {
+                TextField("Type the order number", text: $order)
+                    .textFieldStyle(ThemeField())
+                    .autocorrectionDisabled()
+                    .accessibilityLabel("Order number")
+            }
+            ForEach(found.prefix(8)) { source in
+                Button { take(source) } label: {
+                    HStack(spacing: 8) {
+                        PalletSourceWords(source: source)
+                        Image(systemName: "plus").foregroundStyle(Color.brand)
+                    }
+                    .padding(.vertical, 6)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                Divider()
+            }
+            if let words = said(found) {
+                Text(words)
+                    .font(.xs)
+                    .foregroundStyle(Color.faded)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             PalletFlow {
                 if !sources.isEmpty {
                     PalletButton("Pick boxes", "shippingbox", .main) { choosing = true }
                 }
                 PalletButton("New box", "plus", sources.isEmpty ? .main : .plain) {
+                    typed.order = order
                     tried = false
                     way = .new
                 }
@@ -71,6 +105,24 @@ struct PalletAdd: View {
     }
 
     // ------------------------------------------------------------------ boxes that are there
+
+    private func take(_ source: PalletBoxes.Source) {
+        PlannerDoing.leaveFields()
+        chosen = source.id
+        count = String(source.count)
+        way = .pick
+    }
+
+    /// What is said below the boxes of the typed order.
+    private func said(_ found: [PalletBoxes.Source]) -> String? {
+        if order.trimmingCharacters(in: .whitespaces).isEmpty {
+            return nil
+        }
+        if found.isEmpty {
+            return "No boxes of this order can be added. Tap New box to enter one for it."
+        }
+        return found.count > 8 ? String(found.count - 8) + " more. Type more of the order number, or tap Pick boxes." : nil
+    }
 
     private func picked(_ source: PalletBoxes.Source) -> some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -91,7 +143,7 @@ struct PalletAdd: View {
 
     private func put(_ source: PalletBoxes.Source) {
         PlannerDoing.leaveFields()
-        app.palletAct(false, { try PalletBoxes.action(label, source, count) }) { done in
+        app.palletAct(false, { try PalletBoxes.action(label, source, count, onTruck) }) { done in
             if done {
                 way = .none
             }
@@ -103,6 +155,11 @@ struct PalletAdd: View {
     private var form: some View {
         let problem: String? = calmly { try PalletBoxes.problem(typed) }
         return VStack(alignment: .leading, spacing: 12) {
+            Labeled("Order number") {
+                TextField("Order number", text: $typed.order, prompt: Text(""))
+                    .textFieldStyle(ThemeField())
+                    .autocorrectionDisabled()
+            }
             Labeled("Name or SKU") {
                 TextField("Box", text: $typed.name)
                     .textFieldStyle(ThemeField())
@@ -144,12 +201,13 @@ struct PalletAdd: View {
 
     private func add() {
         tried = true
-        let to: String = Docs.str(view, "destination", "")
+        let own: String = Docs.str(view, "destination", "")
+        let to: String = calmly { try PalletBoxes.destination(app.state.project, typed.order) } ?? own
         guard let line: PyDict = calmly({ try PalletBoxes.line(typed, to, app.lengthUnit, app.weightUnit) }) else {
             return
         }
         PlannerDoing.leaveFields()
-        app.store.addNewBoxes(label, line).thenRun { done in
+        app.store.addNewBoxes(label, line, onTruck).thenRun { done in
             if done {
                 typed = PalletBoxes.Typed()
                 tried = false
@@ -164,12 +222,22 @@ struct PalletAdd: View {
         switch Look.value("BOXES") {
         case "pick":
             choosing = true
+        case "order":
+            order = "TEST-1"
+        case "move":
+            let all: [PalletBoxes.Source] = calm([]) { try PalletBoxes.sources(app.state.project, label) }
+            if let first = PalletBoxes.ofOrder(all, "TEST-1").first {
+                take(first)
+                count = "1"
+                DispatchQueue.main.asyncAfter(deadline: .now() + .seconds(2)) { put(first) }
+            }
         case "picked":
             let all: [PalletBoxes.Source] = calm([]) { try PalletBoxes.sources(app.state.project, label) }
             chosen = all.first?.id
             count = "3"
             way = .pick
         case "new", "put":
+            typed.order = "TEST-1"
             typed.name = "Lamps"
             typed.length = "20"
             typed.width = "16"

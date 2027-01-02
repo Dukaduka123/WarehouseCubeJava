@@ -63,6 +63,13 @@ enum Look {
                     store.selectPallet(calmly { try PalletsLogic.createdLabel(Docs.list(store.get().project, "pallets")) })
                 }
             }
+            if value("LOADFIRST") != nil {
+                let plan: PyDict? = try Docs.map(Docs.map(store.get().project, "load"), "plan")
+                let units: JList<PyDict> = try Docs.maps(plan, "units")
+                if let first = units.a.first(where: { Docs.integer($0, "step", 0) == 1 }), let label = Docs.str(first, "label") {
+                    store.whAct(Docs.of("type", "confirm_load", "label", label)).thenRun { _ in store.selectPallet(label) }
+                }
+            }
             if let mode = value("MODE") {
                 store.setMode(mode)
             }

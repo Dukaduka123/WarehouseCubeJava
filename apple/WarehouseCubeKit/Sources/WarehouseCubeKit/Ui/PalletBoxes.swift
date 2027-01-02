@@ -3,7 +3,8 @@ import Foundation
 /**
  * Where the boxes come from that are put on a pallet: freight that is on no pallet, another pallet, or a
  * box that is not in the freight list yet. Only in the Swift app; the desktop offers the first of the three.
- * What is done are the actions of the program (`pallet_assign`, `pallet_transfer`).
+ * What is done are the actions of the program (`pallet_assign`, `pallet_transfer`), and `pallet_hand_add`
+ * for a pallet that is already on the trailer.
  */
 public enum PalletBoxes {
     /** Boxes of one freight line that can be put on a pallet. */
@@ -52,12 +53,49 @@ public enum PalletBoxes {
         return out
     }
 
+    /** The boxes of an order, by its number or a part of it: first those of exactly this order. */
+    public static func ofOrder(_ sources: [Source], _ typed: String) -> [Source] {
+        let wanted: String = Vals.lower(typed.jTrim())
+        if wanted.isEmpty {
+            return []
+        }
+        func order(_ s: Source) -> String {
+            return Vals.lower(Docs.str(s.line, "order_number", "").jTrim())
+        }
+        return sources.filter { order($0) == wanted } + sources.filter { order($0) != wanted && order($0).contains(wanted) }
+    }
+
+    /** Where an order goes, when all its freight in the list says the same; otherwise null. */
+    public static func destination(_ project: PyDict, _ order: String) throws -> String? {
+        let wanted: String = Vals.lower(order.jTrim())
+        if wanted.isEmpty {
+            return nil
+        }
+        var found: String? = nil
+        for l in try Docs.maps(project, "lines") where Vals.lower(Docs.str(l, "order_number", "").jTrim()) == wanted {
+            let to: String = Docs.str(l, "destination", "")
+            if let f = found, f != to {
+                return nil
+            }
+            found = to
+        }
+        return found
+    }
+
+    /** Put boxes by hand on a pallet that is on the trailer. */
+    public static func handAction(_ label: String, _ lineId: String, _ count: Int, _ from: String?) -> PyDict {
+        return Docs.of("type", "pallet_hand_add", "label", label, "line_id", lineId, "count", count, "from", from)
+    }
+
     /** Put so many of them on the pallet; null while the typed number is none. */
-    public static func action(_ label: String, _ source: Source, _ typed: String) throws -> PyDict? {
+    public static func action(_ label: String, _ source: Source, _ typed: String, _ onTrailer: Bool) throws -> PyDict? {
         guard let n = try Vals.boxCount(typed) else {
             return nil
         }
         let id: String = Docs.str(source.line, "id", "")
+        if onTrailer {
+            return handAction(label, id, n, source.from)
+        }
         return try source.from == nil ? PalletsModel.assignAction(label, id, n) : PalletsModel.moveAction(source.from!, label, id, n)
     }
 
@@ -65,6 +103,7 @@ public enum PalletBoxes {
 
     /** What is typed for a new box, in the user's units. */
     public struct Typed {
+        public var order = ""
         public var name = ""
         public var length = ""
         public var width = ""
@@ -102,20 +141,19 @@ public enum PalletBoxes {
         let name: String = t.name.jTrim()
         return try Project.newLine(Docs.of("sku", name.isEmpty ? "Box" : name, "length_cm", Units.toCm(l, lengthUnit),
                 "width_cm", Units.toCm(w, lengthUnit), "height_cm", Units.toCm(h, lengthUnit), "weight_kg", known,
-                "quantity", n, "destination", destination))
+                "quantity", n, "destination", destination, "order_number", t.order.jTrim()))
     }
 }
 
 extension Store {
     /** Put a new freight line into the list and all its boxes on a pallet. Refused: the line is taken out again. */
     @discardableResult
-    public func addNewBoxes(_ label: String, _ line: PyDict) -> Promise<Bool> {
+    public func addNewBoxes(_ label: String, _ line: PyDict, _ onTrailer: Bool) -> Promise<Bool> {
         let id: String = Docs.str(line, "id", "")
         addLine(line)
-        guard let action = try? PalletsModel.assignAction(label, id, Docs.integer(line, "quantity", 1)) else {
-            removeLines(JSet<String>.of(id))
-            return Promise<Bool>.resolved(loop(), false)
-        }
+        let n: Int = Docs.integer(line, "quantity", 1)
+        let action: PyDict = onTrailer ? PalletBoxes.handAction(label, id, n, nil)
+                : Docs.of("type", "pallet_assign", "label", label, "line_id", id, "count", n)
         return whAct(action, false).then { (done: Bool) throws -> Bool in
             if !done {
                 self.removeLines(JSet<String>.of(id))

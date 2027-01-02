@@ -239,7 +239,7 @@ final class StoreTest: UiTestCase {
         assertEquals(names("trucks", "lines", "settings"), JList<String>(sent.keySet()))
         assertFalse(s().outdated)
         backend.on("input_hash") { _ in FakeBackend.ok("hash", "h2") }
-        store.updateLine("f1", Docs.of("quantity", 3))
+        store.updateLine("f1", Docs.of("quantity", 3), false)
         loop.advance(250)
         assertTrue(s().outdated)
         try assertEquals(3, Docs.maps(s().project, "lines").get(0).get("quantity"))
@@ -1052,7 +1052,7 @@ final class StoreTest: UiTestCase {
         backend.on("wh_apply") { p in
             try StoreTest.whAnswer(Docs.list(Docs.map(p, "project"), "lines"), Docs.listOf(Docs.of("label", "A")), nil)
         }
-        let put = store.addNewBoxes("A", Docs.with(StoreTest.line("f1"), "quantity", 3))
+        let put = store.addNewBoxes("A", Docs.with(StoreTest.line("f1"), "quantity", 3), false)
         loop.run()
         assertTrue(put.value())
         try assertEquals(1, Docs.list(s().project, "lines").size())
@@ -1060,7 +1060,7 @@ final class StoreTest: UiTestCase {
                      Js.stringify(backend.of("wh_apply").get(0).params.get("action")))
 
         backend.next("wh_apply", FakeBackend.refuse("Pallet A is loaded."))
-        let refused = store.addNewBoxes("A", StoreTest.line("f2"))
+        let refused = store.addNewBoxes("A", StoreTest.line("f2"), false)
         loop.run()
         assertFalse(refused.value())
         try assertEquals(names("f1"), ids(Docs.maps(s().project, "lines")))

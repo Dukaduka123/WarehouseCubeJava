@@ -33,17 +33,17 @@ final class PalletBoxesTest: XCTestCase {
         var p: PyDict = try start(10)
         var all: [PalletBoxes.Source] = try PalletBoxes.sources(p, "A")
         XCTAssertEqual(["10 on no pallet"], all.map { $0.place })
-        p = try apply(p, try XCTUnwrap(try PalletBoxes.action("A", all[0], "10")))
+        p = try apply(p, try XCTUnwrap(try PalletBoxes.action("A", all[0], "10", false)))
         XCTAssertEqual([], try PalletBoxes.sources(p, "A").map { $0.place })
 
         all = try PalletBoxes.sources(p, "B")
         XCTAssertEqual(["10 on A"], all.map { $0.place })
         XCTAssertEqual("Lamps", all[0].name)
-        p = try apply(p, try XCTUnwrap(try PalletBoxes.action("B", all[0], "4")))
+        p = try apply(p, try XCTUnwrap(try PalletBoxes.action("B", all[0], "4", false)))
         XCTAssertEqual(["6 on A"], try PalletBoxes.sources(p, "B").map { $0.place })
         XCTAssertEqual(["4 on B"], try PalletBoxes.sources(p, "A").map { $0.place })
-        XCTAssertNil(try PalletBoxes.action("B", all[0], ""))
-        XCTAssertNil(try PalletBoxes.action("B", all[0], "0"))
+        XCTAssertNil(try PalletBoxes.action("B", all[0], "", false))
+        XCTAssertNil(try PalletBoxes.action("B", all[0], "0", false))
     }
 
     func testANewBoxIsKeptInCentimetresAndKilograms() throws {
